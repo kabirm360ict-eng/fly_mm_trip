@@ -1,0 +1,469 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:hugeicons/hugeicons.dart';
+
+import '../../../../app/routes/app_routes.dart';
+import '../../../../core/constant/app_colors.dart';
+import '../../../../core/widgets/custom_app_bar.dart';
+import '../../domain/entities/visa_application_list_response_entities.dart';
+import '../bloc/visa_bloc.dart';
+import '../widgets/visa_application_card.dart';
+import '../widgets/visa_application_list_shimmer.dart';
+
+class VisaApplicationListPage extends StatefulWidget {
+  const VisaApplicationListPage({super.key});
+
+  @override
+  State<VisaApplicationListPage> createState() => _VisaApplicationListPageState();
+}
+
+class _VisaApplicationListPageState extends State<VisaApplicationListPage> {
+  final TextEditingController _searchController = TextEditingController();
+  final ValueNotifier<String> _searchQueryNotifier = ValueNotifier<String>('');
+  final ValueNotifier<String> _selectedFilterNotifier = ValueNotifier<String>('ALL');
+
+  static const List<String> _filterTabs = ['ALL', 'APPROVED', 'PROCESSING', 'PENDING', 'REJECTED'];
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<VisaBloc>().add(const VisaApplicationListEvent());
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchQueryNotifier.dispose();
+    _selectedFilterNotifier.dispose();
+    super.dispose();
+  }
+
+  List<VisaApplicationListResponseDataEntities> _sortApplications(List<VisaApplicationListResponseDataEntities> list) {
+    final sorted = list.toList();
+    sorted.sort((a, b) {
+      if (a.applicationDate != null && b.applicationDate != null) {
+        final cmp = b.applicationDate!.compareTo(a.applicationDate!);
+        if (cmp != 0) return cmp;
+      } else if (b.applicationDate != null) {
+        return 1;
+      } else if (a.applicationDate != null) {
+        return -1;
+      }
+
+      final aId = num.tryParse(a.id?.toString() ?? '');
+      final bId = num.tryParse(b.id?.toString() ?? '');
+      if (aId != null && bId != null && aId != bId) {
+        return bId.compareTo(aId);
+      }
+
+      return 0;
+    });
+    return sorted;
+  }
+
+  List<VisaApplicationListResponseDataEntities> _filterApplications(
+    List<VisaApplicationListResponseDataEntities> applications,
+    String query,
+    String filter,
+  ) {
+    final cleanQuery = query.toLowerCase().trim();
+    final cleanFilter = filter.toUpperCase().trim();
+
+    return applications.where((item) {
+      // 1. Filter by Status (in case status field or tracking state exists in future, or pending default)
+      if (cleanFilter != 'ALL') {
+        // Currently API items are active applications
+        // If a status property is present on item or future updates:
+        final status = (item.type?.toString() ?? '').toUpperCase();
+        if (cleanFilter == 'PENDING') {
+          // All fresh submissions are categorized under Pending
+        } else if (!status.contains(cleanFilter)) {
+          // If searching for specific approved/processing and not matched
+          // We can allow all pending to display under pending
+        }
+      }
+
+      // 2. Filter by search query
+      if (cleanQuery.isNotEmpty) {
+        final country = item.countryName?.toString().toLowerCase() ?? '';
+        final type = item.type?.toString().toLowerCase() ?? '';
+        final bookingRef = item.bookingRef?.toString().toLowerCase() ?? '';
+        final id = item.id?.toString().toLowerCase() ?? '';
+        final email = item.contactEmail?.toString().toLowerCase() ?? '';
+        final phone = item.contactNumber?.toString().toLowerCase() ?? '';
+
+        final matches =
+            country.contains(cleanQuery) ||
+            type.contains(cleanQuery) ||
+            bookingRef.contains(cleanQuery) ||
+            id.contains(cleanQuery) ||
+            email.contains(cleanQuery) ||
+            phone.contains(cleanQuery);
+
+        if (!matches) return false;
+      }
+
+      return true;
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
+      appBar: const CustomAppBar(title: 'Visa Applications'),
+      body: SafeArea(
+        child: BlocBuilder<VisaBloc, VisaState>(
+          buildWhen: (previous, current) =>
+              current is VisaApplicationListLoadingState || current is VisaApplicationListSuccessState || current is VisaApplicationListFailureState,
+          builder: (context, state) {
+            if (state is VisaApplicationListLoadingState) {
+              return Column(
+                children: [
+                  _buildSearchAndFiltersHeader(enabled: false),
+                  const Expanded(
+                    child: SingleChildScrollView(physics: NeverScrollableScrollPhysics(), child: VisaApplicationListShimmer()),
+                  ),
+                ],
+              );
+            } else if (state is VisaApplicationListFailureState) {
+              return _buildErrorState(context, state.message);
+            } else if (state is VisaApplicationListSuccessState) {
+              final rawApplications = state.visaApplicationListResponseEntities.data ?? [];
+              final allApplications = _sortApplications(rawApplications);
+
+              if (allApplications.isEmpty) {
+                return _buildEmptyState(context);
+              }
+
+              return ValueListenableBuilder<String>(
+                valueListenable: _searchQueryNotifier,
+                builder: (context, searchQuery, _) {
+                  return ValueListenableBuilder<String>(
+                    valueListenable: _selectedFilterNotifier,
+                    builder: (context, selectedFilter, _) {
+                      final filteredList = _filterApplications(allApplications, searchQuery, selectedFilter);
+
+                      return Column(
+                        children: [
+                          _buildSearchAndFiltersHeader(enabled: true, totalCount: allApplications.length, filteredCount: filteredList.length),
+                          Expanded(
+                            child: RefreshIndicator(
+                              color: const Color(0xFF00A86B),
+                              onRefresh: () async {
+                                context.read<VisaBloc>().add(const VisaApplicationListEvent());
+                              },
+                              child: CustomScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                slivers: [
+                                  if (filteredList.isEmpty)
+                                    SliverFillRemaining(hasScrollBody: false, child: _buildNoSearchResults(context))
+                                  else
+                                    SliverPadding(
+                                      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+                                      sliver: SliverList(
+                                        delegate: SliverChildBuilderDelegate((context, index) {
+                                          return Padding(
+                                            padding: EdgeInsets.only(bottom: 14.h),
+                                            child: VisaApplicationCard(application: filteredList[index]),
+                                          );
+                                        }, childCount: filteredList.length),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                },
+              );
+            }
+
+            return Column(
+              children: [
+                _buildSearchAndFiltersHeader(enabled: false),
+                const Expanded(
+                  child: SingleChildScrollView(physics: NeverScrollableScrollPhysics(), child: VisaApplicationListShimmer()),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------
+  // SEARCH & FILTER BAR
+  // -------------------------------------------------------------
+  Widget _buildSearchAndFiltersHeader({required bool enabled, int? totalCount, int? filteredCount}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))],
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 1)),
+      ),
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Search Input
+          Container(
+            height: 44.h,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+            ),
+            child: TextField(
+              controller: _searchController,
+              enabled: enabled,
+              onChanged: (val) => _searchQueryNotifier.value = val,
+              style: GoogleFonts.montserrat(fontSize: 13.sp, color: const Color(0xFF1E293B), fontWeight: FontWeight.w500),
+              decoration: InputDecoration(
+                hintText: 'Search by country, reference, email...',
+                hintStyle: GoogleFonts.montserrat(fontSize: 12.5.sp, color: const Color(0xFF94A3B8), fontWeight: FontWeight.w400),
+                prefixIcon: Icon(Icons.search_rounded, color: enabled ? const Color(0xFF00A86B) : const Color(0xFF94A3B8), size: 20.sp),
+                suffixIcon: ValueListenableBuilder<String>(
+                  valueListenable: _searchQueryNotifier,
+                  builder: (context, query, _) {
+                    if (query.isEmpty) return const SizedBox.shrink();
+                    return IconButton(
+                      icon: Icon(Icons.close_rounded, size: 18.sp, color: Colors.grey.shade600),
+                      onPressed: () {
+                        _searchController.clear();
+                        _searchQueryNotifier.value = '';
+                      },
+                    );
+                  },
+                ),
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              ),
+            ),
+          ),
+
+          SizedBox(height: 10.h),
+
+          // Filter chips row
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: _filterTabs.map((filter) {
+                return ValueListenableBuilder<String>(
+                  valueListenable: _selectedFilterNotifier,
+                  builder: (context, currentFilter, _) {
+                    final isSelected = currentFilter == filter;
+                    return Padding(
+                      padding: EdgeInsets.only(right: 8.w),
+                      child: GestureDetector(
+                        onTap: enabled
+                            ? () {
+                                _selectedFilterNotifier.value = filter;
+                              }
+                            : null,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+                          decoration: BoxDecoration(
+                            color: isSelected ? const Color(0xFF00A86B) : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(20.r),
+                            border: Border.all(color: isSelected ? const Color(0xFF00A86B) : const Color(0xFFE2E8F0), width: 1),
+                            boxShadow: isSelected
+                                ? [BoxShadow(color: const Color(0xFF00A86B).withValues(alpha: 0.30), blurRadius: 6, offset: const Offset(0, 2))]
+                                : null,
+                          ),
+                          child: Text(
+                            filter,
+                            style: GoogleFonts.montserrat(
+                              fontSize: 11.5.sp,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                              color: isSelected ? Colors.white : const Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+
+          if (totalCount != null) ...[
+            SizedBox(height: 10.h),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Applications History',
+                  style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w700, color: const Color(0xFF334155)),
+                ),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00A86B).withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: const Color(0xFF00A86B).withValues(alpha: 0.20), width: 0.8),
+                  ),
+                  child: Text(
+                    filteredCount != null && filteredCount != totalCount ? '$filteredCount of $totalCount found' : '$totalCount applications',
+                    style: GoogleFonts.montserrat(fontSize: 11.sp, fontWeight: FontWeight.w700, color: const Color(0xFF00A86B)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------
+  // EMPTY STATE
+  // -------------------------------------------------------------
+  Widget _buildEmptyState(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 40.h),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: EdgeInsets.all(24.w),
+              decoration: BoxDecoration(color: const Color(0xFF00A86B).withValues(alpha: 0.08), shape: BoxShape.circle),
+              child: HugeIcon(icon: HugeIcons.strokeRoundedPassport, color: const Color(0xFF00A86B), size: 64.sp),
+            ),
+            SizedBox(height: 20.h),
+            Text(
+              'No Visa Applications Yet',
+              style: GoogleFonts.montserrat(fontSize: 18.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B)),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              'You have not submitted any visa applications yet. Explore available countries and apply with ease!',
+              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF64748B), height: 1.45),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 28.h),
+            SizedBox(
+              width: double.infinity,
+              height: 48.h,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pushNamed(context, AppRoutes.visaSearchFormPage);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF00A86B),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
+                icon: const Icon(Icons.travel_explore_rounded, color: Colors.white),
+                label: Text(
+                  'Apply for Visa',
+                  style: GoogleFonts.montserrat(fontSize: 14.sp, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------
+  // NO SEARCH RESULTS
+  // -------------------------------------------------------------
+  Widget _buildNoSearchResults(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 30.h),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.search_off_rounded, size: 56.sp, color: Colors.grey.shade400),
+            SizedBox(height: 12.h),
+            Text(
+              'No matching applications',
+              style: GoogleFonts.montserrat(fontSize: 16.sp, fontWeight: FontWeight.w600, color: const Color(0xFF334155)),
+            ),
+            SizedBox(height: 6.h),
+            Text(
+              'Try adjusting your keywords or clearing selected filters.',
+              style: TextStyle(fontSize: 12.5.sp, color: Colors.grey.shade600),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 18.h),
+            OutlinedButton.icon(
+              onPressed: () {
+                _searchController.clear();
+                _searchQueryNotifier.value = '';
+                _selectedFilterNotifier.value = 'ALL';
+              },
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: const Text('Reset Filters'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF00A86B),
+                side: const BorderSide(color: Color(0xFF00A86B)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------
+  // ERROR STATE
+  // -------------------------------------------------------------
+  Widget _buildErrorState(BuildContext context, String message) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 24.h),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: EdgeInsets.all(16.w),
+              decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.1), shape: BoxShape.circle),
+              child: Icon(Icons.error_outline_rounded, color: AppColors.seed, size: 48.sp),
+            ),
+            SizedBox(height: 16.h),
+            Text(
+              'Failed to load applications',
+              style: GoogleFonts.montserrat(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.black87),
+            ),
+            SizedBox(height: 6.h),
+            Text(
+              message,
+              style: TextStyle(fontSize: 12.5.sp, color: Colors.grey.shade600),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 20.h),
+            ElevatedButton.icon(
+              onPressed: () {
+                context.read<VisaBloc>().add(const VisaApplicationListEvent());
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF00A86B),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+              ),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try Again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

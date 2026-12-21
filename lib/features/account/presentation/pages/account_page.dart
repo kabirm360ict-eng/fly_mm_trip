@@ -1,0 +1,489 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../app/routes/app_routes.dart';
+import '../../../../core/constant/app_colors.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../../core/local_db/auth_db.dart';
+import '../../../home/presentation/widgets/home_bottom_nav_bar.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
+import '../widgets/profile_card.dart';
+
+class AccountPage extends StatefulWidget {
+  final bool fromBottomNav;
+  const AccountPage({super.key, this.fromBottomNav = true});
+
+  @override
+  State<AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends State<AccountPage> {
+  final _isLoggedIn = ValueNotifier<bool>(false);
+  final _isPolicyExpanded = ValueNotifier<bool>(false);
+
+  @override
+  void initState() {
+    super.initState();
+    _checkLogin();
+  }
+
+  @override
+  void didUpdateWidget(covariant AccountPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _checkLogin();
+  }
+
+  Future<void> _checkLogin() async {
+    final token = await getIt<AuthLocalDB>().getToken();
+    final loggedIn = token != null && token.isNotEmpty;
+    _isLoggedIn.value = loggedIn;
+
+    if (loggedIn && mounted) {
+      context.read<ProfileBloc>().add(GetProfileEvent());
+    }
+  }
+
+  @override
+  void dispose() {
+    _isLoggedIn.dispose();
+    _isPolicyExpanded.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Account", style: TextStyle(fontWeight: FontWeight.bold)),
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _isLoggedIn,
+              builder: (context, isLoggedIn, _) {
+                return SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 110.h),
+                  child: isLoggedIn ? _buildLoggedInContent(context) : _buildLoggedOutContent(context),
+                );
+              },
+            ),
+          ),
+          if (!widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 16, child: HomeBottomNavBar(currentIndex: 3)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoggedInContent(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ProfileCard(),
+        SizedBox(height: 16.h),
+        _buildSectionTitle('PROFILE'),
+        _buildSectionGroup([
+          _buildSettingItem(
+            icon: Icons.person_outline,
+            label: 'Personal Settings',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.profileSettings);
+            },
+          ),
+          _buildSettingItem(
+            icon: Icons.lock_outline_rounded,
+            label: 'Change Password',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.changePasswordacc);
+            },
+          ),
+        ]),
+        // SizedBox(height: 16.h),
+        // _buildSectionTitle('BOOKINGS'),
+        // _buildSectionGroup([
+        //   _buildSettingItem(
+        //     icon: Icons.flight_takeoff_rounded,
+        //     label: 'Flight Bookings',
+        //     onTap: () {
+        //       if (!AuthService.isLoggedIn) {
+        //         Navigator.pushNamed(
+        //           context,
+        //           AppRoutes.signIn,
+        //           arguments: SignInPageArgs(targetRoute: AppRoutes.flightBookingListScreen),
+        //         );
+        //         return;
+        //       }
+        //       Navigator.pushNamed(context, AppRoutes.flightBookingListScreen);
+        //     },
+        //   ),
+        // ]),
+        SizedBox(height: 16.h),
+        _buildSectionTitle('BOOKINGS'),
+
+        _buildSectionGroup([
+          _buildSettingItem(
+            icon: Icons.flight_takeoff_outlined,
+            label: 'Flight Bookings',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.flightBookingListScreen);
+            },
+          ),
+          // _buildSettingItem(
+          //   icon: Icons.hotel_outlined,
+          //   label: 'Hotel Booking',
+          //   onTap: () {
+          //     Navigator.pushNamed(context, AppRoutes.moneyReceiptListPage);
+          //   },
+          // ),
+          _buildSettingItem(
+            icon: Icons.tour_outlined,
+            label: 'Tour Bookings',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.tourPackageBookingListPage);
+            },
+          ),
+          _buildSettingItem(
+            icon: Icons.mosque_outlined,
+            label: 'Umrah Bookings',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.umrahBookingListPage);
+            },
+          ),
+          _buildSettingItem(
+            icon: Icons.badge_outlined,
+            label: 'Visa Applications',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.visaApplicationListPage);
+            },
+          ),
+        ]),
+        SizedBox(height: 16.h),
+        _buildSectionTitle('PAYMENTS'),
+        _buildSectionGroup([
+          _buildSettingItem(
+            icon: Icons.receipt_long_outlined,
+            label: 'Payment Invoice',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.invoiceListScreen);
+            },
+          ),
+          _buildSettingItem(
+            icon: Icons.account_balance,
+            label: 'Manual Bank Transfer',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.manualBankTransferListPage);
+            },
+          ),
+          _buildSettingItem(
+            icon: Icons.receipt_outlined,
+            label: 'Money Receipts',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.moneyReceiptListPage);
+            },
+          ),
+        ]),
+        SizedBox(height: 16.h),
+        _buildSectionTitle('OTHERS'),
+        _buildSectionGroup([
+          _buildSettingItem(
+            icon: Icons.group_outlined,
+            label: 'Travelers',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.travelerListPage);
+            },
+          ),
+          _buildSettingItem(
+            icon: Icons.help_outline_rounded,
+            label: 'Booking Support',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.bookingSupportListPage);
+            },
+          ),
+          _buildExpandablePolicyItem(),
+          _buildSettingItem(
+            icon: Icons.headset_mic_outlined,
+            label: 'Contact Us',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.supportCenterPage);
+            },
+          ),
+          _buildSettingItem(
+            icon: Icons.logout_rounded,
+            label: 'Logout',
+            textColor: AppColors.seed,
+            iconColor: AppColors.seed,
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Log out?'),
+                  content: const Text('You will be logged out of your account.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: AppColors.seed),
+                      onPressed: () async {
+                        await getIt<AuthLocalDB>().removeAll();
+                        if (context.mounted) {
+                          Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (route) => false);
+                        }
+                      },
+                      child: const Text('Log out'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          _buildSettingItem(
+            icon: Icons.delete_outline_rounded,
+            label: 'Delete Account',
+            textColor: Colors.red.shade700,
+            iconColor: Colors.red.shade700,
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Delete Account?'),
+                  content: const Text('Are you sure you want to delete your account?'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+                      onPressed: () async {
+                        await getIt<AuthLocalDB>().removeAll();
+                        if (context.mounted) {
+                          Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (route) => false);
+                        }
+                      },
+                      child: const Text('Delete Account'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ]),
+        SizedBox(height: 32.h),
+      ],
+    );
+  }
+
+  Widget _buildLoggedOutContent(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 16.h),
+        _buildSectionTitle('ACCOUNT'),
+        _buildSectionGroup([
+          _buildSettingItem(
+            icon: Icons.login_rounded,
+            label: 'Login',
+            iconColor: AppColors.seed,
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.signIn);
+            },
+          ),
+          _buildExpandablePolicyItem(),
+          _buildSettingItem(
+            icon: Icons.headset_mic_outlined,
+            label: 'Contact Us',
+            onTap: () {
+              Navigator.pushNamed(context, AppRoutes.supportCenterPage);
+            },
+          ),
+        ]),
+      ],
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: EdgeInsets.only(left: 8.w, bottom: 8.h),
+      child: Text(
+        title,
+        style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Colors.grey.shade600, letterSpacing: 1.2),
+      ),
+    );
+  }
+
+  Widget _buildSectionGroup(List<Widget> items) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
+      ),
+      child: Column(
+        children: List.generate(items.length, (index) {
+          if (index == items.length - 1) return items[index];
+          return Column(
+            children: [
+              items[index],
+              Divider(height: 1, indent: 48.w, endIndent: 12.w, color: Colors.grey.shade100),
+            ],
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildSettingItem({required IconData icon, required String label, required VoidCallback onTap, Color? textColor, Color? iconColor}) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+          child: Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(6.w),
+                decoration: BoxDecoration(color: (iconColor ?? Colors.black87).withValues(alpha: 0.05), shape: BoxShape.circle),
+                child: Icon(icon, size: 18.sp, color: iconColor ?? Colors.black87),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: textColor ?? Colors.black87),
+                ),
+              ),
+              Icon(Icons.arrow_forward_ios_rounded, size: 12.sp, color: Colors.grey.shade400),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExpandablePolicyItem() {
+    return ValueListenableBuilder<bool>(
+      valueListenable: _isPolicyExpanded,
+      builder: (context, isExpanded, _) {
+        return Column(
+          children: [
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
+                  _isPolicyExpanded.value = !_isPolicyExpanded.value;
+                },
+                borderRadius: BorderRadius.circular(12.r),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(6.w),
+                        decoration: BoxDecoration(
+                          color: (isExpanded ? AppColors.seed : Colors.black87).withValues(alpha: 0.05),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.policy_outlined, size: 18.sp, color: isExpanded ? AppColors.seed : Colors.black87),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Text(
+                          'Policy',
+                          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: isExpanded ? AppColors.seed : Colors.black87),
+                        ),
+                      ),
+                      AnimatedRotation(
+                        turns: isExpanded ? 0.25 : 0.0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(Icons.arrow_forward_ios_rounded, size: 12.sp, color: isExpanded ? AppColors.seed : Colors.grey.shade400),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 240),
+              crossFadeState: isExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+              firstChild: const SizedBox.shrink(),
+              secondChild: Container(
+                margin: EdgeInsets.only(left: 14.w, right: 14.w, top: 2.h, bottom: 8.h),
+                padding: EdgeInsets.symmetric(vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  children: [
+                    _buildSubPolicyItem(
+                      icon: Icons.confirmation_number_outlined,
+                      label: '1. Booking policy',
+                      onTap: () {
+                        Navigator.pushNamed(context, AppRoutes.bookingPolicy);
+                      },
+                    ),
+                    Divider(height: 1, indent: 36.w, endIndent: 8.w, color: Colors.grey.shade200),
+                    _buildSubPolicyItem(
+                      icon: Icons.shield_outlined,
+                      label: '2. Privacy Policy',
+                      onTap: () {
+                        Navigator.pushNamed(context, AppRoutes.privacyPolicy);
+                      },
+                    ),
+                    Divider(height: 1, indent: 36.w, endIndent: 8.w, color: Colors.grey.shade200),
+                    _buildSubPolicyItem(
+                      icon: Icons.article_outlined,
+                      label: '3. Terms & Conditions',
+                      onTap: () {
+                        Navigator.pushNamed(context, AppRoutes.termsAndConditions);
+                      },
+                    ),
+                    Divider(height: 1, indent: 36.w, endIndent: 8.w, color: Colors.grey.shade200),
+                    _buildSubPolicyItem(
+                      icon: Icons.published_with_changes_rounded,
+                      label: '4. Cancellation & Refund Policy',
+                      onTap: () {
+                        Navigator.pushNamed(context, AppRoutes.cancellationRefundPolicy);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildSubPolicyItem({required IconData icon, required String label, required VoidCallback onTap}) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+          child: Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(5.w),
+                decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(6.r)),
+                child: Icon(icon, size: 14.sp, color: AppColors.seed),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: const Color(0xFF1E293B)),
+                ),
+              ),
+              Icon(Icons.arrow_forward_ios_rounded, size: 10.sp, color: Colors.grey.shade400),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

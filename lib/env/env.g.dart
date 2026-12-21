@@ -1,0 +1,20 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'env.dart';
+
+// **************************************************************************
+// EnviedGenerator
+// **************************************************************************
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// generated_from: .env
+final class _Env {
+  static const String liveBaseUrl = 'https://aabroo-ota-server.m360ictapi.com/api/v1';
+
+  static const String localBaseUrl = 'http://10.10.220.20:1828/api/v1';
+
+  static const String imageBaseUrl = 'https://m360-trabill.s3.ap-south-1.amazonaws.com/aabroo-ota-storage';
+
+  static const String versionManager = 'https://raw.githubusercontent.com/M360-ICT-App-Team/all_version_manager/main/aabrooTravels.json';
+}
