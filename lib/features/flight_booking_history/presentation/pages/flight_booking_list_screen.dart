@@ -253,7 +253,7 @@ class _FlightBookingListScreenState extends State<FlightBookingListScreen> {
                 ],
               ),
             ),
-            if (widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 16, child: HomeBottomNavBar(currentIndex: 1)),
+            if (widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 0, child: HomeBottomNavBar(currentIndex: 2)),
           ],
         ),
       ),

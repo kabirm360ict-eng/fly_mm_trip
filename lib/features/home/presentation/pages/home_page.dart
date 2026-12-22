@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fly_mm_trip/core/constant/app_colors.dart';
 import 'package:fly_mm_trip/core/widgets/app_alert_dialog.dart';
 import 'package:fly_mm_trip/features/home/presentation/widgets/home_header.dart';
 import 'package:fly_mm_trip/features/home/presentation/widgets/home_service_tabs.dart';
@@ -20,7 +21,7 @@ import '../bloc/my_review/my_review_bloc.dart';
 import '../bloc/special_offer/special_offer_bloc.dart';
 import '../../../update/presentation/bloc/version_bloc.dart';
 import '../../../update/presentation/utilities/update_dialog.dart';
-import '../widgets/greeting_dialog.dart';
+// import '../widgets/greeting_dialog.dart';
 import '../widgets/home_customer_reviews.dart';
 import '../widgets/home_why_choose_us.dart';
 import 'offer_page.dart';
@@ -56,13 +57,13 @@ class _HomePageState extends State<HomePage> {
       context.read<SpecialOfferBloc>().add(const GetSpecialOfferEvent());
       context.read<ArticleBloc>().add(const GetArticlesEvent());
 
-      if (widget.showGreeting) {
-        Future.delayed(const Duration(milliseconds: 350), () {
-          if (mounted) {
-            GreetingDialog.show(context);
-          }
-        });
-      }
+      // if (widget.showGreeting) {
+      //   Future.delayed(const Duration(milliseconds: 350), () {
+      //     if (mounted) {
+      //       GreetingDialog.show(context);
+      //     }
+      //   });
+      // }
     });
   }
 
@@ -83,7 +84,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onTabChanged(int index) {
-    if (index == 1 && !AuthService.isLoggedIn) {
+    if (index == 2 && !AuthService.isLoggedIn) {
       Navigator.pushNamed(context, AppRoutes.signIn, arguments: SignInPageArgs(targetRoute: AppRoutes.myBookingLists));
       return;
     }
@@ -135,7 +136,7 @@ class _HomePageState extends State<HomePage> {
           }
         },
         child: Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.scaffoldBg,
           body: SafeArea(
             top: false,
             child: Stack(
@@ -144,8 +145,8 @@ class _HomePageState extends State<HomePage> {
                   index: _currentIndex,
                   children: [
                     _buildHomeContent(),
-                    _loadedTabs.contains(1) ? const MyBookingLists(showBackButton: false, fromBottomNav: true) : const SizedBox.shrink(),
-                    _loadedTabs.contains(2) ? const OfferPage(fromBottomNav: true) : const SizedBox.shrink(),
+                    _loadedTabs.contains(1) ? const OfferPage(fromBottomNav: true) : const SizedBox.shrink(),
+                    _loadedTabs.contains(2) ? const MyBookingLists(showBackButton: false, fromBottomNav: true) : const SizedBox.shrink(),
                     _loadedTabs.contains(3) ? const AccountPage(fromBottomNav: true) : const SizedBox.shrink(),
                   ],
                 ),
@@ -153,7 +154,7 @@ class _HomePageState extends State<HomePage> {
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 12.h,
+                  bottom: 0,
                   child: HomeBottomNavBar(currentIndex: _currentIndex, onIndexChanged: _onTabChanged),
                 ),
               ],
@@ -197,8 +198,8 @@ class _HomePageState extends State<HomePage> {
                   ignoring: !showSticky,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: const Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1.0)),
+                      color: AppColors.surface,
+                      border: const Border(bottom: BorderSide(color: AppColors.borderLight, width: 1.0)),
                       boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 3))],
                     ),
                     child: SafeArea(
@@ -221,19 +222,22 @@ class _HomePageState extends State<HomePage> {
   Widget _buildHomeContent() {
     return SingleChildScrollView(
       controller: _homeScrollController,
-      padding: EdgeInsets.only(bottom: 95.h),
+      padding: EdgeInsets.only(bottom: 100.h),
       physics: const BouncingScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const HomeHeader(),
-          SizedBox(height: 22.h),
-          const HomeExclusiveDealsSection(),
-          const HomeLatestTravelGuidesSection(),
-          const HomePopularDestinationsSection(),
           SizedBox(height: 18.h),
-          const HomeCustomerReviewsSection(),
+          const HomePopularDestinationsSection(),
+          SizedBox(height: 12.h),
+          const HomeExclusiveDealsSection(),
+          SizedBox(height: 12.h),
           const HomeWhyChooseUsSection(),
+          SizedBox(height: 12.h),
+          const HomeLatestTravelGuidesSection(),
+          SizedBox(height: 14.h),
+          const HomeCustomerReviewsSection(),
         ],
       ),
     );

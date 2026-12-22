@@ -137,7 +137,7 @@ class _OfferPageState extends State<OfferPage> {
           ),
 
           // Bottom Navigation Bar when shown as standalone route
-          if (!widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 16, child: HomeBottomNavBar(currentIndex: 2)),
+          if (!widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 0, child: HomeBottomNavBar(currentIndex: 1)),
         ],
       ),
     );

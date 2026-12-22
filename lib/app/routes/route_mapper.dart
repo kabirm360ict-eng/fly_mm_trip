@@ -56,7 +56,7 @@ class RouteMapper {
       case AppRoutes.flightBookingListScreen:
         return const FlightBookingListScreen(showBackButton: true, fromBottomNav: false);
       case AppRoutes.myBookingLists:
-        return const HomePage(initialIndex: 1);
+        return const HomePage(initialIndex: 2);
       case AppRoutes.singleFlightBookingScreen:
         return SingleFlightBookingScreen(id: arguments);
       case AppRoutes.singleFlightBookingPdfPreview:
@@ -232,7 +232,7 @@ class RouteMapper {
         final data = arguments as UmrahBookingDetailsResponseDataEntities;
         return UmrahBookingPdfPreviewPage(data: data);
       case AppRoutes.offerPage:
-        return const HomePage(initialIndex: 2);
+        return const HomePage(initialIndex: 1);
       case AppRoutes.termsAndConditions:
         return const TermsAndConditionsPage();
       case AppRoutes.privacyPolicy:
