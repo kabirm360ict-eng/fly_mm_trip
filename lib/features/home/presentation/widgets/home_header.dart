@@ -64,9 +64,9 @@ class HomeHeader extends StatelessWidget {
                           // Brand Logo
                           Image.asset(
                             AppImages.headerLogo,
-                            height: 23.h,
+                            height: 30.h,
                             fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) => Image.asset(AppImages.logo, height: 23.h, fit: BoxFit.contain),
+                            errorBuilder: (context, error, stackTrace) => Image.asset(AppImages.logo, height: 30.h, fit: BoxFit.contain),
                           ),
 
                           SizedBox(height: 26.h),
