@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
-import '../../../../core/constant/app_images.dart';
-import '../../../../core/utilities/wavy_header_clipper.dart';
 import '../../../../core/widgets/app_text_form_field.dart';
 import '../../domain/entities/sign_in_request_entities.dart';
 import '../bloc/auth_bloc.dart';
+import '../widgets/auth_header.dart';
 import '../widgets/forgot_password_sheet.dart';
 import '../widgets/form_validator.dart';
 
@@ -43,425 +43,420 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   void _onSignInSubmitted() {
-    if (_formKey.currentState!.validate()) {
+    FocusScope.of(context).unfocus();
+    if (_formKey.currentState?.validate() ?? false) {
+      HapticFeedback.lightImpact();
       context.read<AuthBloc>().add(
         AuthSignInEvent(
-          signInRequestEntities: SignInRequestEntities(email: _emailController.text.trim(), password: _passwordController.text),
+          signInRequestEntities: SignInRequestEntities(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+          ),
         ),
       );
     }
   }
 
+  void _showStatusSnackBar({
+    required String message,
+    required Color backgroundColor,
+    required IconData icon,
+    Duration duration = const Duration(milliseconds: 1800),
+  }) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(icon, color: AppColors.surface, size: 18.sp),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  message,
+                  style: GoogleFonts.montserrat(
+                    color: AppColors.surface,
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: backgroundColor,
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+          duration: duration,
+        ),
+      );
+  }
+
+  void _openForgotPasswordSheet() {
+    FocusScope.of(context).unfocus();
+    final authBloc = context.read<AuthBloc>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BlocProvider.value(value: authBloc, child: const ForgotPasswordSheet()),
+    );
+  }
+
+  void _goToSignUp() {
+    HapticFeedback.selectionClick();
+    Navigator.pushNamed(context, AppRoutes.signUp);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocListener<AuthBloc, AuthState>(
-      listener: (context, state) {
-        if (state is AuthSignInSuccessState) {
-          final userName = state.signInResponseEntities.data?.firstName ?? '';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Text(
-                      'Login successful! Welcome ${userName.isNotEmpty ? userName : 'back'}',
-                      style: GoogleFonts.montserrat(color: Colors.white, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: const Color(0xFF10B981),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-              duration: const Duration(milliseconds: 1500),
-            ),
-          );
-          if (widget.args?.targetRoute != null) {
-            Navigator.pushReplacementNamed(context, widget.args!.targetRoute!, arguments: widget.args!.targetArguments);
-          } else {
-            Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
+    const double headerHeight = 250;
+    const double sheetOverlap = 28;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: BlocListener<AuthBloc, AuthState>(
+        listener: (context, state) {
+          if (state is AuthSignInSuccessState) {
+            final userName = state.signInResponseEntities.data?.firstName ?? '';
+            _showStatusSnackBar(
+              message: 'Welcome ${userName.isNotEmpty ? userName : 'back'}!',
+              backgroundColor: AppColors.success,
+              icon: Icons.check_circle_rounded,
+              duration: const Duration(milliseconds: 1400),
+            );
+            if (widget.args?.targetRoute != null) {
+              Navigator.pushReplacementNamed(
+                context,
+                widget.args!.targetRoute!,
+                arguments: widget.args!.targetArguments,
+              );
+            } else {
+              Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
+            }
+          } else if (state is AuthSignInFailureState) {
+            _showStatusSnackBar(
+              message: state.message,
+              backgroundColor: AppColors.seed,
+              icon: Icons.error_outline_rounded,
+            );
           }
-        } else if (state is AuthSignInFailureState) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Text(
-                      state.message,
-                      style: GoogleFonts.montserrat(color: Colors.white, fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: const Color(0xFFE51B25),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-              duration: const Duration(milliseconds: 2000),
-            ),
-          );
-        }
-      },
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          top: false,
-          child: CustomScrollView(
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.surface,
+          body: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: Stack(
+                child: Column(
                   children: [
-                    // Wavy Header Background
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      child: ClipPath(
-                        clipper: WavyHeaderClipper(),
-                        child: Container(
-                          height: 300.h,
-                          width: double.infinity,
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xFFE51B25), Color(0xFFC0151E), Color(0xFF9E0F17)],
+                    // 1. Rich Atmospheric Navy Hero Banner (no wavy curve)
+                    // White rounded cap at the bottom eliminates any translation gap
+                    Stack(
+                      children: [
+                        const AuthHeader(
+                          title: 'Welcome Back',
+                          subtitle: 'Fill out the information below to access your travel account.',
+                          height: headerHeight,
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            height: sheetOverlap.h,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(30.r)),
                             ),
                           ),
-                          child: Stack(
-                            children: [
-                              // World Map Texture
-                              Positioned.fill(
-                                child: Opacity(opacity: 0.16, child: Image.asset(AppImages.bg, fit: BoxFit.cover)),
-                              ),
+                        ),
+                      ],
+                    ),
 
-                              // Header Content
-                              SafeArea(
-                                bottom: false,
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 8.h),
+                    // 2. Seamless White Sheet Body
+                    Expanded(
+                      child: Container(
+                        width: double.infinity,
+                        color: AppColors.surface,
+                        child: SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(22.w, 0, 22.w, 20.h),
+                              child: AutofillGroup(
+                                child: Form(
+                                  key: _formKey,
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      // Top Row with Back Button
-                                      if (Navigator.canPop(context))
-                                        GestureDetector(
-                                          onTap: () => Navigator.pop(context),
-                                          child: Container(
-                                            padding: EdgeInsets.all(8.w),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white.withValues(alpha: 0.18),
-                                              shape: BoxShape.circle,
-                                              border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 0.8),
-                                            ),
-                                            child: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 16.sp),
+                                      // Segmented Pill Switch (Log In | Sign up)
+                                      _buildAuthModeToggle(),
+                                      SizedBox(height: 24.h),
+
+                                      // Email Field
+                                      AppTextFormField(
+                                        label: 'Email',
+                                        controller: _emailController,
+                                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                                        validator: FormValidators.validateEmail,
+                                        placeholder: 'Enter your email',
+                                        keyboardType: TextInputType.emailAddress,
+                                        prefixIcon: Icon(
+                                          Icons.email_outlined,
+                                          size: 19.sp,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                      SizedBox(height: 16.h),
+
+                                      // Password Field
+                                      AppTextFormField(
+                                        label: 'Password',
+                                        controller: _passwordController,
+                                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                                        validator: FormValidators.validatePassword,
+                                        placeholder: 'Enter your password',
+                                        isPassword: true,
+                                        prefixIcon: Icon(
+                                          Icons.lock_outline_rounded,
+                                          size: 19.sp,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                      SizedBox(height: 14.h),
+
+                                      // Remember Me & Forgot Password
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          ValueListenableBuilder<bool>(
+                                            valueListenable: _rememberMeNotifier,
+                                            builder: (context, rememberMe, _) {
+                                              return GestureDetector(
+                                                onTap: () => _rememberMeNotifier.value = !rememberMe,
+                                                behavior: HitTestBehavior.opaque,
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    AnimatedContainer(
+                                                      duration: const Duration(milliseconds: 180),
+                                                      width: 18.w,
+                                                      height: 18.w,
+                                                      decoration: BoxDecoration(
+                                                        color: rememberMe ? AppColors.seed : AppColors.surface,
+                                                        borderRadius: BorderRadius.circular(5.r),
+                                                        border: Border.all(
+                                                          color: rememberMe ? AppColors.seed : AppColors.border,
+                                                          width: 1.5,
+                                                        ),
+                                                      ),
+                                                      child: rememberMe
+                                                          ? Icon(Icons.check_rounded, color: AppColors.surface, size: 13.sp)
+                                                          : null,
+                                                    ),
+                                                    SizedBox(width: 8.w),
+                                                    Text(
+                                                      'Remember me',
+                                                      style: GoogleFonts.montserrat(
+                                                        fontSize: 12.sp,
+                                                        fontWeight: FontWeight.w500,
+                                                        color: AppColors.textSecondary,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            },
                                           ),
-                                        )
-                                      else
-                                        SizedBox(height: 34.h),
+                                          TextButton(
+                                            onPressed: _openForgotPasswordSheet,
+                                            style: TextButton.styleFrom(
+                                              padding: EdgeInsets.zero,
+                                              minimumSize: Size.zero,
+                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                            ),
+                                            child: Text(
+                                              'Forgot Password?',
+                                              style: GoogleFonts.montserrat(
+                                                fontSize: 12.sp,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.seed,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      SizedBox(height: 28.h),
 
-                                      SizedBox(height: 10.h),
+                                      // Primary Pill CTA Button
+                                      BlocBuilder<AuthBloc, AuthState>(
+                                        builder: (context, state) {
+                                          final isLoading = state is AuthSignInLoadingState;
+                                          return SizedBox(
+                                            width: double.infinity,
+                                            height: 50.h,
+                                            child: ElevatedButton(
+                                              onPressed: isLoading ? null : _onSignInSubmitted,
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: AppColors.seed,
+                                                disabledBackgroundColor: AppColors.seed.withValues(alpha: 0.65),
+                                                foregroundColor: AppColors.surface,
+                                                elevation: 0,
+                                                shadowColor: Colors.transparent,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(28.r),
+                                                ),
+                                              ),
+                                              child: isLoading
+                                                  ? Row(
+                                                      mainAxisAlignment: MainAxisAlignment.center,
+                                                      children: [
+                                                        SizedBox(
+                                                          height: 18.w,
+                                                          width: 18.w,
+                                                          child: const CircularProgressIndicator(
+                                                            color: AppColors.surface,
+                                                            strokeWidth: 2,
+                                                          ),
+                                                        ),
+                                                        SizedBox(width: 10.w),
+                                                        Text(
+                                                          'Signing in...',
+                                                          style: GoogleFonts.montserrat(
+                                                            fontSize: 14.sp,
+                                                            fontWeight: FontWeight.w600,
+                                                            color: AppColors.surface,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    )
+                                                  : Text(
+                                                      'Log In',
+                                                      style: GoogleFonts.montserrat(
+                                                        fontSize: 15.sp,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: AppColors.surface,
+                                                        letterSpacing: 0.2,
+                                                      ),
+                                                    ),
+                                            ),
+                                          );
+                                        },
+                                      ),
 
-                                      // Brand Emblem & Tagline
+                                      const Spacer(),
+                                      SizedBox(height: 24.h),
+
+                                      // Bottom Sign Up Prompt
                                       Center(
-                                        child: Column(
-                                          children: [
-                                            // Floating Elevated White Badge for Logo
-                                            Container(
-                                              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white,
-                                                borderRadius: BorderRadius.circular(14.r),
-                                                boxShadow: [
-                                                  BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 16, offset: const Offset(0, 4)),
+                                        child: GestureDetector(
+                                          onTap: _goToSignUp,
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Padding(
+                                            padding: EdgeInsets.symmetric(vertical: 6.h),
+                                            child: RichText(
+                                              text: TextSpan(
+                                                text: "Don't have an account? ",
+                                                style: GoogleFonts.montserrat(
+                                                  fontSize: 12.5.sp,
+                                                  color: AppColors.textSecondary,
+                                                  fontWeight: FontWeight.w400,
+                                                ),
+                                                children: [
+                                                  TextSpan(
+                                                    text: 'Create an account',
+                                                    style: GoogleFonts.montserrat(
+                                                      fontSize: 12.5.sp,
+                                                      color: AppColors.seed,
+                                                      fontWeight: FontWeight.w700,
+                                                    ),
+                                                  ),
                                                 ],
                                               ),
-                                              child: Image.asset(
-                                                AppImages.appLogo,
-                                                height: 24.h,
-                                                fit: BoxFit.contain,
-                                                errorBuilder: (context, error, stackTrace) =>
-                                                    Image.asset(AppImages.logo, height: 24.h, fit: BoxFit.contain),
-                                              ),
                                             ),
-
-                                            SizedBox(height: 10.h),
-
-                                            Text(
-                                              "Your Gateway to the World",
-                                              style: GoogleFonts.montserrat(
-                                                color: Colors.white,
-                                                fontSize: 13.sp,
-                                                fontWeight: FontWeight.w700,
-                                                letterSpacing: 0.3,
-                                              ),
-                                            ),
-
-                                            SizedBox(height: 3.h),
-
-                                            Text(
-                                              "FLIGHTS • HOTELS • VISA • TOURS • UMRAH",
-                                              style: GoogleFonts.montserrat(
-                                                color: Colors.white.withValues(alpha: 0.82),
-                                                fontSize: 8.5.sp,
-                                                fontWeight: FontWeight.w600,
-                                                letterSpacing: 1.1,
-                                              ),
-                                            ),
-                                          ],
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-
-                    // Content Form
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 24.w),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(height: 255.h),
-
-                            // Heading Section
-                            Text(
-                              "Sign in",
-                              style: GoogleFonts.montserrat(
-                                fontSize: 30.sp,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF0F172A),
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            SizedBox(height: 6.h),
-
-                            // Underline indicator
-                            Container(
-                              height: 3.5.h,
-                              width: 36.w,
-                              decoration: BoxDecoration(color: AppColors.seed, borderRadius: BorderRadius.circular(2.r)),
-                            ),
-                            SizedBox(height: 8.h),
-
-                            Text(
-                              "Welcome back! Sign in to continue your journey.",
-                              style: GoogleFonts.montserrat(fontSize: 12.5.sp, color: const Color(0xFF64748B), height: 1.4),
-                            ),
-                            SizedBox(height: 28.h),
-
-                            // Email Field
-                            AppTextFormField(
-                              label: "Email",
-                              controller: _emailController,
-                              autovalidateMode: AutovalidateMode.onUserInteraction,
-                              validator: FormValidators.validateEmail,
-                              placeholder: "Enter your email",
-                              keyboardType: TextInputType.emailAddress,
-                              prefixIcon: Icon(Icons.email_outlined, size: 20.sp, color: Colors.black45),
-                            ),
-                            SizedBox(height: 18.h),
-
-                            // Password Field
-                            AppTextFormField(
-                              label: "Password",
-                              controller: _passwordController,
-                              autovalidateMode: AutovalidateMode.onUserInteraction,
-                              validator: FormValidators.validatePassword,
-                              placeholder: "Enter your password",
-                              isPassword: true,
-                              prefixIcon: Icon(Icons.lock_outline_rounded, size: 20.sp, color: Colors.black45),
-                            ),
-                            SizedBox(height: 16.h),
-
-                            // Remember Me & Forgot Password Row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                // Remember Me Checkbox
-                                ValueListenableBuilder<bool>(
-                                  valueListenable: _rememberMeNotifier,
-                                  builder: (context, rememberMe, _) {
-                                    return GestureDetector(
-                                      onTap: () {
-                                        _rememberMeNotifier.value = !rememberMe;
-                                      },
-                                      behavior: HitTestBehavior.opaque,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          AnimatedContainer(
-                                            duration: const Duration(milliseconds: 180),
-                                            width: 18.w,
-                                            height: 18.w,
-                                            decoration: BoxDecoration(
-                                              color: rememberMe ? AppColors.seed : Colors.white,
-                                              borderRadius: BorderRadius.circular(5.r),
-                                              border: Border.all(color: rememberMe ? AppColors.seed : const Color(0xFFCBD5E1), width: 1.5),
-                                            ),
-                                            child: rememberMe ? Icon(Icons.check_rounded, color: Colors.white, size: 13.sp) : null,
-                                          ),
-                                          SizedBox(width: 8.w),
-                                          Text(
-                                            "Remember me",
-                                            style: GoogleFonts.montserrat(
-                                              fontSize: 12.sp,
-                                              fontWeight: FontWeight.w500,
-                                              color: const Color(0xFF475569),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-
-                                // Forgot Password Button
-                                TextButton(
-                                  onPressed: () {
-                                    final authBloc = context.read<AuthBloc>();
-                                    showModalBottomSheet(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      backgroundColor: Colors.transparent,
-                                      builder: (context) => BlocProvider.value(value: authBloc, child: const ForgotPasswordSheet()),
-                                    );
-                                  },
-                                  style: TextButton.styleFrom(
-                                    padding: EdgeInsets.zero,
-                                    minimumSize: Size.zero,
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  child: Text(
-                                    "Forgot Password?",
-                                    style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w600, color: AppColors.seed),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 32.h),
-
-                            // Login Button
-                            BlocBuilder<AuthBloc, AuthState>(
-                              builder: (context, state) {
-                                final isLoading = state is AuthSignInLoadingState;
-                                return Container(
-                                  width: double.infinity,
-                                  height: 48.h,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14.r),
-                                    gradient: LinearGradient(
-                                      colors: isLoading
-                                          ? [AppColors.seed.withValues(alpha: 0.7), AppColors.seed.withValues(alpha: 0.7)]
-                                          : [const Color(0xFFFF3333), AppColors.seed],
-                                    ),
-                                    boxShadow: [BoxShadow(color: AppColors.seed.withValues(alpha: 0.32), blurRadius: 14, offset: const Offset(0, 5))],
-                                  ),
-                                  child: ElevatedButton(
-                                    onPressed: isLoading ? null : _onSignInSubmitted,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.transparent,
-                                      shadowColor: Colors.transparent,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
-                                    ),
-                                    child: isLoading
-                                        ? Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              SizedBox(
-                                                height: 18.h,
-                                                width: 18.h,
-                                                child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                              ),
-                                              SizedBox(width: 10.w),
-                                              Text(
-                                                "Signing In...",
-                                                style: GoogleFonts.montserrat(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.white),
-                                              ),
-                                            ],
-                                          )
-                                        : Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Text(
-                                                "Sign In",
-                                                style: GoogleFonts.montserrat(
-                                                  fontSize: 15.sp,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: Colors.white,
-                                                  letterSpacing: 0.3,
-                                                ),
-                                              ),
-                                              SizedBox(width: 8.w),
-                                              Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18.sp),
-                                            ],
-                                          ),
-                                  ),
-                                );
-                              },
-                            ),
-
-                            SizedBox(height: 18.h),
-
-                            // // Security Assurance Tag
-                            // Row(
-                            //   mainAxisAlignment: MainAxisAlignment.center,
-                            //   children: [
-                            //     Icon(Icons.verified_user_outlined, size: 13.sp, color: const Color(0xFF10B981)),
-                            //     SizedBox(width: 5.w),
-                            //     Text(
-                            //       "256-bit SSL Encrypted • 100% Secure",
-                            //       style: GoogleFonts.montserrat(fontSize: 10.5.sp, fontWeight: FontWeight.w500, color: const Color(0xFF64748B)),
-                            //     ),
-                            //   ],
-                            // ),
-
-                            // SizedBox(height: 24.h),
-
-                            // Sign up text
-                            Center(
-                              child: GestureDetector(
-                                onTap: () {
-                                  Navigator.pushNamed(context, AppRoutes.signUp);
-                                },
-                                child: RichText(
-                                  text: TextSpan(
-                                    text: "Don't have an Account ? ",
-                                    style: GoogleFonts.montserrat(fontSize: 13.sp, color: const Color(0xFF64748B), fontWeight: FontWeight.w400),
-                                    children: [
-                                      TextSpan(
-                                        text: "Sign up",
-                                        style: GoogleFonts.montserrat(fontSize: 13.sp, color: AppColors.seed, fontWeight: FontWeight.w700),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: 36.h),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+      );
+  }
+
+  Widget _buildAuthModeToggle() {
+    return Container(
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: AppColors.scaffoldBg,
+        borderRadius: BorderRadius.circular(28.r),
+        border: Border.all(color: AppColors.borderLight, width: 1.0),
+      ),
+      child: Row(
+        children: [
+          // Active: Log In
+          Expanded(
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 11.h),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(24.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.textPrimary.withValues(alpha: 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Text(
+                'Log In',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.montserrat(
+                  fontSize: 13.5.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.seed,
+                ),
+              ),
+            ),
+          ),
+          // Inactive: Sign up
+          Expanded(
+            child: GestureDetector(
+              onTap: _goToSignUp,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 11.h),
+                child: Text(
+                  'Sign up',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 13.5.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
