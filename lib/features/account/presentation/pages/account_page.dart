@@ -227,7 +227,12 @@ class _AccountPageState extends State<AccountPage> {
                       onPressed: () async {
                         await getIt<AuthLocalDB>().removeAll();
                         if (context.mounted) {
-                          Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (route) => false);
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            AppRoutes.home,
+                            (route) => false,
+                            arguments: {'initialIndex': 3, 'showGreeting': false},
+                          );
                         }
                       },
                       child: const Text('Log out'),
@@ -255,7 +260,12 @@ class _AccountPageState extends State<AccountPage> {
                       onPressed: () async {
                         await getIt<AuthLocalDB>().removeAll();
                         if (context.mounted) {
-                          Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (route) => false);
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            AppRoutes.home,
+                            (route) => false,
+                            arguments: {'initialIndex': 3, 'showGreeting': false},
+                          );
                         }
                       },
                       child: const Text('Delete Account'),
