@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
+import '../../../../core/constant/app_images.dart';
+import '../../../../core/constant/app_urls.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/local_db/auth_db.dart';
 import '../../../home/presentation/widgets/home_bottom_nav_bar.dart';
@@ -52,27 +56,52 @@ class _AccountPageState extends State<AccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Account", style: TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
-        automaticallyImplyLeading: false,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: ValueListenableBuilder<bool>(
-              valueListenable: _isLoggedIn,
-              builder: (context, isLoggedIn, _) {
-                return SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 110.h),
-                  child: isLoggedIn ? _buildLoggedInContent(context) : _buildLoggedOutContent(context),
-                );
-              },
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBg,
+        appBar: AppBar(
+          backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: true,
+          automaticallyImplyLeading: false,
+          title: Text(
+            'Account',
+            style: GoogleFonts.montserrat(
+              fontSize: 17.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+              letterSpacing: -0.2,
             ),
           ),
-          if (!widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 0, child: HomeBottomNavBar(currentIndex: 3)),
-        ],
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(1),
+            child: Divider(height: 1, thickness: 1, color: AppColors.borderLight),
+          ),
+        ),
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _isLoggedIn,
+                builder: (context, isLoggedIn, _) {
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 110.h),
+                    child: isLoggedIn ? _buildLoggedInContent(context) : _buildLoggedOutContent(context),
+                  );
+                },
+              ),
+            ),
+            if (!widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 0, child: HomeBottomNavBar(currentIndex: 3)),
+          ],
+        ),
       ),
     );
   }
@@ -283,19 +312,179 @@ class _AccountPageState extends State<AccountPage> {
 
   Widget _buildLoggedOutContent(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: 16.h),
-        _buildSectionTitle('ACCOUNT'),
-        _buildSectionGroup([
-          _buildSettingItem(
-            icon: Icons.login_rounded,
-            label: 'Login',
-            iconColor: AppColors.seed,
-            onTap: () {
-              Navigator.pushNamed(context, AppRoutes.signIn);
-            },
+        // Branded Hero Sign-In Card (matches Splash & Auth system)
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20.r),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.heroDarkStart, AppColors.heroDarkEnd],
+            ),
           ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              // Subtle world map texture
+              Positioned.fill(
+                child: Opacity(
+                  opacity: 0.11,
+                  child: Image.asset(AppImages.bg, fit: BoxFit.cover),
+                ),
+              ),
+              // Smooth crimson radial glow
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.95, -0.9),
+                      radius: 1.1,
+                      colors: [
+                        AppColors.seed.withValues(alpha: 0.28),
+                        AppColors.seed.withValues(alpha: 0.06),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.45, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 22.h, 20.w, 20.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44.w,
+                          height: 44.w,
+                          padding: EdgeInsets.all(7.w),
+                          decoration: const BoxDecoration(
+                            color: AppColors.surface,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Image.asset(
+                            AppImages.splashIcon,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) => Icon(
+                              Icons.flight_takeoff_rounded,
+                              color: AppColors.seed,
+                              size: 22.sp,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Welcome to Fly MM Trip',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.surface,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              SizedBox(height: 2.h),
+                              Text(
+                                'Your Trusted Travel Partner',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 11.5.sp,
+                                  fontWeight: FontWeight.w400,
+                                  color: AppColors.surface.withValues(alpha: 0.72),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 14.h),
+                    Text(
+                      'Sign in to manage bookings, view e-tickets, and enjoy faster checkout across flights, hotels, and visas.',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 12.sp,
+                        height: 1.45,
+                        color: AppColors.surface.withValues(alpha: 0.80),
+                      ),
+                    ),
+                    SizedBox(height: 18.h),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 44.h,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                Navigator.pushNamed(context, AppRoutes.signIn);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.seed,
+                                foregroundColor: AppColors.surface,
+                                elevation: 0,
+                                shadowColor: Colors.transparent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(24.r),
+                                ),
+                              ),
+                              child: Text(
+                                'Log In',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 13.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 10.w),
+                        Expanded(
+                          child: SizedBox(
+                            height: 44.h,
+                            child: OutlinedButton(
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                Navigator.pushNamed(context, AppRoutes.signUp);
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.surface,
+                                side: BorderSide(
+                                  color: AppColors.surface.withValues(alpha: 0.45),
+                                  width: 1.2,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(24.r),
+                                ),
+                              ),
+                              child: Text(
+                                'Sign Up',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 13.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 22.h),
+
+        _buildSectionTitle('SUPPORT & LEGAL'),
+        _buildSectionGroup([
           _buildExpandablePolicyItem(),
           _buildSettingItem(
             icon: Icons.headset_mic_outlined,
@@ -305,16 +494,34 @@ class _AccountPageState extends State<AccountPage> {
             },
           ),
         ]),
+        SizedBox(height: 28.h),
+
+        Center(
+          child: Text(
+            'FLY MM TRIP  •  v${AppUrls.currentVersion}',
+            style: GoogleFonts.montserrat(
+              fontSize: 10.5.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary.withValues(alpha: 0.65),
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
       ],
     );
   }
 
   Widget _buildSectionTitle(String title) {
     return Padding(
-      padding: EdgeInsets.only(left: 8.w, bottom: 8.h),
+      padding: EdgeInsets.only(left: 4.w, bottom: 8.h),
       child: Text(
         title,
-        style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Colors.grey.shade600, letterSpacing: 1.2),
+        style: GoogleFonts.montserrat(
+          fontSize: 11.5.sp,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textSecondary,
+          letterSpacing: 1.1,
+        ),
       ),
     );
   }
@@ -322,9 +529,9 @@ class _AccountPageState extends State<AccountPage> {
   Widget _buildSectionGroup(List<Widget> items) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
+        border: Border.all(color: AppColors.border, width: 1.0),
       ),
       child: Column(
         children: List.generate(items.length, (index) {
@@ -332,7 +539,7 @@ class _AccountPageState extends State<AccountPage> {
           return Column(
             children: [
               items[index],
-              Divider(height: 1, indent: 48.w, endIndent: 12.w, color: Colors.grey.shade100),
+              Divider(height: 1, indent: 52.w, endIndent: 14.w, color: AppColors.borderLight),
             ],
           );
         }),
