@@ -203,10 +203,10 @@ import '../../features/manual_bank_transfer/data/repositories_impl/manual_bank_t
     as _i14;
 import '../../features/manual_bank_transfer/domain/repositories/manual_bank_transfer_repository.dart'
     as _i1045;
+import '../../features/manual_bank_transfer/domain/usecases/get_manual_bank_transfer_list_usecase.dart'
+    as _i806;
 import '../../features/manual_bank_transfer/domain/usecases/submit_manual_bank_transfer_usecase.dart'
     as _i229;
-import '../../features/manual_bank_transfer/domain/usecases/get_manual_bank_transfer_list_usecase.dart'
-    as _i230;
 import '../../features/manual_bank_transfer/presentation/bloc/manual_bank_transfer_bloc.dart'
     as _i870;
 import '../../features/money_receipt/data/data_source/money_receipt_remote_datasource.dart'
@@ -377,19 +377,50 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i292.AuthLocalDB>(),
       ),
     );
-    gh.lazySingleton<_i367.ProfileRepositories>(
-      () => _i617.ProfileRepositoriesImpl(gh<_i148.ProfileRemoteDataSource>()),
+    gh.lazySingleton<_i688.HomeRepositories>(
+      () => _i650.HomeRepositoriesImpl(gh<_i283.HomeRemoteDataSource>()),
     );
-    gh.lazySingleton<_i689.PaymentRepositories>(
-      () => _i501.PaymentRepositoriesImpl(gh<_i333.PaymentRemoteDataSource>()),
+    gh.factory<_i220.GetArticlesUsecase>(
+      () => _i220.GetArticlesUsecase(gh<_i688.HomeRepositories>()),
     );
     gh.lazySingleton<_i1045.ManualBankTransferRepository>(
       () => _i14.ManualBankTransferRepositoryImpl(
         gh<_i1054.ManualBankTransferRemoteDataSource>(),
       ),
     );
-    gh.lazySingleton<_i540.HolidayRepositories>(
-      () => _i1036.HolidayRepositoriesImpl(gh<_i864.HolidayRemoteDataSource>()),
+    gh.lazySingleton<_i339.InvoiceRepository>(
+      () => _i562.InvoiceRepositoryImpl(
+        invoiceRemoteDataSource: gh<_i560.InvoiceRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i471.InvoiceUseCases>(
+      () => _i471.InvoiceUseCases(
+        invoiceRepository: gh<_i339.InvoiceRepository>(),
+      ),
+    );
+    gh.factory<_i229.SubmitManualBankTransferUsecase>(
+      () => _i229.SubmitManualBankTransferUsecase(
+        repository: gh<_i1045.ManualBankTransferRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i806.GetManualBankTransferListUsecase>(
+      () => _i806.GetManualBankTransferListUsecase(
+        repository: gh<_i1045.ManualBankTransferRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i533.UmrahRepositories>(
+      () => _i802.UmrahRepositoriesImpl(gh<_i766.UmrahRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i740.MoneyReceiptRepositories>(
+      () => _i404.MoneyReceiptRepositoriesImpl(
+        gh<_i213.MoneyReceiptRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i870.ManualBankTransferBloc>(
+      () => _i870.ManualBankTransferBloc(
+        gh<_i229.SubmitManualBankTransferUsecase>(),
+        gh<_i806.GetManualBankTransferListUsecase>(),
+      ),
     );
     gh.lazySingleton<_i962.AuthRepositories>(
       () => _i838.AuthRepositoriesImpl(
@@ -397,19 +428,23 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i292.AuthLocalDB>(),
       ),
     );
+    gh.lazySingleton<_i367.ProfileRepositories>(
+      () => _i617.ProfileRepositoriesImpl(gh<_i148.ProfileRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i540.HolidayRepositories>(
+      () => _i1036.HolidayRepositoriesImpl(gh<_i864.HolidayRemoteDataSource>()),
+    );
+    gh.factory<_i762.ArticleDetailsUsecase>(
+      () => _i762.ArticleDetailsUsecase(gh<_i688.HomeRepositories>()),
+    );
+    gh.lazySingleton<_i689.PaymentRepositories>(
+      () => _i501.PaymentRepositoriesImpl(gh<_i333.PaymentRemoteDataSource>()),
+    );
     gh.lazySingleton<_i950.GetProfileUseCase>(
       () => _i950.GetProfileUseCase(gh<_i367.ProfileRepositories>()),
     );
     gh.lazySingleton<_i286.UpdateProfileUseCase>(
       () => _i286.UpdateProfileUseCase(gh<_i367.ProfileRepositories>()),
-    );
-    gh.factory<_i297.SslPaymentUsecase>(
-      () => _i297.SslPaymentUsecase(
-        paymentRepositories: gh<_i689.PaymentRepositories>(),
-      ),
-    );
-    gh.lazySingleton<_i533.UmrahRepositories>(
-      () => _i802.UmrahRepositoriesImpl(gh<_i766.UmrahRemoteDataSource>()),
     );
     gh.lazySingleton<_i788.ChangePasswordUsecase>(
       () => _i788.ChangePasswordUsecase(gh<_i962.AuthRepositories>()),
@@ -435,21 +470,51 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i29.UmrahPackageDetailsUsecase>(
       () => _i29.UmrahPackageDetailsUsecase(gh<_i533.UmrahRepositories>()),
     );
-    gh.lazySingleton<_i688.HomeRepositories>(
-      () => _i650.HomeRepositoriesImpl(gh<_i283.HomeRemoteDataSource>()),
-    );
-    gh.factory<_i259.SignInUsecase>(
-      () => _i259.SignInUsecase(repositories: gh<_i962.AuthRepositories>()),
-    );
-    gh.lazySingleton<_i740.MoneyReceiptRepositories>(
-      () => _i404.MoneyReceiptRepositoriesImpl(
-        gh<_i213.MoneyReceiptRemoteDataSource>(),
+    gh.lazySingleton<_i1022.BookingSupportRepositories>(
+      () => _i340.BookingSupportRepositoriesImpl(
+        gh<_i580.BookingSupportRemoteDataSource>(),
       ),
     );
-    gh.lazySingleton<_i339.InvoiceRepository>(
-      () => _i562.InvoiceRepositoryImpl(
-        invoiceRemoteDataSource: gh<_i560.InvoiceRemoteDataSource>(),
+    gh.factory<_i269.InvoiceBloc>(
+      () => _i269.InvoiceBloc(gh<_i471.InvoiceUseCases>()),
+    );
+    gh.lazySingleton<_i62.FlightRemoteDataSource>(
+      () => _i62.FlightRemoteDataSource(gh<_i557.ApiClient>()),
+    );
+    gh.lazySingleton<_i506.FlightBookingHistoryRemoteDataSource>(
+      () => _i506.FlightBookingHistoryRemoteDataSource(gh<_i557.ApiClient>()),
+    );
+    gh.lazySingleton<_i878.HotelRemoteDataSource>(
+      () => _i878.HotelRemoteDataSource(gh<_i557.ApiClient>()),
+    );
+    gh.lazySingleton<_i548.TravelerRemoteDataSource>(
+      () => _i548.TravelerRemoteDataSource(gh<_i557.ApiClient>()),
+    );
+    gh.lazySingleton<_i352.VisaRemoteDataSource>(
+      () => _i352.VisaRemoteDataSource(gh<_i557.ApiClient>()),
+    );
+    gh.factory<_i45.HolidayBookingUsecases>(
+      () => _i45.HolidayBookingUsecases(gh<_i540.HolidayRepositories>()),
+    );
+    gh.factory<_i206.HolidayCountryNameUsecases>(
+      () => _i206.HolidayCountryNameUsecases(gh<_i540.HolidayRepositories>()),
+    );
+    gh.factory<_i682.ListOfPackageUsecases>(
+      () => _i682.ListOfPackageUsecases(gh<_i540.HolidayRepositories>()),
+    );
+    gh.factory<_i308.SingleTourPackageUsecases>(
+      () => _i308.SingleTourPackageUsecases(gh<_i540.HolidayRepositories>()),
+    );
+    gh.factory<_i1049.TourPackageBookingDetailsUsecase>(
+      () => _i1049.TourPackageBookingDetailsUsecase(
+        gh<_i540.HolidayRepositories>(),
       ),
+    );
+    gh.factory<_i41.GetMyReviewsUseCase>(
+      () => _i41.GetMyReviewsUseCase(gh<_i688.HomeRepositories>()),
+    );
+    gh.factory<_i826.SpecialOfferDetailsUsecase>(
+      () => _i826.SpecialOfferDetailsUsecase(gh<_i688.HomeRepositories>()),
     );
     gh.factory<_i308.DeleteReviewUsecase>(
       () => _i308.DeleteReviewUsecase(
@@ -474,147 +539,11 @@ extension GetItInjectableX on _i174.GetIt {
         homeRepositories: gh<_i688.HomeRepositories>(),
       ),
     );
-    gh.lazySingleton<_i62.FlightRemoteDataSource>(
-      () => _i62.FlightRemoteDataSource(gh<_i557.ApiClient>()),
-    );
-    gh.lazySingleton<_i506.FlightBookingHistoryRemoteDataSource>(
-      () => _i506.FlightBookingHistoryRemoteDataSource(gh<_i557.ApiClient>()),
-    );
-    gh.lazySingleton<_i878.HotelRemoteDataSource>(
-      () => _i878.HotelRemoteDataSource(gh<_i557.ApiClient>()),
-    );
-    gh.lazySingleton<_i548.TravelerRemoteDataSource>(
-      () => _i548.TravelerRemoteDataSource(gh<_i557.ApiClient>()),
-    );
-    gh.lazySingleton<_i352.VisaRemoteDataSource>(
-      () => _i352.VisaRemoteDataSource(gh<_i557.ApiClient>()),
-    );
-    gh.lazySingleton<_i969.GetMoneyReceiptUseCase>(
-      () => _i969.GetMoneyReceiptUseCase(gh<_i740.MoneyReceiptRepositories>()),
-    );
-    gh.factory<_i797.AuthBloc>(
-      () => _i797.AuthBloc(
-        gh<_i259.SignInUsecase>(),
-        gh<_i860.SignUpUsecase>(),
-        gh<_i503.VerifyOtpUsecase>(),
-        gh<_i560.ForgotPasswordUsecase>(),
-        gh<_i563.MatchOtpUsecase>(),
-        gh<_i788.ChangePasswordUsecase>(),
-      ),
-    );
-    gh.factory<_i552.ReviewBloc>(
-      () => _i552.ReviewBloc(gh<_i478.GetReviewUsecase>()),
-    );
-    gh.factory<_i206.PaymentBloc>(
-      () => _i206.PaymentBloc(gh<_i297.SslPaymentUsecase>()),
-    );
-    gh.factory<_i45.HolidayBookingUsecases>(
-      () => _i45.HolidayBookingUsecases(gh<_i540.HolidayRepositories>()),
-    );
-    gh.factory<_i206.HolidayCountryNameUsecases>(
-      () => _i206.HolidayCountryNameUsecases(gh<_i540.HolidayRepositories>()),
-    );
-    gh.factory<_i682.ListOfPackageUsecases>(
-      () => _i682.ListOfPackageUsecases(gh<_i540.HolidayRepositories>()),
-    );
-    gh.factory<_i308.SingleTourPackageUsecases>(
-      () => _i308.SingleTourPackageUsecases(gh<_i540.HolidayRepositories>()),
-    );
-    gh.factory<_i1049.TourPackageBookingDetailsUsecase>(
-      () => _i1049.TourPackageBookingDetailsUsecase(
-        gh<_i540.HolidayRepositories>(),
-      ),
-    );
-    gh.factory<_i881.GetTourPackageBookingListUseCase>(
-      () => _i881.GetTourPackageBookingListUseCase(
-        gh<_i540.HolidayRepositories>(),
-      ),
-    );
-    gh.lazySingleton<_i717.FlightRepositories>(
-      () => _i195.FlightRepositoriesImpl(gh<_i62.FlightRemoteDataSource>()),
-    );
-    gh.lazySingleton<_i1022.BookingSupportRepositories>(
-      () => _i340.BookingSupportRepositoriesImpl(
-        gh<_i580.BookingSupportRemoteDataSource>(),
-      ),
-    );
-    gh.factory<_i550.ChangePasswordUseCase>(
-      () => _i550.ChangePasswordUseCase(gh<_i367.ProfileRepositories>()),
-    );
-    gh.factory<_i229.SubmitManualBankTransferUsecase>(
-      () => _i229.SubmitManualBankTransferUsecase(
-        repository: gh<_i1045.ManualBankTransferRepository>(),
-      ),
-    );
-    gh.lazySingleton<_i230.GetManualBankTransferListUsecase>(
-      () => _i230.GetManualBankTransferListUsecase(
-        repository: gh<_i1045.ManualBankTransferRepository>(),
-      ),
-    );
-    gh.factory<_i829.SearchUmrahPackageUsecase>(
-      () => _i829.SearchUmrahPackageUsecase(gh<_i533.UmrahRepositories>()),
-    );
-    gh.lazySingleton<_i104.GetCountryUseCase>(
-      () => _i104.GetCountryUseCase(gh<_i717.FlightRepositories>()),
-    );
-    gh.factory<_i767.GetCountryBloc>(
-      () => _i767.GetCountryBloc(gh<_i104.GetCountryUseCase>()),
-    );
-    gh.lazySingleton<_i1051.GetFlightBookingListRepository>(
-      () => _i704.GetFlightBookingListRepositoryImpl(
-        gh<_i506.FlightBookingHistoryRemoteDataSource>(),
-      ),
-    );
-    gh.factory<_i471.InvoiceUseCases>(
-      () => _i471.InvoiceUseCases(
-        invoiceRepository: gh<_i339.InvoiceRepository>(),
-      ),
-    );
-    gh.factory<_i228.FlightBookingUseCase>(
-      () => _i228.FlightBookingUseCase(gh<_i717.FlightRepositories>()),
-    );
-    gh.factory<_i476.SingleDreamDestinationUseCase>(
-      () => _i476.SingleDreamDestinationUseCase(gh<_i717.FlightRepositories>()),
+    gh.factory<_i259.SignInUsecase>(
+      () => _i259.SignInUsecase(repositories: gh<_i962.AuthRepositories>()),
     );
     gh.factory<_i207.BookUmrahPackageUsecase>(
       () => _i207.BookUmrahPackageUsecase(gh<_i533.UmrahRepositories>()),
-    );
-    gh.lazySingleton<_i295.GetSingleFlightBookingRepository>(
-      () => _i393.GetSingleFlightBookingRepositoryImpl(
-        gh<_i506.FlightBookingHistoryRemoteDataSource>(),
-      ),
-    );
-    gh.lazySingleton<_i146.GetFlightBookingListUseCase>(
-      () => _i146.GetFlightBookingListUseCase(
-        gh<_i1051.GetFlightBookingListRepository>(),
-      ),
-    );
-    gh.factory<_i469.ProfileBloc>(
-      () => _i469.ProfileBloc(
-        gh<_i950.GetProfileUseCase>(),
-        gh<_i286.UpdateProfileUseCase>(),
-        gh<_i550.ChangePasswordUseCase>(),
-      ),
-    );
-    gh.factory<_i41.GetMyReviewsUseCase>(
-      () => _i41.GetMyReviewsUseCase(gh<_i688.HomeRepositories>()),
-    );
-    gh.factory<_i826.SpecialOfferDetailsUsecase>(
-      () => _i826.SpecialOfferDetailsUsecase(gh<_i688.HomeRepositories>()),
-    );
-    gh.factory<_i870.ManualBankTransferBloc>(
-      () => _i870.ManualBankTransferBloc(
-        gh<_i229.SubmitManualBankTransferUsecase>(),
-        gh<_i230.GetManualBankTransferListUsecase>(),
-      ),
-    );
-    gh.lazySingleton<_i542.CancelBookingRepository>(
-      () => _i719.CancelBookingRepositoryImpl(
-        gh<_i506.FlightBookingHistoryRemoteDataSource>(),
-      ),
-    );
-    gh.factory<_i762.ArticleDetailsUsecase>(
-      () => _i762.ArticleDetailsUsecase(gh<_i688.HomeRepositories>()),
     );
     gh.lazySingleton<_i108.CreateSupportBookingUseCase>(
       () => _i108.CreateSupportBookingUseCase(
@@ -634,9 +563,37 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i44.SendMessageUseCase>(
       () => _i44.SendMessageUseCase(gh<_i1022.BookingSupportRepositories>()),
     );
-    gh.factory<_i922.FlightBookingListBloc>(
-      () =>
-          _i922.FlightBookingListBloc(gh<_i146.GetFlightBookingListUseCase>()),
+    gh.lazySingleton<_i371.HotelRepositories>(
+      () => _i798.HotelRepositoriesImpl(gh<_i878.HotelRemoteDataSource>()),
+    );
+    gh.factory<_i948.GetHotelLocationUseCase>(
+      () => _i948.GetHotelLocationUseCase(gh<_i371.HotelRepositories>()),
+    );
+    gh.lazySingleton<_i996.GetHotelRecheckUsecase>(
+      () => _i996.GetHotelRecheckUsecase(gh<_i371.HotelRepositories>()),
+    );
+    gh.lazySingleton<_i225.GetHotelRoomsUsecase>(
+      () => _i225.GetHotelRoomsUsecase(gh<_i371.HotelRepositories>()),
+    );
+    gh.factory<_i797.AuthBloc>(
+      () => _i797.AuthBloc(
+        gh<_i259.SignInUsecase>(),
+        gh<_i860.SignUpUsecase>(),
+        gh<_i503.VerifyOtpUsecase>(),
+        gh<_i560.ForgotPasswordUsecase>(),
+        gh<_i563.MatchOtpUsecase>(),
+        gh<_i788.ChangePasswordUsecase>(),
+      ),
+    );
+    gh.factory<_i881.GetTourPackageBookingListUseCase>(
+      () => _i881.GetTourPackageBookingListUseCase(
+        gh<_i540.HolidayRepositories>(),
+      ),
+    );
+    gh.factory<_i297.SslPaymentUsecase>(
+      () => _i297.SslPaymentUsecase(
+        paymentRepositories: gh<_i689.PaymentRepositories>(),
+      ),
     );
     gh.factory<_i641.SpecialOfferBloc>(
       () => _i641.SpecialOfferBloc(
@@ -644,48 +601,63 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i826.SpecialOfferDetailsUsecase>(),
       ),
     );
-    gh.factory<_i547.MoneyReceiptBloc>(
-      () => _i547.MoneyReceiptBloc(gh<_i969.GetMoneyReceiptUseCase>()),
+    gh.factory<_i829.SearchUmrahPackageUsecase>(
+      () => _i829.SearchUmrahPackageUsecase(gh<_i533.UmrahRepositories>()),
+    );
+    gh.factory<_i80.HotelLocationBloc>(
+      () => _i80.HotelLocationBloc(gh<_i948.GetHotelLocationUseCase>()),
+    );
+    gh.factory<_i552.ReviewBloc>(
+      () => _i552.ReviewBloc(gh<_i478.GetReviewUsecase>()),
+    );
+    gh.factory<_i264.ArticleBloc>(
+      () => _i264.ArticleBloc(
+        gh<_i220.GetArticlesUsecase>(),
+        gh<_i762.ArticleDetailsUsecase>(),
+      ),
+    );
+    gh.factory<_i550.ChangePasswordUseCase>(
+      () => _i550.ChangePasswordUseCase(gh<_i367.ProfileRepositories>()),
+    );
+    gh.factory<_i34.SendMessageBloc>(
+      () => _i34.SendMessageBloc(gh<_i44.SendMessageUseCase>()),
+    );
+    gh.lazySingleton<_i969.GetMoneyReceiptUseCase>(
+      () => _i969.GetMoneyReceiptUseCase(gh<_i740.MoneyReceiptRepositories>()),
     );
     gh.lazySingleton<_i915.TravelerRepositories>(
       () => _i98.TravelerRepositoriesImpl(gh<_i548.TravelerRemoteDataSource>()),
     );
-    gh.lazySingleton<_i371.HotelRepositories>(
-      () => _i798.HotelRepositoriesImpl(gh<_i878.HotelRemoteDataSource>()),
-    );
-    gh.lazySingleton<_i362.VisaRepositories>(
-      () => _i148.VisaRespositoriesImpl(gh<_i352.VisaRemoteDataSource>()),
-    );
-    gh.factory<_i269.InvoiceBloc>(
-      () => _i269.InvoiceBloc(gh<_i471.InvoiceUseCases>()),
-    );
-    gh.factory<_i760.GalleryBloc>(
-      () => _i760.GalleryBloc(gh<_i742.GalleryUsecase>()),
-    );
-    gh.factory<_i220.GetArticlesUsecase>(
-      () => _i220.GetArticlesUsecase(gh<_i688.HomeRepositories>()),
-    );
-    gh.factory<_i268.GetVisaApplicationListUseCase>(
-      () => _i268.GetVisaApplicationListUseCase(gh<_i362.VisaRepositories>()),
+    gh.factory<_i884.UmrahBloc>(
+      () => _i884.UmrahBloc(
+        gh<_i829.SearchUmrahPackageUsecase>(),
+        gh<_i29.UmrahPackageDetailsUsecase>(),
+        gh<_i207.BookUmrahPackageUsecase>(),
+        gh<_i463.UmrahBookingListUsecase>(),
+        gh<_i383.UmrahBookingDetailsUsecase>(),
+      ),
     );
     gh.factory<_i160.OfferBloc>(
       () => _i160.OfferBloc(gh<_i253.GetOfferUsecase>()),
     );
-    gh.factory<_i217.BookingSupportDetailsBloc>(
-      () => _i217.BookingSupportDetailsBloc(
-        gh<_i997.GetBookingSupportDetailsUseCase>(),
+    gh.lazySingleton<_i1051.GetFlightBookingListRepository>(
+      () => _i704.GetFlightBookingListRepositoryImpl(
+        gh<_i506.FlightBookingHistoryRemoteDataSource>(),
       ),
     );
-    gh.factory<_i38.UpdateTravelerUseCase>(
-      () => _i38.UpdateTravelerUseCase(
-        repositories: gh<_i915.TravelerRepositories>(),
+    gh.lazySingleton<_i362.VisaRepositories>(
+      () => _i148.VisaRespositoriesImpl(gh<_i352.VisaRemoteDataSource>()),
+    );
+    gh.factory<_i906.HotelRoomsBloc>(
+      () => _i906.HotelRoomsBloc(gh<_i225.GetHotelRoomsUsecase>()),
+    );
+    gh.lazySingleton<_i542.CancelBookingRepository>(
+      () => _i719.CancelBookingRepositoryImpl(
+        gh<_i506.FlightBookingHistoryRemoteDataSource>(),
       ),
     );
-    gh.factory<_i148.DeleteReviewBloc>(
-      () => _i148.DeleteReviewBloc(gh<_i308.DeleteReviewUsecase>()),
-    );
-    gh.factory<_i1034.DeleteTravelerUseCase>(
-      () => _i1034.DeleteTravelerUseCase(gh<_i915.TravelerRepositories>()),
+    gh.lazySingleton<_i880.HotelSearchUsecase>(
+      () => _i880.HotelSearchUsecase(gh<_i371.HotelRepositories>()),
     );
     gh.factory<_i851.HolidayBloc>(
       () => _i851.HolidayBloc(
@@ -697,14 +669,141 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1049.TourPackageBookingDetailsUsecase>(),
       ),
     );
-    gh.factory<_i537.GetFareRulesUsecase>(
-      () => _i537.GetFareRulesUsecase(gh<_i717.FlightRepositories>()),
+    gh.factory<_i364.CreateSupportBookingBloc>(
+      () => _i364.CreateSupportBookingBloc(
+        gh<_i108.CreateSupportBookingUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i717.FlightRepositories>(
+      () => _i195.FlightRepositoriesImpl(gh<_i62.FlightRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i295.GetSingleFlightBookingRepository>(
+      () => _i393.GetSingleFlightBookingRepositoryImpl(
+        gh<_i506.FlightBookingHistoryRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i554.HotelSearchBloc>(
+      () => _i554.HotelSearchBloc(gh<_i880.HotelSearchUsecase>()),
+    );
+    gh.factory<_i206.PaymentBloc>(
+      () => _i206.PaymentBloc(gh<_i297.SslPaymentUsecase>()),
+    );
+    gh.factory<_i234.HotelRecheckBloc>(
+      () => _i234.HotelRecheckBloc(gh<_i996.GetHotelRecheckUsecase>()),
+    );
+    gh.factory<_i712.BookingSupportBloc>(
+      () => _i712.BookingSupportBloc(gh<_i17.GetBookingSupportListUseCase>()),
+    );
+    gh.factory<_i65.MyReviewBloc>(
+      () => _i65.MyReviewBloc(gh<_i41.GetMyReviewsUseCase>()),
     );
     gh.lazySingleton<_i666.DreamDestinationUsecase>(
       () => _i666.DreamDestinationUsecase(gh<_i717.FlightRepositories>()),
     );
+    gh.factory<_i537.GetFareRulesUsecase>(
+      () => _i537.GetFareRulesUsecase(gh<_i717.FlightRepositories>()),
+    );
+    gh.factory<_i228.FlightBookingUseCase>(
+      () => _i228.FlightBookingUseCase(gh<_i717.FlightRepositories>()),
+    );
+    gh.factory<_i476.SingleDreamDestinationUseCase>(
+      () => _i476.SingleDreamDestinationUseCase(gh<_i717.FlightRepositories>()),
+    );
+    gh.factory<_i148.DeleteReviewBloc>(
+      () => _i148.DeleteReviewBloc(gh<_i308.DeleteReviewUsecase>()),
+    );
+    gh.factory<_i217.BookingSupportDetailsBloc>(
+      () => _i217.BookingSupportDetailsBloc(
+        gh<_i997.GetBookingSupportDetailsUseCase>(),
+      ),
+    );
+    gh.factory<_i547.MoneyReceiptBloc>(
+      () => _i547.MoneyReceiptBloc(gh<_i969.GetMoneyReceiptUseCase>()),
+    );
+    gh.factory<_i104.AirlinesUsecase>(
+      () => _i104.AirlinesUsecase(repositories: gh<_i717.FlightRepositories>()),
+    );
+    gh.factory<_i78.AirportUsecase>(
+      () => _i78.AirportUsecase(repositories: gh<_i717.FlightRepositories>()),
+    );
+    gh.factory<_i399.RevalidateFlightUsecase>(
+      () => _i399.RevalidateFlightUsecase(
+        repositories: gh<_i717.FlightRepositories>(),
+      ),
+    );
+    gh.factory<_i797.SearchFlightUsecase>(
+      () => _i797.SearchFlightUsecase(
+        repositories: gh<_i717.FlightRepositories>(),
+      ),
+    );
+    gh.factory<_i38.UpdateTravelerUseCase>(
+      () => _i38.UpdateTravelerUseCase(
+        repositories: gh<_i915.TravelerRepositories>(),
+      ),
+    );
+    gh.factory<_i167.GetTravelersUsecase>(
+      () => _i167.GetTravelersUsecase(gh<_i915.TravelerRepositories>()),
+    );
+    gh.factory<_i760.GalleryBloc>(
+      () => _i760.GalleryBloc(gh<_i742.GalleryUsecase>()),
+    );
+    gh.factory<_i1034.DeleteTravelerUseCase>(
+      () => _i1034.DeleteTravelerUseCase(gh<_i915.TravelerRepositories>()),
+    );
+    gh.factory<_i356.SingleDreamDestinationBloc>(
+      () => _i356.SingleDreamDestinationBloc(
+        gh<_i476.SingleDreamDestinationUseCase>(),
+      ),
+    );
+    gh.factory<_i115.VisaApplicationDetailsUsecase>(
+      () => _i115.VisaApplicationDetailsUsecase(gh<_i362.VisaRepositories>()),
+    );
+    gh.lazySingleton<_i146.GetFlightBookingListUseCase>(
+      () => _i146.GetFlightBookingListUseCase(
+        gh<_i1051.GetFlightBookingListRepository>(),
+      ),
+    );
+    gh.factory<_i469.ProfileBloc>(
+      () => _i469.ProfileBloc(
+        gh<_i950.GetProfileUseCase>(),
+        gh<_i286.UpdateProfileUseCase>(),
+        gh<_i550.ChangePasswordUseCase>(),
+      ),
+    );
     gh.lazySingleton<_i28.CreateTravelerUsecase>(
       () => _i28.CreateTravelerUsecase(gh<_i915.TravelerRepositories>()),
+    );
+    gh.factory<_i101.AirlinesBloc>(
+      () => _i101.AirlinesBloc(gh<_i104.AirlinesUsecase>()),
+    );
+    gh.factory<_i668.CreateTravelerBloc>(
+      () => _i668.CreateTravelerBloc(gh<_i28.CreateTravelerUsecase>()),
+    );
+    gh.factory<_i767.FareRulesBloc>(
+      () => _i767.FareRulesBloc(
+        getFareRulesUsecase: gh<_i537.GetFareRulesUsecase>(),
+      ),
+    );
+    gh.lazySingleton<_i20.GetSingleFlightBookingUseCase>(
+      () => _i20.GetSingleFlightBookingUseCase(
+        gh<_i295.GetSingleFlightBookingRepository>(),
+      ),
+    );
+    gh.factory<_i322.CancelBookingUseCase>(
+      () => _i322.CancelBookingUseCase(gh<_i542.CancelBookingRepository>()),
+    );
+    gh.factory<_i381.UpdateTravelerBloc>(
+      () => _i381.UpdateTravelerBloc(gh<_i38.UpdateTravelerUseCase>()),
+    );
+    gh.factory<_i268.GetVisaApplicationListUseCase>(
+      () => _i268.GetVisaApplicationListUseCase(gh<_i362.VisaRepositories>()),
+    );
+    gh.factory<_i922.FlightBookingListBloc>(
+      () =>
+          _i922.FlightBookingListBloc(gh<_i146.GetFlightBookingListUseCase>()),
+    );
+    gh.factory<_i808.DreamDestinationBloc>(
+      () => _i808.DreamDestinationBloc(gh<_i666.DreamDestinationUsecase>()),
     );
     gh.factory<_i643.CreateVisaApplicationUsecase>(
       () => _i643.CreateVisaApplicationUsecase(
@@ -727,104 +826,28 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i108.VisaTypeUsecase>(
       () => _i108.VisaTypeUsecase(repositories: gh<_i362.VisaRepositories>()),
     );
-    gh.lazySingleton<_i880.HotelSearchUsecase>(
-      () => _i880.HotelSearchUsecase(gh<_i371.HotelRepositories>()),
-    );
-    gh.factory<_i322.CancelBookingUseCase>(
-      () => _i322.CancelBookingUseCase(gh<_i542.CancelBookingRepository>()),
-    );
-    gh.factory<_i104.AirlinesUsecase>(
-      () => _i104.AirlinesUsecase(repositories: gh<_i717.FlightRepositories>()),
-    );
-    gh.factory<_i78.AirportUsecase>(
-      () => _i78.AirportUsecase(repositories: gh<_i717.FlightRepositories>()),
-    );
-    gh.factory<_i399.RevalidateFlightUsecase>(
-      () => _i399.RevalidateFlightUsecase(
-        repositories: gh<_i717.FlightRepositories>(),
-      ),
-    );
-    gh.factory<_i797.SearchFlightUsecase>(
-      () => _i797.SearchFlightUsecase(
-        repositories: gh<_i717.FlightRepositories>(),
-      ),
-    );
-    gh.factory<_i767.FareRulesBloc>(
-      () => _i767.FareRulesBloc(
-        getFareRulesUsecase: gh<_i537.GetFareRulesUsecase>(),
-      ),
-    );
-    gh.lazySingleton<_i20.GetSingleFlightBookingUseCase>(
-      () => _i20.GetSingleFlightBookingUseCase(
-        gh<_i295.GetSingleFlightBookingRepository>(),
-      ),
+    gh.factory<_i531.AirportBloc>(
+      () => _i531.AirportBloc(gh<_i78.AirportUsecase>()),
     );
     gh.factory<_i1073.SingleFlightBookingBloc>(
       () => _i1073.SingleFlightBookingBloc(
         gh<_i20.GetSingleFlightBookingUseCase>(),
       ),
     );
-    gh.factory<_i884.UmrahBloc>(
-      () => _i884.UmrahBloc(
-        gh<_i829.SearchUmrahPackageUsecase>(),
-        gh<_i29.UmrahPackageDetailsUsecase>(),
-        gh<_i207.BookUmrahPackageUsecase>(),
-        gh<_i463.UmrahBookingListUsecase>(),
-        gh<_i383.UmrahBookingDetailsUsecase>(),
-      ),
-    );
-    gh.factory<_i167.GetTravelersUsecase>(
-      () => _i167.GetTravelersUsecase(gh<_i915.TravelerRepositories>()),
-    );
-    gh.factory<_i34.SendMessageBloc>(
-      () => _i34.SendMessageBloc(gh<_i44.SendMessageUseCase>()),
-    );
-    gh.factory<_i115.VisaApplicationDetailsUsecase>(
-      () => _i115.VisaApplicationDetailsUsecase(gh<_i362.VisaRepositories>()),
-    );
     gh.factory<_i1007.FlightRevalidateBloc>(
       () => _i1007.FlightRevalidateBloc(gh<_i399.RevalidateFlightUsecase>()),
-    );
-    gh.factory<_i927.FlightBookingBloc>(
-      () => _i927.FlightBookingBloc(gh<_i228.FlightBookingUseCase>()),
-    );
-    gh.factory<_i554.HotelSearchBloc>(
-      () => _i554.HotelSearchBloc(gh<_i880.HotelSearchUsecase>()),
-    );
-    gh.factory<_i356.SingleDreamDestinationBloc>(
-      () => _i356.SingleDreamDestinationBloc(
-        gh<_i476.SingleDreamDestinationUseCase>(),
-      ),
     );
     gh.factory<_i837.GetTravelersBloc>(
       () => _i837.GetTravelersBloc(gh<_i167.GetTravelersUsecase>()),
     );
-    gh.factory<_i65.MyReviewBloc>(
-      () => _i65.MyReviewBloc(gh<_i41.GetMyReviewsUseCase>()),
-    );
-    gh.factory<_i948.GetHotelLocationUseCase>(
-      () => _i948.GetHotelLocationUseCase(gh<_i371.HotelRepositories>()),
-    );
-    gh.lazySingleton<_i996.GetHotelRecheckUsecase>(
-      () => _i996.GetHotelRecheckUsecase(gh<_i371.HotelRepositories>()),
-    );
-    gh.lazySingleton<_i225.GetHotelRoomsUsecase>(
-      () => _i225.GetHotelRoomsUsecase(gh<_i371.HotelRepositories>()),
-    );
     gh.factory<_i171.DeleteTravelerBloc>(
       () => _i171.DeleteTravelerBloc(gh<_i1034.DeleteTravelerUseCase>()),
     );
-    gh.factory<_i264.ArticleBloc>(
-      () => _i264.ArticleBloc(
-        gh<_i220.GetArticlesUsecase>(),
-        gh<_i762.ArticleDetailsUsecase>(),
-      ),
+    gh.lazySingleton<_i104.GetCountryUseCase>(
+      () => _i104.GetCountryUseCase(gh<_i717.FlightRepositories>()),
     );
-    gh.factory<_i389.CancelBookingBloc>(
-      () => _i389.CancelBookingBloc(gh<_i322.CancelBookingUseCase>()),
-    );
-    gh.factory<_i712.BookingSupportBloc>(
-      () => _i712.BookingSupportBloc(gh<_i17.GetBookingSupportListUseCase>()),
+    gh.factory<_i927.FlightBookingBloc>(
+      () => _i927.FlightBookingBloc(gh<_i228.FlightBookingUseCase>()),
     );
     gh.factory<_i603.VisaBloc>(
       () => _i603.VisaBloc(
@@ -837,40 +860,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i115.VisaApplicationDetailsUsecase>(),
       ),
     );
-    gh.factory<_i668.CreateTravelerBloc>(
-      () => _i668.CreateTravelerBloc(gh<_i28.CreateTravelerUsecase>()),
-    );
     gh.factory<_i391.FlightSearchBloc>(
       () => _i391.FlightSearchBloc(gh<_i797.SearchFlightUsecase>()),
     );
-    gh.factory<_i364.CreateSupportBookingBloc>(
-      () => _i364.CreateSupportBookingBloc(
-        gh<_i108.CreateSupportBookingUseCase>(),
-      ),
-    );
-    gh.factory<_i80.HotelLocationBloc>(
-      () => _i80.HotelLocationBloc(gh<_i948.GetHotelLocationUseCase>()),
-    );
-    gh.factory<_i101.AirlinesBloc>(
-      () => _i101.AirlinesBloc(gh<_i104.AirlinesUsecase>()),
-    );
-    gh.factory<_i381.UpdateTravelerBloc>(
-      () => _i381.UpdateTravelerBloc(gh<_i38.UpdateTravelerUseCase>()),
-    );
-    gh.factory<_i808.DreamDestinationBloc>(
-      () => _i808.DreamDestinationBloc(gh<_i666.DreamDestinationUsecase>()),
+    gh.factory<_i389.CancelBookingBloc>(
+      () => _i389.CancelBookingBloc(gh<_i322.CancelBookingUseCase>()),
     );
     gh.factory<_i241.GetCityBloc>(
       () => _i241.GetCityBloc(getCityUsecase: gh<_i1024.GetCityUsecase>()),
     );
-    gh.factory<_i531.AirportBloc>(
-      () => _i531.AirportBloc(gh<_i78.AirportUsecase>()),
-    );
-    gh.factory<_i234.HotelRecheckBloc>(
-      () => _i234.HotelRecheckBloc(gh<_i996.GetHotelRecheckUsecase>()),
-    );
-    gh.factory<_i906.HotelRoomsBloc>(
-      () => _i906.HotelRoomsBloc(gh<_i225.GetHotelRoomsUsecase>()),
+    gh.factory<_i767.GetCountryBloc>(
+      () => _i767.GetCountryBloc(gh<_i104.GetCountryUseCase>()),
     );
     return this;
   }

@@ -20,12 +20,22 @@ flutter clean; flutter pub get; flutter build apk --split-per-abi
 
 ## Credentials
 — Fly MM Trip —
-https://aabrootravels.com/
+https://flymmtrip.com/
 
-https://admin.aabrootravels.com/login/
+<!-- https://admin.aabrootravels.com/login/
 mahin.m360ict@gmail.com
 *K@z!@dm!n4@ll#
 
 https://b2b.aabrootravels.com/home/
 mahin.m360ict@gmail.com
-*K@z!@gent4@ll#
+*K@z!@gent4@ll# -->
+
+## Credential of 
+— Fly MM Trip —
+https://flymmtrip.com/
+
+email: mdemonm360ict@gmail.com
+password: B2c1234!
+
+
+
