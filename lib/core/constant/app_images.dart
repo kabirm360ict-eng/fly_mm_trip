@@ -15,7 +15,7 @@ class AppImages {
   static const String headerBg = "assets/images/header_bg.png";
   static const String headerLogo = "assets/images/app_logo.png";
   static const String splashlogo = "assets/images/app_logo.png";
-  static const String splashIcon = "assets/images/app_logo.png";
+  static const String splashIcon = "assets/images/splash_im.png";
   static const String transparentMap = "assets/images/transperant_map.png";
   static const String splashBg = "assets/images/splash_bg.png";
   static const String greetingImage = "assets/images/greeting_image.png";
