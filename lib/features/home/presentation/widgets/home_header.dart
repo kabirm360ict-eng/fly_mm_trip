@@ -99,11 +99,11 @@ class HomeHeader extends StatelessWidget {
                           SizedBox(height: 4.h),
 
                           // Red Accent Pill Line
-                          Container(
-                            width: 30.w,
-                            height: 3.h,
-                            decoration: BoxDecoration(color: const Color(0xFFE52020), borderRadius: BorderRadius.circular(2.r)),
-                          ),
+                          // Container(
+                          //   width: 30.w,
+                          //   height: 3.h,
+                          //   decoration: BoxDecoration(color: const Color(0xFFE52020), borderRadius: BorderRadius.circular(2.r)),
+                          // ),
                         ],
                       ),
                     ),
