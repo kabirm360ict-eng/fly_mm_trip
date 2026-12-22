@@ -3,6 +3,7 @@ class AppRoutes {
   static const String signIn = 'sign_in';
   static const String signUp = 'sign_up';
   static const String verifyOtp = 'verify_otp';
+  static const String forgotPassword = 'forgot_password';
   static const String changePassword = 'change_password';
   static const String home = 'home';
   static const String flightSearchFormPage = 'flight_search_form_page';

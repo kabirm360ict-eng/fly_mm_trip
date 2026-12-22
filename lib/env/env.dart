@@ -14,4 +14,10 @@ abstract class Env {
 
   @EnviedField(varName: 'VERSION_MANAGER_URL', defaultValue: 'https://test.com/api')
   static const String versionManager = _Env.versionManager;
+
+  @EnviedField(varName: 'TURNSTILE_SITE_KEY', defaultValue: '3x00000000000000000000FF')
+  static const String turnstileSiteKey = _Env.turnstileSiteKey;
+
+  @EnviedField(varName: 'TURNSTILE_BASE_URL', defaultValue: 'https://flymmtrip.com/')
+  static const String turnstileBaseUrl = _Env.turnstileBaseUrl;
 }

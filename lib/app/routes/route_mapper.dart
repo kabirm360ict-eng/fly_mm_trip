@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/di/injection_container.dart';
+import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/account/presentation/widgets/booking_policy_page.dart';
 import '../../features/account/presentation/widgets/cancellation_refund_policy_page.dart';
 import '../../features/account/presentation/widgets/privacy_policy_page.dart';
@@ -39,6 +40,9 @@ class RouteMapper {
       case AppRoutes.verifyOtp:
         final args = arguments as VerifyOtpArgs;
         return VerifyOtpScreen(args: args);
+      case AppRoutes.forgotPassword:
+        final initialEmail = arguments as String?;
+        return ForgotPasswordPage(initialEmail: initialEmail);
       case AppRoutes.changePassword:
         final args = arguments as ChangePasswordArgs;
         return ChangePasswordPage(args: args);

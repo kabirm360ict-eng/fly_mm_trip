@@ -7,7 +7,15 @@ part of 'sign_in_request_model.dart';
 // **************************************************************************
 
 SignInRequestModel _$SignInRequestModelFromJson(Map<String, dynamic> json) =>
-    SignInRequestModel(email: json['email'], password: json['password']);
+    SignInRequestModel(
+      email: json['email'],
+      password: json['password'],
+      captchaToken: json['captchaToken'] as String?,
+    );
 
 Map<String, dynamic> _$SignInRequestModelToJson(SignInRequestModel instance) =>
-    <String, dynamic>{'email': ?instance.email, 'password': ?instance.password};
+    <String, dynamic>{
+      'email': ?instance.email,
+      'password': ?instance.password,
+      'captchaToken': ?instance.captchaToken,
+    };

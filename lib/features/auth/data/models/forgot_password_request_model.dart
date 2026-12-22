@@ -7,8 +7,9 @@ part 'forgot_password_request_model.g.dart';
 class ForgotPasswordRequestModel {
   final dynamic type; // reset_user
   final dynamic email;
+  final String? captchaToken;
 
-  ForgotPasswordRequestModel({this.type, this.email});
+  ForgotPasswordRequestModel({this.type, this.email, this.captchaToken});
 
   factory ForgotPasswordRequestModel.fromJson(Map<String, dynamic> json) =>
       _$ForgotPasswordRequestModelFromJson(json);
@@ -17,6 +18,10 @@ class ForgotPasswordRequestModel {
   factory ForgotPasswordRequestModel.fromEntity(
     ForgotPasswordRequestEntities entity,
   ) {
-    return ForgotPasswordRequestModel(type: entity.type, email: entity.email);
+    return ForgotPasswordRequestModel(
+      type: entity.type,
+      email: entity.email,
+      captchaToken: entity.captchaToken,
+    );
   }
 }

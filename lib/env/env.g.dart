@@ -20,4 +20,8 @@ final class _Env {
 
   static const String versionManager =
       'https://raw.githubusercontent.com/M360-ICT-App-Team/all_version_manager/main/aabrooTravels.json';
+
+  static const String turnstileSiteKey = '0x4AAAAAAGlyrs7VIvLtAIZx';
+
+  static const String turnstileBaseUrl = 'https://flymmtrip.com/';
 }

@@ -6,8 +6,9 @@ part 'sign_in_request_model.g.dart';
 class SignInRequestModel {
   final dynamic email;
   final dynamic password;
+  final String? captchaToken;
 
-  const SignInRequestModel({this.email, this.password});
+  const SignInRequestModel({this.email, this.password, this.captchaToken});
   factory SignInRequestModel.fromJson(Map<String, dynamic> json) =>
       _$SignInRequestModelFromJson(json);
   Map<String, dynamic> toJson() => _$SignInRequestModelToJson(this);
@@ -16,6 +17,7 @@ class SignInRequestModel {
     return SignInRequestModel(
       email: entities.email,
       password: entities.password,
+      captchaToken: entities.captchaToken,
     );
   }
 }

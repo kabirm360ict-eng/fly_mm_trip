@@ -8,8 +8,9 @@ class ChangePasswordRequestModel {
   final dynamic email;
   final dynamic password;
   final dynamic token;
+  final String? captchaToken;
 
-  ChangePasswordRequestModel({this.email, this.password, this.token});
+  ChangePasswordRequestModel({this.email, this.password, this.token, this.captchaToken});
 
   factory ChangePasswordRequestModel.fromJson(Map<String, dynamic> json) =>
       _$ChangePasswordRequestModelFromJson(json);
@@ -22,6 +23,7 @@ class ChangePasswordRequestModel {
       email: entity.email,
       password: entity.password,
       token: entity.token,
+      captchaToken: entity.captchaToken,
     );
   }
 }

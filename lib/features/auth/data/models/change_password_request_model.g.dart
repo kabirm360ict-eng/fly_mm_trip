@@ -12,6 +12,7 @@ ChangePasswordRequestModel _$ChangePasswordRequestModelFromJson(
   email: json['email'],
   password: json['password'],
   token: json['token'],
+  captchaToken: json['captchaToken'] as String?,
 );
 
 Map<String, dynamic> _$ChangePasswordRequestModelToJson(
@@ -20,4 +21,5 @@ Map<String, dynamic> _$ChangePasswordRequestModelToJson(
   'email': ?instance.email,
   'password': ?instance.password,
   'token': ?instance.token,
+  'captchaToken': ?instance.captchaToken,
 };

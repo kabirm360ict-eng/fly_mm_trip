@@ -1,3 +1,4 @@
+import 'package:cloudflare_turnstile/cloudflare_turnstile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,10 +8,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/widgets/app_text_form_field.dart';
+import '../../../../core/widgets/app_turnstile_widget.dart';
 import '../../domain/entities/sign_in_request_entities.dart';
 import '../bloc/auth_bloc.dart';
 import '../widgets/auth_header.dart';
-import '../widgets/forgot_password_sheet.dart';
 import '../widgets/form_validator.dart';
 
 class SignInPageArgs {
@@ -33,28 +34,41 @@ class _SignInPageState extends State<SignInPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final ValueNotifier<bool> _rememberMeNotifier = ValueNotifier<bool>(false);
+  final TurnstileController _turnstileController = TurnstileController();
+  final ValueNotifier<String?> _captchaTokenNotifier = ValueNotifier<String?>(null);
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     _rememberMeNotifier.dispose();
+    _captchaTokenNotifier.dispose();
+    _turnstileController.dispose();
     super.dispose();
   }
 
   void _onSignInSubmitted() {
     FocusScope.of(context).unfocus();
-    if (_formKey.currentState?.validate() ?? false) {
-      HapticFeedback.lightImpact();
-      context.read<AuthBloc>().add(
-        AuthSignInEvent(
-          signInRequestEntities: SignInRequestEntities(
-            email: _emailController.text.trim(),
-            password: _passwordController.text,
-          ),
-        ),
+    final captchaToken = _captchaTokenNotifier.value;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (captchaToken == null || captchaToken.isEmpty) {
+      _showStatusSnackBar(
+        message: 'Please complete the security verification first.',
+        backgroundColor: AppColors.seed,
+        icon: Icons.verified_user_outlined,
       );
+      return;
     }
+    HapticFeedback.lightImpact();
+    context.read<AuthBloc>().add(
+      AuthSignInEvent(
+        signInRequestEntities: SignInRequestEntities(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+          captchaToken: captchaToken,
+        ),
+      ),
+    );
   }
 
   void _showStatusSnackBar({
@@ -93,14 +107,14 @@ class _SignInPageState extends State<SignInPage> {
       );
   }
 
-  void _openForgotPasswordSheet() {
+  void _openForgotPasswordPage() {
     FocusScope.of(context).unfocus();
-    final authBloc = context.read<AuthBloc>();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => BlocProvider.value(value: authBloc, child: const ForgotPasswordSheet()),
+    HapticFeedback.selectionClick();
+    final email = _emailController.text.trim();
+    Navigator.pushNamed(
+      context,
+      AppRoutes.forgotPassword,
+      arguments: email.isNotEmpty ? email : null,
     );
   }
 
@@ -140,6 +154,9 @@ class _SignInPageState extends State<SignInPage> {
               Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
             }
           } else if (state is AuthSignInFailureState) {
+            // Turnstile tokens are single-use; refresh on failure.
+            _captchaTokenNotifier.value = null;
+            _turnstileController.refreshToken();
             _showStatusSnackBar(
               message: state.message,
               backgroundColor: AppColors.seed,
@@ -275,7 +292,7 @@ class _SignInPageState extends State<SignInPage> {
                                             },
                                           ),
                                           TextButton(
-                                            onPressed: _openForgotPasswordSheet,
+                                            onPressed: _openForgotPasswordPage,
                                             style: TextButton.styleFrom(
                                               padding: EdgeInsets.zero,
                                               minimumSize: Size.zero,
@@ -292,60 +309,76 @@ class _SignInPageState extends State<SignInPage> {
                                           ),
                                         ],
                                       ),
-                                      SizedBox(height: 28.h),
+                                      SizedBox(height: 18.h),
+
+                                      // Cloudflare Turnstile Security Verification
+                                      AppTurnstileWidget(
+                                        controller: _turnstileController,
+                                        onTokenReceived: (token) => _captchaTokenNotifier.value = token,
+                                        onTokenExpired: () => _captchaTokenNotifier.value = null,
+                                      ),
+                                      SizedBox(height: 22.h),
 
                                       // Primary Pill CTA Button
                                       BlocBuilder<AuthBloc, AuthState>(
                                         builder: (context, state) {
                                           final isLoading = state is AuthSignInLoadingState;
-                                          return SizedBox(
-                                            width: double.infinity,
-                                            height: 50.h,
-                                            child: ElevatedButton(
-                                              onPressed: isLoading ? null : _onSignInSubmitted,
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: AppColors.seed,
-                                                disabledBackgroundColor: AppColors.seed.withValues(alpha: 0.65),
-                                                foregroundColor: AppColors.surface,
-                                                elevation: 0,
-                                                shadowColor: Colors.transparent,
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.circular(28.r),
-                                                ),
-                                              ),
-                                              child: isLoading
-                                                  ? Row(
-                                                      mainAxisAlignment: MainAxisAlignment.center,
-                                                      children: [
-                                                        SizedBox(
-                                                          height: 18.w,
-                                                          width: 18.w,
-                                                          child: const CircularProgressIndicator(
-                                                            color: AppColors.surface,
-                                                            strokeWidth: 2,
-                                                          ),
-                                                        ),
-                                                        SizedBox(width: 10.w),
-                                                        Text(
-                                                          'Signing in...',
-                                                          style: GoogleFonts.montserrat(
-                                                            fontSize: 14.sp,
-                                                            fontWeight: FontWeight.w600,
-                                                            color: AppColors.surface,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    )
-                                                  : Text(
-                                                      'Log In',
-                                                      style: GoogleFonts.montserrat(
-                                                        fontSize: 15.sp,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: AppColors.surface,
-                                                        letterSpacing: 0.2,
-                                                      ),
+                                          return ValueListenableBuilder<String?>(
+                                            valueListenable: _captchaTokenNotifier,
+                                            builder: (context, captchaToken, _) {
+                                              final isReady = captchaToken != null && captchaToken.isNotEmpty;
+                                              return SizedBox(
+                                                width: double.infinity,
+                                                height: 50.h,
+                                                child: ElevatedButton(
+                                                  onPressed: (isLoading || !isReady) ? null : _onSignInSubmitted,
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor: AppColors.seed,
+                                                    disabledBackgroundColor: isLoading
+                                                        ? AppColors.seed.withValues(alpha: 0.65)
+                                                        : AppColors.border,
+                                                    foregroundColor: AppColors.surface,
+                                                    elevation: 0,
+                                                    shadowColor: Colors.transparent,
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius: BorderRadius.circular(28.r),
                                                     ),
-                                            ),
+                                                  ),
+                                                  child: isLoading
+                                                      ? Row(
+                                                          mainAxisAlignment: MainAxisAlignment.center,
+                                                          children: [
+                                                            SizedBox(
+                                                              height: 18.w,
+                                                              width: 18.w,
+                                                              child: const CircularProgressIndicator(
+                                                                color: AppColors.surface,
+                                                                strokeWidth: 2,
+                                                              ),
+                                                            ),
+                                                            SizedBox(width: 10.w),
+                                                            Text(
+                                                              'Signing in...',
+                                                              style: GoogleFonts.montserrat(
+                                                                fontSize: 14.sp,
+                                                                fontWeight: FontWeight.w600,
+                                                                color: AppColors.surface,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        )
+                                                      : Text(
+                                                          'Log In',
+                                                          style: GoogleFonts.montserrat(
+                                                            fontSize: 15.sp,
+                                                            fontWeight: FontWeight.w700,
+                                                            color: isReady ? AppColors.surface : AppColors.textSecondary,
+                                                            letterSpacing: 0.2,
+                                                          ),
+                                                        ),
+                                                ),
+                                              );
+                                            },
                                           );
                                         },
                                       ),

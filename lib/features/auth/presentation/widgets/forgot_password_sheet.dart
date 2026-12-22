@@ -1,10 +1,15 @@
+import 'package:cloudflare_turnstile/cloudflare_turnstile.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/widgets/app_text_form_field.dart';
-import '../../domain/entities/forgot_password_request_entities.dart';
+import '../../../../core/widgets/app_turnstile_widget.dart';
 import '../../../../pages.dart';
+import '../../domain/entities/forgot_password_request_entities.dart';
 import '../bloc/auth_bloc.dart';
 import 'form_validator.dart';
 
@@ -18,11 +23,73 @@ class ForgotPasswordSheet extends StatefulWidget {
 class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
+  final TurnstileController _turnstileController = TurnstileController();
+  final ValueNotifier<String?> _captchaTokenNotifier = ValueNotifier<String?>(null);
 
   @override
   void dispose() {
     _emailController.dispose();
+    _captchaTokenNotifier.dispose();
+    _turnstileController.dispose();
     super.dispose();
+  }
+
+  void _showStatusSnackBar({
+    required String message,
+    required Color backgroundColor,
+    required IconData icon,
+  }) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(icon, color: AppColors.surface, size: 18.sp),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  message,
+                  style: GoogleFonts.montserrat(
+                    color: AppColors.surface,
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: backgroundColor,
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+        ),
+      );
+  }
+
+  void _onSendOtp() {
+    FocusScope.of(context).unfocus();
+    final captchaToken = _captchaTokenNotifier.value;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (captchaToken == null || captchaToken.isEmpty) {
+      _showStatusSnackBar(
+        message: 'Please complete the security verification first.',
+        backgroundColor: AppColors.seed,
+        icon: Icons.verified_user_outlined,
+      );
+      return;
+    }
+    HapticFeedback.lightImpact();
+    context.read<AuthBloc>().add(
+      AuthForgotPasswordEvent(
+        forgotPasswordRequestEntities: ForgotPasswordRequestEntities(
+          type: 'reset_user',
+          email: _emailController.text.trim(),
+          captchaToken: captchaToken,
+        ),
+      ),
+    );
   }
 
   @override
@@ -30,121 +97,155 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state is AuthForgotPasswordSuccessState) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.forgotPasswordResponseEntities.message ?? 'OTP sent to email!'),
-              backgroundColor: Colors.green,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-            ),
+          _showStatusSnackBar(
+            message: state.forgotPasswordResponseEntities.message ?? 'OTP sent to email!',
+            backgroundColor: AppColors.success,
+            icon: Icons.check_circle_rounded,
           );
+          final email = _emailController.text.trim();
           Navigator.pop(context);
           Navigator.pushNamed(
             context,
             AppRoutes.verifyOtp,
-            arguments: VerifyOtpArgs(email: _emailController.text.trim(), otpType: OtpType.forgotPassword),
+            arguments: VerifyOtpArgs(email: email, otpType: OtpType.forgotPassword),
           );
         } else if (state is AuthForgotPasswordFailureState) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: Colors.red,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-            ),
+          // Turnstile tokens are single-use; refresh on failure.
+          _captchaTokenNotifier.value = null;
+          _turnstileController.refreshToken();
+          _showStatusSnackBar(
+            message: state.message,
+            backgroundColor: AppColors.seed,
+            icon: Icons.error_outline_rounded,
           );
         }
       },
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
         ),
         child: SafeArea(
           top: false,
-          child: Padding(
-            padding: EdgeInsets.only(left: 24.w, right: 24.w, top: 24.h, bottom: MediaQuery.of(context).viewInsets.bottom + 24.h),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.only(
+              left: 22.w,
+              right: 22.w,
+              top: 14.h,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 24.h,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Handle bar
                   Center(
                     child: Container(
                       width: 40.w,
                       height: 4.h,
-                      decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2.r)),
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(2.r),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 22.h),
+
+                  // Title & Subtitle
+                  Text(
+                    'Forgot Password',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 22.sp,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                  Text(
+                    'Enter your registered email to receive an OTP for resetting your password.',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 12.5.sp,
+                      color: AppColors.textSecondary,
+                      height: 1.45,
                     ),
                   ),
                   SizedBox(height: 24.h),
 
-                  // Title
-                  Text(
-                    "Forgot Password",
-                    style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.w700, color: Colors.black87),
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    "Enter your registered email to receive an OTP for password reset.",
-                    style: TextStyle(fontSize: 14.sp, color: Colors.black54),
-                  ),
-                  SizedBox(height: 32.h),
-
                   // Email Field
                   AppTextFormField(
-                    label: "Email",
+                    label: 'Email',
                     controller: _emailController,
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     validator: FormValidators.validateEmail,
-                    placeholder: "Enter your email",
+                    placeholder: 'Enter your email',
                     keyboardType: TextInputType.emailAddress,
-                    prefixIcon: Icon(Icons.email_outlined, size: 20.sp, color: Colors.black45),
+                    prefixIcon: Icon(
+                      Icons.email_outlined,
+                      size: 19.sp,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                  SizedBox(height: 32.h),
+                  SizedBox(height: 16.h),
+
+                  // Cloudflare Turnstile Security Verification
+                  AppTurnstileWidget(
+                    controller: _turnstileController,
+                    onTokenReceived: (token) => _captchaTokenNotifier.value = token,
+                    onTokenExpired: () => _captchaTokenNotifier.value = null,
+                  ),
+                  SizedBox(height: 22.h),
 
                   // Send OTP Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46.h,
-                    child: BlocBuilder<AuthBloc, AuthState>(
-                      builder: (context, state) {
-                        final isLoading = state is AuthForgotPasswordLoadingState;
-                        return FilledButton(
-                          onPressed: isLoading
-                              ? null
-                              : () {
-                                  if (_formKey.currentState!.validate()) {
-                                    context.read<AuthBloc>().add(
-                                      AuthForgotPasswordEvent(
-                                        forgotPasswordRequestEntities: ForgotPasswordRequestEntities(
-                                          type: 'reset_user',
-                                          email: _emailController.text.trim(),
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.seed,
-                            disabledBackgroundColor: Colors.grey.shade300,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
-                            elevation: 0,
-                          ),
-                          child: isLoading
-                              ? SizedBox(
-                                  height: 20.h,
-                                  width: 20.h,
-                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                )
-                              : Text(
-                                  "Send OTP",
-                                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.white),
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, state) {
+                      final isLoading = state is AuthForgotPasswordLoadingState;
+                      return ValueListenableBuilder<String?>(
+                        valueListenable: _captchaTokenNotifier,
+                        builder: (context, captchaToken, _) {
+                          final isReady = captchaToken != null && captchaToken.isNotEmpty;
+                          return SizedBox(
+                            width: double.infinity,
+                            height: 50.h,
+                            child: ElevatedButton(
+                              onPressed: (isLoading || !isReady) ? null : _onSendOtp,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.seed,
+                                disabledBackgroundColor: isLoading
+                                    ? AppColors.seed.withValues(alpha: 0.65)
+                                    : AppColors.border,
+                                foregroundColor: AppColors.surface,
+                                elevation: 0,
+                                shadowColor: Colors.transparent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(28.r),
                                 ),
-                        );
-                      },
-                    ),
+                              ),
+                              child: isLoading
+                                  ? SizedBox(
+                                      height: 18.w,
+                                      width: 18.w,
+                                      child: const CircularProgressIndicator(
+                                        color: AppColors.surface,
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      'Send OTP',
+                                      style: GoogleFonts.montserrat(
+                                        fontSize: 15.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: isReady ? AppColors.surface : AppColors.textSecondary,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                            ),
+                          );
+                        },
+                      );
+                    },
                   ),
                 ],
               ),
