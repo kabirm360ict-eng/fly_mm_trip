@@ -1,6 +1,6 @@
 class AppImages {
   static const String bg = "assets/images/bg_map1.png";
-  static const String appLogo = "assets/images/app_logo.webp";
+  static const String appLogo = "assets/images/app_logo.png";
   static const String noImage = "assets/images/not_available.png";
   static const String plane1 = "assets/images/plane1.png";
   static const String plane2 = "assets/images/plane2.png";
@@ -13,9 +13,9 @@ class AppImages {
   static const String person = "assets/images/person.png";
   static const String payment = "assets/images/payment.png";
   static const String headerBg = "assets/images/header_bg.png";
-  static const String headerLogo = "assets/images/app_logo.webp";
-  static const String splashlogo = "assets/images/app_logo.webp";
-  static const String splashIcon = "assets/images/app_logo.webp";
+  static const String headerLogo = "assets/images/app_logo.png";
+  static const String splashlogo = "assets/images/app_logo.png";
+  static const String splashIcon = "assets/images/app_logo.png";
   static const String transparentMap = "assets/images/transperant_map.png";
   static const String splashBg = "assets/images/splash_bg.png";
   static const String greetingImage = "assets/images/greeting_image.png";

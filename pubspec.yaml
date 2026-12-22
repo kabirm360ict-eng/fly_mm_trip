@@ -28,7 +28,6 @@ dependencies:
   printing: ^5.13.2
   path_provider: ^2.1.5
   screenshot: ^3.0.0
-  flutter_launcher_icons: ^0.14.4
   file_picker: ^11.0.2
   pretty_dio_logger: ^1.4.0
   get_it: ^9.2.1
@@ -81,15 +80,3 @@ flutter:
           - asset: assets/fonts/SpaceGrotesk-Bold.ttf
             weight: 700
 
-
-flutter_launcher_icons:
-  image_path: "assets/images/logo.webp"
-  remove_alpha_ios: true
-  
-  android:
-    adaptive_icon_background: "#00000000"
-    adaptive_icon_foreground: "assets/images/logo.webp"
-  
-  ios:
-    background_color: "#FFFFFF"
-    image_path: "assets/images/logo.webp"

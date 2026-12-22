@@ -74,11 +74,11 @@ class GreetingDialog extends StatelessWidget {
                             offset: Offset(0, -6.h),
                             child: Image.asset(
                               AppImages.appLogo,
-                              height: 20.h,
+                              height: 35.h,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) => Image.asset(
                                 AppImages.logo,
-                                height: 20.h,
+                                height: 35.h,
                                 fit: BoxFit.contain,
                               ),
                             ),
