@@ -102,7 +102,7 @@ class FlightEmptyState extends StatelessWidget {
             Text(
               isFiltered ? 'No Flights Match Filters' : 'No Flights Found',
               textAlign: TextAlign.center,
-              style: TextStyle(color: const Color(0xFF1E293B), fontSize: 19.sp, fontWeight: FontWeight.bold, letterSpacing: -0.2),
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 19.sp, fontWeight: FontWeight.bold, letterSpacing: -0.2),
             ),
             SizedBox(height: 8.h),
 
@@ -114,7 +114,7 @@ class FlightEmptyState extends StatelessWidget {
                     ? 'We couldn\'t find any flights matching your active filters. Try resetting or adjusting your filter criteria.'
                     : 'We couldn\'t find any available flights for your selected route and date. Please try searching with different dates or routes.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: const Color(0xFF64748B), fontSize: 13.sp, height: 1.45, fontWeight: FontWeight.w400),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13.sp, height: 1.45, fontWeight: FontWeight.w400),
               ),
             ),
             SizedBox(height: 24.h),

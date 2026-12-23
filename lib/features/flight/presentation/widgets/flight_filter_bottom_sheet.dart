@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_urls.dart';
 import '../../domain/entities/airlines_response_entities.dart';
@@ -324,9 +325,9 @@ class _FlightFilterBottomSheetState extends State<FlightFilterBottomSheet> {
       maxChildSize: 0.9,
       builder: (_, controller) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Color(0xFFF0F2F5),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          decoration: BoxDecoration(
+            color: AppColors.scaffoldBg,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
           ),
           child: Column(
             children: [
@@ -359,29 +360,39 @@ class _FlightFilterBottomSheetState extends State<FlightFilterBottomSheet> {
 
   Widget _buildHeader(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 14.h),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+        border: const Border(bottom: BorderSide(color: AppColors.borderLight, width: 1.0)),
       ),
       child: Column(
         children: [
           Container(
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+            width: 40.w,
+            height: 4.h,
+            margin: EdgeInsets.only(bottom: 14.h),
+            decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2.r)),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Filters',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
               ),
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: const Icon(Icons.close, color: Colors.black54),
+              Material(
+                color: AppColors.scaffoldBg,
+                shape: const CircleBorder(side: BorderSide(color: AppColors.border, width: 1.0)),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.pop(context),
+                  child: SizedBox(
+                    width: 34.w,
+                    height: 34.w,
+                    child: Icon(Icons.close_rounded, color: AppColors.textPrimary, size: 18.sp),
+                  ),
+                ),
               ),
             ],
           ),
@@ -608,7 +619,7 @@ class _FlightFilterBottomSheetState extends State<FlightFilterBottomSheet> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0).withValues(alpha: 0.6),
+                      color: AppColors.border.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -741,23 +752,23 @@ class _FlightFilterBottomSheetState extends State<FlightFilterBottomSheet> {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: EdgeInsets.symmetric(vertical: 8.h),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.seed.withValues(alpha: 0.12) : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(8),
+            color: isSelected ? AppColors.seedLight : AppColors.borderLight,
+            borderRadius: BorderRadius.circular(10.r),
             border: Border.all(color: isSelected ? AppColors.seed : Colors.transparent, width: 1.2),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 20, color: isSelected ? AppColors.seed : const Color(0xFF334155)),
-              const SizedBox(height: 4),
+              Icon(icon, size: 20.sp, color: isSelected ? AppColors.seed : AppColors.textPrimary),
+              SizedBox(height: 4.h),
               Text(
                 slot,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 12.sp,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                  color: isSelected ? AppColors.seed : const Color(0xFF334155),
+                  color: isSelected ? AppColors.seed : AppColors.textPrimary,
                 ),
               ),
             ],
@@ -822,60 +833,82 @@ class _FlightFilterBottomSheetState extends State<FlightFilterBottomSheet> {
 }
 
   Widget _buildApplyButton(BuildContext context) {
-    return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () {
-                  _selectedStopsNotifier.value = {};
-                  _selectedRefundabilityNotifier.value = {};
-                  _selectedAirlinesNotifier.value = {};
-                  _selectedBaggagesNotifier.value = {};
-                  _selectedFlightNumbersNotifier.value = {};
-                  _selectedArrivalAirportsNotifier.value = {};
-                  _selectedLayoverCitiesNotifier.value = {};
-                  _selectedAircraftsNotifier.value = {};
-                  _selectedDepartureSchedulesNotifier.value = {};
-                  _selectedArrivalSchedulesNotifier.value = {};
-                  _priceRangeNotifier.value = RangeValues(_minPrice, _maxPrice);
-                },
-                style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.grey)),
-                child: const Text(
-                  'Reset',
-                  style: TextStyle(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.bold),
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.borderLight, width: 1.0)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+          child: Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 46.h,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      _selectedStopsNotifier.value = {};
+                      _selectedRefundabilityNotifier.value = {};
+                      _selectedAirlinesNotifier.value = {};
+                      _selectedBaggagesNotifier.value = {};
+                      _selectedFlightNumbersNotifier.value = {};
+                      _selectedArrivalAirportsNotifier.value = {};
+                      _selectedLayoverCitiesNotifier.value = {};
+                      _selectedAircraftsNotifier.value = {};
+                      _selectedDepartureSchedulesNotifier.value = {};
+                      _selectedArrivalSchedulesNotifier.value = {};
+                      _priceRangeNotifier.value = RangeValues(_minPrice, _maxPrice);
+                    },
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.border, width: 1.2),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.r)),
+                    ),
+                    child: Text(
+                      'Reset',
+                      style: TextStyle(color: AppColors.textPrimary, fontSize: 14.sp, fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context, {
-                    'stops': _selectedStopsNotifier.value,
-                    'refundability': _selectedRefundabilityNotifier.value,
-                    'airlines': _selectedAirlinesNotifier.value,
-                    'baggages': _selectedBaggagesNotifier.value,
-                    'flightNumbers': _selectedFlightNumbersNotifier.value,
-                    'arrivalAirports': _selectedArrivalAirportsNotifier.value,
-                    'layoverCities': _selectedLayoverCitiesNotifier.value,
-                    'aircrafts': _selectedAircraftsNotifier.value,
-                    'departureSchedules': _selectedDepartureSchedulesNotifier.value,
-                    'arrivalSchedules': _selectedArrivalSchedulesNotifier.value,
-                    'priceRange': _priceRangeNotifier.value,
-                  });
-                },
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.seed),
-                child: const Text(
-                  'Apply Filters',
-                  style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+              SizedBox(width: 12.w),
+              Expanded(
+                flex: 2,
+                child: SizedBox(
+                  height: 46.h,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(context, {
+                        'stops': _selectedStopsNotifier.value,
+                        'refundability': _selectedRefundabilityNotifier.value,
+                        'airlines': _selectedAirlinesNotifier.value,
+                        'baggages': _selectedBaggagesNotifier.value,
+                        'flightNumbers': _selectedFlightNumbersNotifier.value,
+                        'arrivalAirports': _selectedArrivalAirportsNotifier.value,
+                        'layoverCities': _selectedLayoverCitiesNotifier.value,
+                        'aircrafts': _selectedAircraftsNotifier.value,
+                        'departureSchedules': _selectedDepartureSchedulesNotifier.value,
+                        'arrivalSchedules': _selectedArrivalSchedulesNotifier.value,
+                        'priceRange': _priceRangeNotifier.value,
+                      });
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.seed,
+                      foregroundColor: AppColors.surface,
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.r)),
+                    ),
+                    child: Text(
+                      'Apply Filters',
+                      style: TextStyle(color: AppColors.surface, fontSize: 14.sp, fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
