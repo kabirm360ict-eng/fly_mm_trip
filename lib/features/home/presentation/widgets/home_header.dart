@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
 import 'home_service_tabs.dart';
 
@@ -20,7 +22,7 @@ class HomeHeader extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 1. Hero Background Image Banner
+          // 1. Hero Background Image Banner with subtle Deep Navy overlay
           Positioned(
             top: 0,
             left: 0,
@@ -28,82 +30,137 @@ class HomeHeader extends StatelessWidget {
             height: bannerHeight,
             child: Container(
               decoration: const BoxDecoration(
-                color: Colors.white,
-                image: DecorationImage(image: AssetImage(AppImages.headerBg), fit: BoxFit.cover, alignment: Alignment(0.0, -0.2)),
+                color: AppColors.heroDarkStart,
+                image: DecorationImage(
+                  image: AssetImage(AppImages.headerBg),
+                  fit: BoxFit.cover,
+                  alignment: Alignment(0.0, -0.2),
+                ),
               ),
               child: Stack(
                 children: [
-                  // Soft white gradient fade at bottom edge of banner
+                  // Deep Navy directional overlay: keeps status bar & left text crisp
+                  // while letting the airplane wing shine through on the right
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppColors.heroDarkStart.withValues(alpha: 0.78),
+                            AppColors.heroDarkEnd.withValues(alpha: 0.42),
+                            AppColors.heroDarkStart.withValues(alpha: 0.12),
+                          ],
+                          stops: const [0.0, 0.5, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Subtle crimson ambient glow at top-right matching Splash/Auth
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: const Alignment(0.95, -0.95),
+                          radius: 0.95,
+                          colors: [
+                            AppColors.seed.withValues(alpha: 0.22),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Soft fade at bottom edge into page scaffold background
                   Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    height: 38.h,
+                    height: 44.h,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Colors.white.withValues(alpha: 0.0), Colors.white.withValues(alpha: 0.65), Colors.white],
+                          colors: [
+                            AppColors.scaffoldBg.withValues(alpha: 0.0),
+                            AppColors.scaffoldBg.withValues(alpha: 0.70),
+                            AppColors.scaffoldBg,
+                          ],
                           stops: const [0.0, 0.65, 1.0],
                         ),
                       ),
                     ),
                   ),
 
-                  // Header Texts Overlay (Logo, Title, Subtitle, Red line)
+                  // Header Texts Overlay (Logo Pill, Title, Subtitle, Crimson bar)
                   SafeArea(
                     bottom: false,
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(18.w, 4.h, 18.w, 0),
+                      padding: EdgeInsets.fromLTRB(18.w, 6.h, 18.w, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SizedBox(height: 4.h),
-
-                          // Brand Logo
-                          Image.asset(
-                            AppImages.headerLogo,
-                            height: 30.h,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) => Image.asset(AppImages.logo, height: 30.h, fit: BoxFit.contain),
+                          // Crisp white badge matching AuthHeader logo treatment
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface.withValues(alpha: 0.95),
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                            child: Image.asset(
+                              AppImages.headerLogo,
+                              height: 22.h,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) => Image.asset(
+                                AppImages.logo,
+                                height: 22.h,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
                           ),
 
-                          SizedBox(height: 26.h),
+                          SizedBox(height: 24.h),
 
                           // Title: "Explore the World"
                           Text(
-                            "Explore\nthe World",
+                            'Explore\nthe World',
                             style: GoogleFonts.montserrat(
-                              color: const Color(0xFF0F172A),
-                              fontSize: 22.sp,
+                              color: AppColors.surface,
+                              fontSize: 23.sp,
                               fontWeight: FontWeight.w800,
                               height: 1.12,
                               letterSpacing: -0.4,
                             ),
                           ),
 
-                          SizedBox(height: 4.h),
+                          SizedBox(height: 5.h),
 
                           // Subtitle: "Your Trusted Travel Partner"
                           Text(
-                            "Your Trusted Travel Partner",
+                            'Your Trusted Travel Partner',
                             style: GoogleFonts.montserrat(
-                              color: const Color(0xFF1E293B),
+                              color: AppColors.surface.withValues(alpha: 0.85),
                               fontSize: 10.5.sp,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.2,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: -0.1,
                             ),
                           ),
 
-                          SizedBox(height: 4.h),
+                          SizedBox(height: 8.h),
 
-                          // Red Accent Pill Line
-                          // Container(
-                          //   width: 30.w,
-                          //   height: 3.h,
-                          //   decoration: BoxDecoration(color: const Color(0xFFE52020), borderRadius: BorderRadius.circular(2.r)),
-                          // ),
+                          // Minimal crimson brand accent bar
+                          Container(
+                            width: 28.w,
+                            height: 3.h,
+                            decoration: BoxDecoration(
+                              color: AppColors.seed,
+                              borderRadius: BorderRadius.circular(2.r),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -113,9 +170,13 @@ class HomeHeader extends StatelessWidget {
             ),
           ),
 
-          // 2. Service Tabs sitting EXACTLY HALFWAY across the boundary!
-          // Top half on banner, bottom half + text on white page content
-          Positioned(top: bannerHeight - halfBox, left: 18.w, right: 18.w, child: const HomeServiceTabs()),
+          // 2. Service Tabs sitting EXACTLY HALFWAY across the boundary
+          Positioned(
+            top: bannerHeight - halfBox,
+            left: 18.w,
+            right: 18.w,
+            child: const HomeServiceTabs(),
+          ),
         ],
       ),
     );
