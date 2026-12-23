@@ -905,10 +905,13 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
               },
               child: Text(
                 _currentStep == 0
-                    ? 'Enter Passenger Details'
+                    ? 'Continue'
                     : _currentStep == 1
-                    ? 'Continue to Payment'
+                    ? 'Go to Payment'
                     : 'Submit',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
               ),
             ),
