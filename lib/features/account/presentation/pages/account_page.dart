@@ -9,6 +9,7 @@ import '../../../../core/constant/app_images.dart';
 import '../../../../core/constant/app_urls.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/local_db/auth_db.dart';
+import '../../../../core/widgets/custom_app_bar.dart';
 import '../../../home/presentation/widgets/home_bottom_nav_bar.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../widgets/profile_card.dart';
@@ -64,26 +65,9 @@ class _AccountPageState extends State<AccountPage> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBg,
-        appBar: AppBar(
-          backgroundColor: AppColors.surface,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          centerTitle: true,
-          automaticallyImplyLeading: false,
-          title: Text(
-            'Account',
-            style: GoogleFonts.montserrat(
-              fontSize: 17.sp,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-              letterSpacing: -0.2,
-            ),
-          ),
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1, thickness: 1, color: AppColors.borderLight),
-          ),
+        appBar: const CustomAppBar(
+          title: 'Account',
+          showBackButton: false,
         ),
         body: Stack(
           children: [
