@@ -1,6 +1,6 @@
 import '../../env/env.dart';
 
-const bool isLive = true;
+const bool isLive = false;
 
 class AppUrls {
   static String currentVersion = "1.0.0";
