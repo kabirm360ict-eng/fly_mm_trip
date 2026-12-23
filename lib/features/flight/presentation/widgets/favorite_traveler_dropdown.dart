@@ -122,6 +122,7 @@ class _FavoriteTravelerDropdownState extends State<FavoriteTravelerDropdown> {
           valueListenable: _selectedKeyNotifier,
           builder: (context, selectedKey, _) {
             return DropdownButtonFormField<String>(
+              isExpanded: true,
               // ignore: deprecated_member_use
               value: selectedKey,
               decoration: InputDecoration(
@@ -140,7 +141,12 @@ class _FavoriteTravelerDropdownState extends State<FavoriteTravelerDropdown> {
               items: dataMap.entries.map((entry) {
                 return DropdownMenuItem<String>(
                   value: entry.key,
-                  child: Text(entry.value['name'] as String, style: const TextStyle(fontSize: 13)),
+                  child: Text(
+                    entry.value['name'] as String,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13),
+                  ),
                 );
               }).toList(),
               onChanged: (key) {
