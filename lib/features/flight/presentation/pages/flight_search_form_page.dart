@@ -840,6 +840,7 @@ class _FlightSearchFormPageState extends State<FlightSearchFormPage> {
           infantsCount: infantsCount,
           travelClass: travelClass,
           childAges: childAges,
+          isStudentFare: selectedFareType.value == 'Student Fare',
         );
       },
       valueBuilder: AnimatedBuilder(
@@ -936,6 +937,11 @@ class _FlightSearchFormPageState extends State<FlightSearchFormPage> {
                     onTap: () {
                       HapticFeedback.selectionClick();
                       selectedFareType.value = fare;
+                      if (fare == 'Student Fare') {
+                        childrenCount.value = 0;
+                        infantsCount.value = 0;
+                        childAges.value = [];
+                      }
                     },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),

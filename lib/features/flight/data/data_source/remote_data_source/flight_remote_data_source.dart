@@ -136,35 +136,37 @@ class FlightRemoteDataSource {
 
     if (normalizedFareType == 'studentfare') {
       passengers.add({'Code': 'STU', 'Quantity': adults});
-    } else if (normalizedFareType == 'umrahfare') {
-      passengers.add({'Code': 'ADR', 'Quantity': adults});
-    } else if (normalizedFareType == 'citizensfare' || normalizedFareType == 'seniorcitizens') {
-      passengers.add({'Code': 'SRC', 'Quantity': adults});
     } else {
-      if (adults > 0) {
-        passengers.add({'Code': 'ADT', 'Quantity': adults});
-      }
-    }
-
-    if (children > 0) {
-      if (childAges != null && childAges.isNotEmpty) {
-        final Map<String, int> childCodeCounts = {};
-        for (final age in childAges) {
-          // If age is null or out of 2-11 range, default to 2
-          final validAge = (age == null || age < 2 || age > 11) ? 2 : age;
-          final code = 'C${validAge.toString().padLeft(2, '0')}';
-          childCodeCounts[code] = (childCodeCounts[code] ?? 0) + 1;
-        }
-        childCodeCounts.forEach((code, qty) {
-          passengers.add({'Code': code, 'Quantity': qty});
-        });
+      if (normalizedFareType == 'umrahfare') {
+        passengers.add({'Code': 'ADR', 'Quantity': adults});
+      } else if (normalizedFareType == 'citizensfare' || normalizedFareType == 'seniorcitizens') {
+        passengers.add({'Code': 'SRC', 'Quantity': adults});
       } else {
-        // If children count is passed but ages are empty, default them all to C02
-        passengers.add({'Code': 'C02', 'Quantity': children});
+        if (adults > 0) {
+          passengers.add({'Code': 'ADT', 'Quantity': adults});
+        }
       }
-    }
-    if (infants > 0) {
-      passengers.add({'Code': 'INF', 'Quantity': infants});
+
+      if (children > 0) {
+        if (childAges != null && childAges.isNotEmpty) {
+          final Map<String, int> childCodeCounts = {};
+          for (final age in childAges) {
+            // If age is null or out of 2-11 range, default to 2
+            final validAge = (age == null || age < 2 || age > 11) ? 2 : age;
+            final code = 'C${validAge.toString().padLeft(2, '0')}';
+            childCodeCounts[code] = (childCodeCounts[code] ?? 0) + 1;
+          }
+          childCodeCounts.forEach((code, qty) {
+            passengers.add({'Code': code, 'Quantity': qty});
+          });
+        } else {
+          // If children count is passed but ages are empty, default them all to C02
+          passengers.add({'Code': 'C02', 'Quantity': children});
+        }
+      }
+      if (infants > 0) {
+        passengers.add({'Code': 'INF', 'Quantity': infants});
+      }
     }
 
     final response = await _apiClient.get(

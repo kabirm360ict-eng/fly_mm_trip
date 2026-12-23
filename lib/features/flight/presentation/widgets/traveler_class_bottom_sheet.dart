@@ -14,6 +14,7 @@ class TravelerClassBottomSheet {
     required ValueNotifier<int> infantsCount,
     required ValueNotifier<String> travelClass,
     required ValueNotifier<List<int?>> childAges,
+    bool isStudentFare = false,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -24,9 +25,13 @@ class TravelerClassBottomSheet {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            bool canAddMore() => (adultsCount.value + childrenCount.value + infantsCount.value) < 9;
-            bool isAllAgesSelected() => !childAges.value.any((age) => age == null);
-            final totalPax = adultsCount.value + childrenCount.value + infantsCount.value;
+            bool canAddMore() => isStudentFare
+                ? adultsCount.value < 9
+                : (adultsCount.value + childrenCount.value + infantsCount.value) < 9;
+            bool isAllAgesSelected() => isStudentFare || !childAges.value.any((age) => age == null);
+            final totalPax = isStudentFare
+                ? adultsCount.value
+                : adultsCount.value + childrenCount.value + infantsCount.value;
 
             return SafeArea(
               top: false,
@@ -122,54 +127,56 @@ class TravelerClassBottomSheet {
                                   }
                                 : null,
                           ),
-                          const Divider(height: 1, color: AppColors.borderLight),
-                          CounterRow(
-                            title: 'Children',
-                            subtitle: '2–11 years',
-                            count: childrenCount.value,
-                            onIncrement: canAddMore()
-                                ? () {
-                                    HapticFeedback.selectionClick();
-                                    setModalState(() {
-                                      childrenCount.value++;
-                                      childAges.value = List.from(childAges.value)..add(null);
-                                    });
-                                  }
-                                : null,
-                            onDecrement: childrenCount.value > 0
-                                ? () {
-                                    HapticFeedback.selectionClick();
-                                    setModalState(() {
-                                      childrenCount.value--;
-                                      childAges.value = List.from(childAges.value)..removeLast();
-                                    });
-                                  }
-                                : null,
-                          ),
-                          const Divider(height: 1, color: AppColors.borderLight),
-                          CounterRow(
-                            title: 'Infants',
-                            subtitle: 'Under 2 years',
-                            count: infantsCount.value,
-                            onIncrement: (canAddMore() && infantsCount.value < adultsCount.value)
-                                ? () {
-                                    HapticFeedback.selectionClick();
-                                    setModalState(() => infantsCount.value++);
-                                  }
-                                : null,
-                            onDecrement: infantsCount.value > 0
-                                ? () {
-                                    HapticFeedback.selectionClick();
-                                    setModalState(() => infantsCount.value--);
-                                  }
-                                : null,
-                          ),
+                          if (!isStudentFare) ...[
+                            const Divider(height: 1, color: AppColors.borderLight),
+                            CounterRow(
+                              title: 'Children',
+                              subtitle: '2–11 years',
+                              count: childrenCount.value,
+                              onIncrement: canAddMore()
+                                  ? () {
+                                      HapticFeedback.selectionClick();
+                                      setModalState(() {
+                                        childrenCount.value++;
+                                        childAges.value = List.from(childAges.value)..add(null);
+                                      });
+                                    }
+                                  : null,
+                              onDecrement: childrenCount.value > 0
+                                  ? () {
+                                      HapticFeedback.selectionClick();
+                                      setModalState(() {
+                                        childrenCount.value--;
+                                        childAges.value = List.from(childAges.value)..removeLast();
+                                      });
+                                    }
+                                  : null,
+                            ),
+                            const Divider(height: 1, color: AppColors.borderLight),
+                            CounterRow(
+                              title: 'Infants',
+                              subtitle: 'Under 2 years',
+                              count: infantsCount.value,
+                              onIncrement: (canAddMore() && infantsCount.value < adultsCount.value)
+                                  ? () {
+                                      HapticFeedback.selectionClick();
+                                      setModalState(() => infantsCount.value++);
+                                    }
+                                  : null,
+                              onDecrement: infantsCount.value > 0
+                                  ? () {
+                                      HapticFeedback.selectionClick();
+                                      setModalState(() => infantsCount.value--);
+                                    }
+                                  : null,
+                            ),
+                          ],
                         ],
                       ),
                     ),
 
                     // Child Age Selector Pills
-                    if (childrenCount.value > 0) ...[
+                    if (!isStudentFare && childrenCount.value > 0) ...[
                       SizedBox(height: 16.h),
                       Text(
                         'CHILD AGE (REQUIRED)',
