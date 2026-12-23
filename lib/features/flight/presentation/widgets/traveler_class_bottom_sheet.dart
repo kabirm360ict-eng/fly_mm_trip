@@ -1,6 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../../../core/constant/app_colors.dart';
 
 class TravelerClassBottomSheet {
@@ -16,97 +19,200 @@ class TravelerClassBottomSheet {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24.r))),
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28.r))),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
             bool canAddMore() => (adultsCount.value + childrenCount.value + infantsCount.value) < 9;
             bool isAllAgesSelected() => !childAges.value.any((age) => age == null);
+            final totalPax = adultsCount.value + childrenCount.value + infantsCount.value;
 
             return SafeArea(
               top: false,
               bottom: true,
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 24.h + MediaQuery.of(context).viewInsets.bottom),
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 22.h + MediaQuery.of(context).viewInsets.bottom),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      "Select Travelers & Class",
-                      style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                    // Drag handle
+                    Center(
+                      child: Container(
+                        width: 40.w,
+                        height: 4.h,
+                        decoration: BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: BorderRadius.circular(2.r),
+                        ),
+                      ),
                     ),
-                    SizedBox(height: 20.h),
+                    SizedBox(height: 18.h),
 
-                    // Adults
-                    CounterRow(
-                      title: "Adults",
-                      subtitle: "12+ years",
-                      count: adultsCount.value,
-                      onIncrement: canAddMore() ? () => setModalState(() => adultsCount.value++) : null,
-                      onDecrement: adultsCount.value > 1 ? () => setModalState(() => adultsCount.value--) : null,
+                    // Header row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Travellers & Class',
+                              style: GoogleFonts.montserrat(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              '$totalPax Passenger${totalPax > 1 ? 's' : ''}  •  Max 9 per booking',
+                              style: GoogleFonts.montserrat(
+                                fontSize: 11.5.sp,
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Material(
+                          color: AppColors.scaffoldBg,
+                          shape: const CircleBorder(side: BorderSide(color: AppColors.border, width: 1.0)),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => Navigator.pop(context),
+                            child: SizedBox(
+                              width: 34.w,
+                              height: 34.w,
+                              child: Icon(Icons.close_rounded, size: 18.sp, color: AppColors.textPrimary),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 18.h),
+
+                    // Travellers Counter Card
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.scaffoldBg,
+                        borderRadius: BorderRadius.circular(16.r),
+                        border: Border.all(color: AppColors.border, width: 1.0),
+                      ),
+                      child: Column(
+                        children: [
+                          CounterRow(
+                            title: 'Adults',
+                            subtitle: '12+ years',
+                            count: adultsCount.value,
+                            onIncrement: canAddMore()
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    setModalState(() => adultsCount.value++);
+                                  }
+                                : null,
+                            onDecrement: adultsCount.value > 1
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    setModalState(() => adultsCount.value--);
+                                  }
+                                : null,
+                          ),
+                          const Divider(height: 1, color: AppColors.borderLight),
+                          CounterRow(
+                            title: 'Children',
+                            subtitle: '2–11 years',
+                            count: childrenCount.value,
+                            onIncrement: canAddMore()
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    setModalState(() {
+                                      childrenCount.value++;
+                                      childAges.value = List.from(childAges.value)..add(null);
+                                    });
+                                  }
+                                : null,
+                            onDecrement: childrenCount.value > 0
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    setModalState(() {
+                                      childrenCount.value--;
+                                      childAges.value = List.from(childAges.value)..removeLast();
+                                    });
+                                  }
+                                : null,
+                          ),
+                          const Divider(height: 1, color: AppColors.borderLight),
+                          CounterRow(
+                            title: 'Infants',
+                            subtitle: 'Under 2 years',
+                            count: infantsCount.value,
+                            onIncrement: (canAddMore() && infantsCount.value < adultsCount.value)
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    setModalState(() => infantsCount.value++);
+                                  }
+                                : null,
+                            onDecrement: infantsCount.value > 0
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    setModalState(() => infantsCount.value--);
+                                  }
+                                : null,
+                          ),
+                        ],
+                      ),
                     ),
 
-                    // Children
-                    CounterRow(
-                      title: "Children",
-                      subtitle: "2-11 years",
-                      count: childrenCount.value,
-                      onIncrement: canAddMore()
-                          ? () {
-                              setModalState(() {
-                                childrenCount.value++;
-                                childAges.value = List.from(childAges.value)..add(null);
-                              });
-                            }
-                          : null,
-                      onDecrement: childrenCount.value > 0
-                          ? () {
-                              setModalState(() {
-                                childrenCount.value--;
-                                childAges.value = List.from(childAges.value)..removeLast();
-                              });
-                            }
-                          : null,
-                    ),
-
-                    // Infants (Max 1)
-                    CounterRow(
-                      title: "Infants",
-                      subtitle: "Under 2 years",
-                      count: infantsCount.value,
-                      onIncrement:
-                          (canAddMore() && infantsCount.value < adultsCount.value) // Rule: infants <= adults
-                          ? () => setModalState(() => infantsCount.value++)
-                          : null,
-                      onDecrement: infantsCount.value > 0 ? () => setModalState(() => infantsCount.value--) : null,
-                    ),
-
-                    // Child Age Mini Cards
+                    // Child Age Selector Pills
                     if (childrenCount.value > 0) ...[
                       SizedBox(height: 16.h),
                       Text(
-                        "Child Age (Required)",
-                        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.black87),
+                        'CHILD AGE (REQUIRED)',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
+                          letterSpacing: 0.8,
+                        ),
                       ),
-                      SizedBox(height: 10.h),
+                      SizedBox(height: 8.h),
                       Wrap(
-                        spacing: 10.w,
-                        runSpacing: 10.h,
+                        spacing: 8.w,
+                        runSpacing: 8.h,
                         children: List.generate(childrenCount.value, (index) {
+                          final age = childAges.value[index];
+                          final isMissing = age == null;
                           return GestureDetector(
                             onTap: () => _showAgePicker(context, index, childAges, onDone: () => setModalState(() {})),
                             child: Container(
                               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
                               decoration: BoxDecoration(
-                                color: childAges.value[index] == null ? Colors.red.withValues(alpha: 0.05) : AppColors.seedLightest,
-                                borderRadius: BorderRadius.circular(8.r),
-                                border: Border.all(color: childAges.value[index] == null ? Colors.red.shade200 : AppColors.seed),
+                                color: isMissing ? AppColors.seedLightest : AppColors.seedLight,
+                                borderRadius: BorderRadius.circular(10.r),
+                                border: Border.all(
+                                  color: isMissing ? AppColors.seed.withValues(alpha: 0.45) : AppColors.seed,
+                                  width: 1.0,
+                                ),
                               ),
-                              child: Text(
-                                childAges.value[index] == null ? "Child ${index + 1} Age" : "Child ${index + 1}: ${childAges.value[index]} yrs",
-                                style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    isMissing ? 'Child ${index + 1} Age' : 'Child ${index + 1}: $age yrs',
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 11.5.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: isMissing ? AppColors.seed : AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  SizedBox(width: 4.w),
+                                  Icon(Icons.keyboard_arrow_down_rounded, size: 15.sp, color: AppColors.seed),
+                                ],
                               ),
                             ),
                           );
@@ -114,49 +220,78 @@ class TravelerClassBottomSheet {
                       ),
                     ],
 
-                    SizedBox(height: 24.h),
+                    SizedBox(height: 20.h),
                     Text(
-                      "Cabin Class",
-                      style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                      'CABIN CLASS',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textSecondary,
+                        letterSpacing: 0.8,
+                      ),
                     ),
-                    SizedBox(height: 12.h),
+                    SizedBox(height: 10.h),
 
                     Wrap(
-                      spacing: 10.w,
-                      runSpacing: 10.h,
-                      children: ["Economy", "Premium Economy", "First", "Business"].map((c) {
-                        bool selected = travelClass.value == c;
-                        return ChoiceChip(
-                          label: Text(
-                            c,
-                            style: TextStyle(
-                              color: selected ? Colors.white : Colors.black87,
-                              fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                      spacing: 8.w,
+                      runSpacing: 8.h,
+                      children: ['Economy', 'Premium Economy', 'Business', 'First'].map((c) {
+                        final selected = travelClass.value == c;
+                        return GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setModalState(() => travelClass.value = c);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
+                            decoration: BoxDecoration(
+                              color: selected ? AppColors.seed : AppColors.scaffoldBg,
+                              borderRadius: BorderRadius.circular(22.r),
+                              border: Border.all(
+                                color: selected ? AppColors.seed : AppColors.border,
+                                width: 1.0,
+                              ),
+                            ),
+                            child: Text(
+                              c,
+                              style: GoogleFonts.montserrat(
+                                color: selected ? AppColors.surface : AppColors.textPrimary,
+                                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                fontSize: 12.sp,
+                              ),
                             ),
                           ),
-                          selected: selected,
-                          selectedColor: AppColors.seed,
-                          backgroundColor: Colors.grey.shade100,
-                          showCheckmark: false,
-                          onSelected: (_) => setModalState(() => travelClass.value = c),
                         );
                       }).toList(),
                     ),
 
-                    SizedBox(height: 30.h),
+                    SizedBox(height: 26.h),
                     SizedBox(
                       width: double.infinity,
-                      height: 40.h,
+                      height: 48.h,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.seed,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30.r)),
+                          disabledBackgroundColor: AppColors.border,
+                          foregroundColor: AppColors.surface,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.r)),
                           elevation: 0,
+                          shadowColor: Colors.transparent,
                         ),
-                        onPressed: isAllAgesSelected() ? () => Navigator.pop(context) : null,
+                        onPressed: isAllAgesSelected()
+                            ? () {
+                                HapticFeedback.lightImpact();
+                                Navigator.pop(context);
+                              }
+                            : null,
                         child: Text(
-                          "DONE",
-                          style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.bold),
+                          'Apply Selection',
+                          style: GoogleFonts.montserrat(
+                            color: isAllAgesSelected() ? AppColors.surface : AppColors.textSecondary,
+                            fontSize: 14.5.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
@@ -170,26 +305,43 @@ class TravelerClassBottomSheet {
     );
   }
 
-  static void _showAgePicker(BuildContext context, int index, ValueNotifier<List<int?>> childAges, {required VoidCallback onDone}) {
+  static void _showAgePicker(
+    BuildContext context,
+    int index,
+    ValueNotifier<List<int?>> childAges, {
+    required VoidCallback onDone,
+  }) {
     int selectedAge = childAges.value[index] ?? 2;
 
     showModalBottomSheet(
       context: context,
       useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24.r))),
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28.r))),
       builder: (BuildContext context) {
         return SafeArea(
           top: false,
           bottom: true,
           child: Container(
             height: 300.h,
-            padding: EdgeInsets.symmetric(vertical: 20.h),
+            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 18.h),
             child: Column(
               children: [
+                Center(
+                  child: Container(
+                    width: 40.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2.r)),
+                  ),
+                ),
+                SizedBox(height: 16.h),
                 Text(
-                  "Select Child ${index + 1} Age",
-                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                  'Select Child ${index + 1} Age',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 Expanded(
                   child: CupertinoPicker(
@@ -202,32 +354,40 @@ class TravelerClassBottomSheet {
                       return Center(
                         child: Text(
                           '${itemIndex + 2} Years',
-                          style: TextStyle(fontSize: 16.sp, color: Colors.black87),
+                          style: GoogleFonts.montserrat(
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       );
                     }),
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 40.h,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.seed,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30.r)),
-                      ),
-                      onPressed: () {
-                        final ages = List<int?>.from(childAges.value);
-                        ages[index] = selectedAge;
-                        childAges.value = ages;
-                        onDone();
-                        Navigator.pop(context);
-                      },
-                      child: Text(
-                        "CONFIRM",
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46.h,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.seed,
+                      foregroundColor: AppColors.surface,
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.r)),
+                    ),
+                    onPressed: () {
+                      final ages = List<int?>.from(childAges.value);
+                      ages[index] = selectedAge;
+                      childAges.value = ages;
+                      onDone();
+                      Navigator.pop(context);
+                    },
+                    child: Text(
+                      'Confirm Age',
+                      style: GoogleFonts.montserrat(
+                        color: AppColors.surface,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -246,12 +406,19 @@ class CounterRow extends StatelessWidget {
   final int count;
   final VoidCallback? onIncrement, onDecrement;
 
-  const CounterRow({super.key, required this.title, required this.subtitle, required this.count, this.onIncrement, this.onDecrement});
+  const CounterRow({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.count,
+    this.onIncrement,
+    this.onDecrement,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 8.h),
+      padding: EdgeInsets.symmetric(vertical: 11.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -260,29 +427,39 @@ class CounterRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                style: GoogleFonts.montserrat(
+                  fontSize: 13.5.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
+              SizedBox(height: 1.h),
               Text(
                 subtitle,
-                style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+                style: GoogleFonts.montserrat(
+                  fontSize: 11.5.sp,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),
           Row(
             children: [
-              CounterBtn(icon: Icons.remove, onTap: onDecrement),
-              SizedBox(width: 15.w),
+              CounterBtn(icon: Icons.remove_rounded, onTap: onDecrement),
               SizedBox(
-                width: 20.w,
+                width: 34.w,
                 child: Center(
                   child: Text(
-                    "$count",
-                    style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                    '$count',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),
-              SizedBox(width: 15.w),
-              CounterBtn(icon: Icons.add, onTap: onIncrement),
+              CounterBtn(icon: Icons.add_rounded, onTap: onIncrement),
             ],
           ),
         ],
@@ -299,13 +476,30 @@ class CounterBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    bool isEnabled = onTap != null;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.all(6.w),
-        decoration: BoxDecoration(color: isEnabled ? AppColors.seedLightest : Colors.grey.shade100, borderRadius: BorderRadius.circular(8.r)),
-        child: Icon(icon, size: 18.sp, color: isEnabled ? AppColors.seed : Colors.grey),
+    final isEnabled = onTap != null;
+    return Material(
+      color: isEnabled ? AppColors.seedLight : AppColors.surface,
+      borderRadius: BorderRadius.circular(10.r),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10.r),
+        child: Container(
+          width: 32.w,
+          height: 32.w,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10.r),
+            border: Border.all(
+              color: isEnabled ? AppColors.seed.withValues(alpha: 0.35) : AppColors.border,
+              width: 1.0,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            icon,
+            size: 18.sp,
+            color: isEnabled ? AppColors.seed : AppColors.textSecondary.withValues(alpha: 0.5),
+          ),
+        ),
       ),
     );
   }

@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:hugeicons/hugeicons.dart';
+
 import '../../../../core/constant/app_colors.dart';
 import '../../domain/entities/airport_response_entities.dart';
 import '../bloc/airport/airport_bloc.dart';
@@ -13,7 +16,13 @@ class AirportSearchBottomSheet extends StatefulWidget {
   final String? countryId;
   final Function(String city, String code) onSelect;
 
-  const AirportSearchBottomSheet({super.key, required this.title, this.excludeCode, this.countryId, required this.onSelect});
+  const AirportSearchBottomSheet({
+    super.key,
+    required this.title,
+    this.excludeCode,
+    this.countryId,
+    required this.onSelect,
+  });
 
   static void show(
     BuildContext context, {
@@ -26,9 +35,14 @@ class AirportSearchBottomSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24.r))),
-      builder: (context) => AirportSearchBottomSheet(title: title, excludeCode: excludeCode, countryId: countryId, onSelect: onSelect),
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28.r))),
+      builder: (context) => AirportSearchBottomSheet(
+        title: title,
+        excludeCode: excludeCode,
+        countryId: countryId,
+        onSelect: onSelect,
+      ),
     );
   }
 
@@ -74,7 +88,6 @@ class _AirportSearchBottomSheetState extends State<AirportSearchBottomSheet> {
 
   void _onSearchChanged(String query) {
     _filterAirports(query);
-
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
@@ -83,9 +96,10 @@ class _AirportSearchBottomSheetState extends State<AirportSearchBottomSheet> {
   }
 
   void _populateAirports(List<AirportResponseDataEntities> data) {
+    final excluded = widget.excludeCode?.trim().toUpperCase();
     _allAirports = data.where((airport) {
-      if (widget.excludeCode != null && widget.excludeCode!.trim().isNotEmpty) {
-        return airport.iataCode?.trim().toUpperCase() != widget.excludeCode!.trim().toUpperCase();
+      if (excluded != null && excluded.isNotEmpty) {
+        return airport.iataCode?.trim().toUpperCase() != excluded;
       }
       return true;
     }).toList();
@@ -98,11 +112,20 @@ class _AirportSearchBottomSheetState extends State<AirportSearchBottomSheet> {
     } else {
       final q = query.trim().toLowerCase();
       final filtered = _allAirports.where((airport) {
-        final searchStr = "${airport.cityName ?? ''} ${airport.iataCode ?? ''} ${airport.name ?? ''} ${airport.country ?? ''}".toLowerCase();
+        final searchStr = '${airport.cityName ?? ''} ${airport.iataCode ?? ''} ${airport.name ?? ''} ${airport.country ?? ''}'.toLowerCase();
         return searchStr.contains(q);
       }).toList();
       _filteredAirports.value = filtered.isNotEmpty ? filtered : List.from(_allAirports);
     }
+  }
+
+  String _cleanField(String? value) {
+    if (value == null) return '';
+    final trimmed = value.trim();
+    if (trimmed.isEmpty || trimmed == '--') return '';
+    final lower = trimmed.toLowerCase();
+    if (lower == 'null' || lower == 'undefined') return '';
+    return trimmed;
   }
 
   @override
@@ -111,9 +134,14 @@ class _AirportSearchBottomSheetState extends State<AirportSearchBottomSheet> {
       top: false,
       bottom: true,
       child: Padding(
-        padding: EdgeInsets.only(top: 24.h, left: 20.w, right: 20.w, bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.only(
+          top: 12.h,
+          left: 20.w,
+          right: 20.w,
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.85,
+          height: MediaQuery.of(context).size.height * 0.84,
           child: BlocConsumer<AirportBloc, AirportState>(
             listener: (context, state) {
               if (state is AirportSuccessState) {
@@ -126,65 +154,110 @@ class _AirportSearchBottomSheetState extends State<AirportSearchBottomSheet> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Drag handle
+                  Center(
+                    child: Container(
+                      width: 40.w,
+                      height: 4.h,
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(2.r),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+
+                  // Header
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         widget.title,
-                        style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                        style: GoogleFonts.montserrat(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -0.3,
+                        ),
                       ),
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          padding: EdgeInsets.all(4.w),
-                          decoration: BoxDecoration(color: Colors.grey.shade200, shape: BoxShape.circle),
-                          child: Icon(Icons.close, size: 20.sp, color: Colors.black87),
+                      Material(
+                        color: AppColors.scaffoldBg,
+                        shape: const CircleBorder(side: BorderSide(color: AppColors.border, width: 1.0)),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => Navigator.pop(context),
+                          child: SizedBox(
+                            width: 34.w,
+                            height: 34.w,
+                            child: Icon(Icons.close_rounded, size: 18.sp, color: AppColors.textPrimary),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 16.h),
+                  SizedBox(height: 14.h),
+
+                  // Search Field
                   Container(
-                    decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12.r)),
+                    decoration: BoxDecoration(
+                      color: AppColors.scaffoldBg,
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(color: AppColors.border, width: 1.0),
+                    ),
                     child: TextField(
                       controller: _searchController,
                       onChanged: _onSearchChanged,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textPrimary,
+                      ),
                       decoration: InputDecoration(
-                        hintText: "Search city or airport",
-                        hintStyle: TextStyle(color: Colors.grey, fontSize: 14.sp),
-                        prefixIcon: Icon(Icons.search, color: Colors.grey, size: 22.sp),
+                        hintText: 'Search city, airport or IATA code',
+                        hintStyle: GoogleFonts.montserrat(color: AppColors.textSecondary, fontSize: 13.sp),
+                        prefixIcon: Icon(Icons.search_rounded, color: AppColors.textSecondary, size: 20.sp),
                         suffixIcon: isLoading
                             ? Padding(
-                                padding: EdgeInsets.all(12.w),
+                                padding: EdgeInsets.all(13.w),
                                 child: SizedBox(
                                   width: 16.w,
                                   height: 16.w,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.seed),
+                                  child: const CircularProgressIndicator(strokeWidth: 2, color: AppColors.seed),
                                 ),
                               )
-                            : (_searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      icon: Icon(Icons.clear, size: 18.sp, color: Colors.grey),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        _onSearchChanged('');
-                                      },
-                                    )
-                                  : null),
+                            : ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: _searchController,
+                                builder: (context, value, _) {
+                                  if (value.text.isEmpty) return const SizedBox.shrink();
+                                  return IconButton(
+                                    icon: Icon(Icons.clear_rounded, size: 18.sp, color: AppColors.textSecondary),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      _onSearchChanged('');
+                                    },
+                                  );
+                                },
+                              ),
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                        contentPadding: EdgeInsets.symmetric(vertical: 13.h),
                       ),
                     ),
                   ),
-                  SizedBox(height: 16.h),
+                  SizedBox(height: 12.h),
+
+                  // Results List
                   Expanded(
                     child: Builder(
                       builder: (context) {
                         if (isLoading && _allAirports.isEmpty) {
-                          return Center(child: CircularProgressIndicator(color: AppColors.seed));
+                          return const Center(child: CircularProgressIndicator(color: AppColors.seed));
                         } else if (state is AirportFailureState && _allAirports.isEmpty) {
                           return Center(
-                            child: Text(state.message, style: const TextStyle(color: Colors.red)),
+                            child: Text(
+                              state.message,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.montserrat(color: AppColors.seed, fontSize: 13.sp),
+                            ),
                           );
                         }
 
@@ -193,93 +266,110 @@ class _AirportSearchBottomSheetState extends State<AirportSearchBottomSheet> {
                           builder: (context, filteredAirports, _) {
                             if (filteredAirports.isEmpty) {
                               if (isLoading) {
-                                return Center(child: CircularProgressIndicator(color: AppColors.seed));
+                                return const Center(child: CircularProgressIndicator(color: AppColors.seed));
                               }
                               return Center(
                                 child: Text(
-                                  "No airports found",
-                                  style: TextStyle(color: Colors.grey, fontSize: 14.sp),
+                                  'No airports found',
+                                  style: GoogleFonts.montserrat(color: AppColors.textSecondary, fontSize: 13.5.sp),
                                 ),
                               );
                             }
 
                             return ListView.separated(
+                              physics: const BouncingScrollPhysics(),
                               padding: EdgeInsets.only(bottom: 24.h),
                               itemCount: filteredAirports.length,
-                              separatorBuilder: (context, index) => Divider(color: Colors.grey.shade200, height: 1),
+                              separatorBuilder: (context, index) => const Divider(color: AppColors.borderLight, height: 1),
                               itemBuilder: (context, index) {
                                 final item = filteredAirports[index];
-                                final city =
-                                    (item.cityName != null &&
-                                        item.cityName!.trim().isNotEmpty &&
-                                        item.cityName!.trim() != '--' &&
-                                        item.cityName!.trim().toLowerCase() != 'null' &&
-                                        item.cityName!.trim().toLowerCase() != 'undefined')
-                                    ? item.cityName!.trim()
-                                    : '';
-                                final code =
-                                    (item.iataCode != null &&
-                                        item.iataCode!.trim().isNotEmpty &&
-                                        item.iataCode!.trim() != '--' &&
-                                        item.iataCode!.trim().toLowerCase() != 'null' &&
-                                        item.iataCode!.trim().toLowerCase() != 'undefined')
-                                    ? item.iataCode!.trim()
-                                    : '';
-                                final country =
-                                    (item.country != null &&
-                                        item.country!.trim().isNotEmpty &&
-                                        item.country!.trim() != '--' &&
-                                        item.country!.trim().toLowerCase() != 'null' &&
-                                        item.country!.trim().toLowerCase() != 'undefined')
-                                    ? item.country!.trim()
-                                    : '';
-                                final airportName =
-                                    (item.name != null &&
-                                        item.name!.trim().isNotEmpty &&
-                                        item.name!.trim() != '--' &&
-                                        item.name!.trim().toLowerCase() != 'null' &&
-                                        item.name!.trim().toLowerCase() != 'undefined')
-                                    ? item.name!.trim()
-                                    : '';
+                                final city = _cleanField(item.cityName);
+                                final code = _cleanField(item.iataCode);
+                                final country = _cleanField(item.country);
+                                final airportName = _cleanField(item.name);
 
                                 final locationParts = [if (city.isNotEmpty) city, if (country.isNotEmpty) country];
-                                final titleText = locationParts.isNotEmpty ? locationParts.join(', ') : (airportName.isNotEmpty ? airportName : code);
+                                final titleText = locationParts.isNotEmpty
+                                    ? locationParts.join(', ')
+                                    : (airportName.isNotEmpty ? airportName : code);
 
-                                return ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: Container(
-                                    padding: EdgeInsets.all(8.w),
-                                    decoration: BoxDecoration(color: AppColors.seedLightest, shape: BoxShape.circle),
-                                    child: HugeIcon(icon: HugeIcons.strokeRoundedAirplane01, color: AppColors.seed, size: 20.sp),
-                                  ),
-                                  title: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          titleText,
-                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp, color: Colors.black87),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      if (code.isNotEmpty)
-                                        Text(
-                                          code,
-                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.sp, color: AppColors.seed),
-                                        ),
-                                    ],
-                                  ),
-                                  subtitle: (airportName.isNotEmpty && airportName != titleText)
-                                      ? Text(
-                                          airportName,
-                                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12.sp),
-                                          overflow: TextOverflow.ellipsis,
-                                        )
-                                      : null,
+                                return InkWell(
                                   onTap: () {
+                                    HapticFeedback.selectionClick();
                                     widget.onSelect(city.isNotEmpty ? city : airportName, code);
                                     Navigator.pop(context);
                                   },
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 11.h, horizontal: 2.w),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 38.w,
+                                          height: 38.w,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.scaffoldBg,
+                                            borderRadius: BorderRadius.circular(10.r),
+                                            border: Border.all(color: AppColors.borderLight, width: 1.0),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: HugeIcon(
+                                            icon: HugeIcons.strokeRoundedAirplane01,
+                                            color: AppColors.textPrimary,
+                                            size: 18.sp,
+                                          ),
+                                        ),
+                                        SizedBox(width: 12.w),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                titleText,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: GoogleFonts.montserrat(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 13.5.sp,
+                                                  color: AppColors.textPrimary,
+                                                ),
+                                              ),
+                                              if (airportName.isNotEmpty && airportName != titleText) ...[
+                                                SizedBox(height: 2.h),
+                                                Text(
+                                                  airportName,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: GoogleFonts.montserrat(
+                                                    color: AppColors.textSecondary,
+                                                    fontSize: 11.5.sp,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                        if (code.isNotEmpty) ...[
+                                          SizedBox(width: 10.w),
+                                          Container(
+                                            padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.seedLight,
+                                              borderRadius: BorderRadius.circular(8.r),
+                                            ),
+                                            child: Text(
+                                              code,
+                                              style: GoogleFonts.montserrat(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 12.sp,
+                                                color: AppColors.seed,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
                                 );
                               },
                             );
