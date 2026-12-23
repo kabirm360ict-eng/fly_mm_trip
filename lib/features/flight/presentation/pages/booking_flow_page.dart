@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constant/app_colors.dart';
+import '../../../../core/constant/app_images.dart';
 import '../../../../core/utilities/amount_formatter.dart';
 import '../pages/baggage_tab.dart';
 import '../pages/fare_details_tab.dart';
 import '../pages/passenger_step_page.dart';
 import '../pages/review_and_payment_step.dart';
 import '../widgets/traveler_form.dart';
-import '../../../../core/widgets/custom_app_bar.dart';
 import '../../../../core/utilities/name_sanitizer.dart';
 import '../../../traveler/domain/entities/create_traveler_request_entities.dart';
 import '../../../traveler/presentation/bloc/create_traveler/create_traveler_bloc.dart';
@@ -202,119 +204,100 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
           },
         ),
       ],
-      child: Stack(
-        children: [
-          Scaffold(
-            appBar: CustomAppBar(
-              // backgroundColor: Colors.white,
-              title: 'Flight Details',
-              actions: [
-                BlocBuilder<FlightRevalidateBloc, FlightRevalidateState>(
-                  builder: (context, state) {
-                    if (state is FlightRevalidateFailureState) {
-                      return const SizedBox.shrink();
-                    }
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 16.0),
-                        child: FlightCountdownTimer(
-                          onRefresh: () {
-                            Navigator.of(context).pop();
-                            final bloc = context.read<FlightSearchBloc>();
-                            if (bloc.lastSearchEvent != null) {
-                              bloc.add(bloc.lastSearchEvent!);
-                            }
-                          },
-                          isDarkTheme: false,
-                        ),
-                      ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
+        child: Stack(
+          children: [
+            Scaffold(
+              backgroundColor: AppColors.scaffoldBg,
+              body: Column(
+                children: [
+                  _buildDeepNavyHeader(),
+                  Expanded(
+                    child: BlocBuilder<FlightRevalidateBloc, FlightRevalidateState>(
+                      builder: (context, state) {
+                        if (state is FlightRevalidateLoadingState || state is FlightRevalidateInitialState) {
+                          return const Center(child: CircularProgressIndicator(color: AppColors.seed));
+                        } else if (state is FlightRevalidateFailureState) {
+                          return _buildFlightUnavailableView();
+                        } else if (state is FlightRevalidateSuccessState) {
+                          final revalidateData = state.flightRevalidateResponse.data;
+
+                          if (revalidateData == null) {
+                            return _buildFlightUnavailableView();
+                          }
+
+                          return Column(
+                            children: [
+                              if (_currentStep == 0) ...[
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
+                                  child: _buildModernTabs(),
+                                ),
+                                SizedBox(height: 14.h),
+                              ],
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  physics: const DynamicScrollPhysics(),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        if (_currentStep != 0) SizedBox(height: 14.h),
+                                        _buildStepContent(revalidateData),
+                                        SizedBox(height: 28.h),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              bottomNavigationBar: BlocBuilder<FlightRevalidateBloc, FlightRevalidateState>(
+                builder: (context, state) {
+                  if (state is FlightRevalidateSuccessState && state.flightRevalidateResponse.data != null) {
+                    final fare =
+                        state.flightRevalidateResponse.data?.fare?.payable?.toString() ?? widget.args.flight.fare?.payable?.toString() ?? '0';
+                    return _buildBottomBar(fare);
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+            BlocBuilder<CreateTravelerBloc, CreateTravelerState>(
+              builder: (context, createTravelerState) {
+                return BlocBuilder<FlightBookingBloc, FlightBookingState>(
+                  builder: (context, flightBookingState) {
+                    return BlocBuilder<PaymentBloc, PaymentState>(
+                      builder: (context, paymentState) {
+                        if (createTravelerState is CreateTravelerLoadingState ||
+                            flightBookingState is FlightBookingLoadingState ||
+                            paymentState is SslPaymentLoadingState) {
+                          return const Positioned.fill(
+                            child: PopScope(canPop: false, child: AbsorbPointer(child: BookingLoadingOverlay())),
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      },
                     );
                   },
-                ),
-              ],
-            ),
-            body: BlocBuilder<FlightRevalidateBloc, FlightRevalidateState>(
-              builder: (context, state) {
-                if (state is FlightRevalidateLoadingState || state is FlightRevalidateInitialState) {
-                  return const Center(child: CircularProgressIndicator());
-                } else if (state is FlightRevalidateFailureState) {
-                  return _buildFlightUnavailableView();
-                  // return Center(
-                  //   child: Padding(
-                  //     padding: const EdgeInsets.all(16.0),
-                  //     child: Text(
-                  //       'Error: ${state.message}',
-                  //       style: const TextStyle(color: AppColors.seed),
-                  //     ),
-                  //   ),
-                  // );
-                } else if (state is FlightRevalidateSuccessState) {
-                  final revalidateData = state.flightRevalidateResponse.data;
-
-                  if (revalidateData == null) {
-                    return _buildFlightUnavailableView();
-                  }
-
-                  return Column(
-                    children: [
-                      _buildStepper(),
-                      if (_currentStep == 0) ...[
-                        Padding(padding: const EdgeInsets.symmetric(horizontal: 16.0), child: _buildModernTabs()),
-                        const SizedBox(height: 16),
-                      ],
-                      Expanded(
-                        child: SingleChildScrollView(
-                          physics: const DynamicScrollPhysics(),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (_currentStep != 0) const SizedBox(height: 16),
-                                _buildStepContent(revalidateData),
-                                const SizedBox(height: 32),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                return const SizedBox.shrink();
+                );
               },
             ),
-            bottomNavigationBar: BlocBuilder<FlightRevalidateBloc, FlightRevalidateState>(
-              builder: (context, state) {
-                if (state is FlightRevalidateSuccessState && state.flightRevalidateResponse.data != null) {
-                  final fare = state.flightRevalidateResponse.data?.fare?.payable?.toString() ?? widget.args.flight.fare?.payable?.toString() ?? '0';
-                  return _buildBottomBar(fare);
-                }
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-          BlocBuilder<CreateTravelerBloc, CreateTravelerState>(
-            builder: (context, createTravelerState) {
-              return BlocBuilder<FlightBookingBloc, FlightBookingState>(
-                builder: (context, flightBookingState) {
-                  return BlocBuilder<PaymentBloc, PaymentState>(
-                    builder: (context, paymentState) {
-                      if (createTravelerState is CreateTravelerLoadingState ||
-                          flightBookingState is FlightBookingLoadingState ||
-                          paymentState is SslPaymentLoadingState) {
-                        return const Positioned.fill(
-                          child: PopScope(canPop: false, child: AbsorbPointer(child: BookingLoadingOverlay())),
-                        );
-                      }
-                      return const SizedBox.shrink();
-                    },
-                  );
-                },
-              );
-            },
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -426,9 +409,127 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
     );
   }
 
+  Widget _buildDeepNavyHeader() {
+    final stepTitle = _currentStep == 0
+        ? 'Flight Details'
+        : _currentStep == 1
+        ? 'Passenger Details'
+        : 'Review & Payment';
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.heroDarkStart, AppColors.heroDarkEnd],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24.r)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.10,
+              child: Image.asset(AppImages.bg, fit: BoxFit.cover),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.95, -0.9),
+                  radius: 1.15,
+                  colors: [
+                    AppColors.seed.withValues(alpha: 0.25),
+                    AppColors.seed.withValues(alpha: 0.05),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.45, 1.0],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Material(
+                        color: AppColors.surface.withValues(alpha: 0.14),
+                        shape: CircleBorder(
+                          side: BorderSide(color: AppColors.surface.withValues(alpha: 0.24), width: 1.0),
+                        ),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            if (_currentStep > 0) {
+                              setState(() => _currentStep--);
+                            } else {
+                              Navigator.pop(context);
+                            }
+                          },
+                          child: SizedBox(
+                            width: 36.w,
+                            height: 36.w,
+                            child: Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              color: AppColors.surface,
+                              size: 15.sp,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          stepTitle,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.montserrat(
+                            color: AppColors.surface,
+                            fontSize: 16.5.sp,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ),
+                      BlocBuilder<FlightRevalidateBloc, FlightRevalidateState>(
+                        builder: (context, state) {
+                          if (state is FlightRevalidateFailureState) {
+                            return SizedBox(width: 36.w);
+                          }
+                          return FlightCountdownTimer(
+                            onRefresh: () {
+                              Navigator.of(context).pop();
+                              final bloc = context.read<FlightSearchBloc>();
+                              if (bloc.lastSearchEvent != null) {
+                                bloc.add(bloc.lastSearchEvent!);
+                              }
+                            },
+                            isDarkTheme: true,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 16.h),
+                  _buildStepper(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStepper() {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -524,26 +625,33 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          width: 36.w,
-          height: 36.w,
+          duration: const Duration(milliseconds: 260),
+          width: 34.w,
+          height: 34.w,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isActive ? AppColors.seed : Colors.grey.shade100,
-            boxShadow: isActive ? [BoxShadow(color: AppColors.seed.withValues(alpha: 0.25), blurRadius: 1, offset: const Offset(0, 2))] : null,
+            color: isActive ? AppColors.seed : AppColors.surface.withValues(alpha: 0.14),
+            border: Border.all(
+              color: isActive ? AppColors.seed : AppColors.surface.withValues(alpha: 0.28),
+              width: 1.0,
+            ),
           ),
           child: Center(
-            child: Icon(icon, color: isActive ? Colors.white : Colors.grey.shade400, size: 18.sp),
+            child: Icon(
+              icon,
+              color: isActive ? AppColors.surface : AppColors.surface.withValues(alpha: 0.65),
+              size: 17.sp,
+            ),
           ),
         ),
-        SizedBox(height: 8.h),
+        SizedBox(height: 6.h),
         Text(
           label,
-          style: TextStyle(
+          style: GoogleFonts.montserrat(
             fontSize: 9.sp,
-            letterSpacing: 0.5,
-            fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-            color: isActive ? AppColors.seed : Colors.grey.shade500,
+            letterSpacing: 0.6,
+            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+            color: isActive ? AppColors.surface : AppColors.surface.withValues(alpha: 0.60),
           ),
         ),
       ],
@@ -554,10 +662,14 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
     final isActive = _currentStep > stepIndex;
     return Expanded(
       child: Container(
-        margin: EdgeInsets.only(top: 18.w), // Align with center of 36.w circle
-        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+        margin: EdgeInsets.only(top: 17.w),
+        padding: EdgeInsets.symmetric(horizontal: 6.w),
         child: CustomPaint(
-          painter: _DashedLinePainter(color: isActive ? AppColors.seed.withValues(alpha: 0.5) : Colors.grey.shade300, dashWidth: 4, dashSpace: 3),
+          painter: _DashedLinePainter(
+            color: isActive ? AppColors.seed : AppColors.surface.withValues(alpha: 0.28),
+            dashWidth: 4,
+            dashSpace: 3,
+          ),
           child: const SizedBox(height: 1.5),
         ),
       ),
@@ -569,8 +681,12 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
       valueListenable: currentTabIndex,
       builder: (context, currentIndex, _) {
         return Container(
-          decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(12.r)),
-          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: AppColors.borderLight,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: AppColors.border, width: 1.0),
+          ),
+          padding: EdgeInsets.all(4.w),
           child: Stack(
             children: [
               Positioned.fill(
@@ -580,17 +696,23 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
                     return Stack(
                       children: [
                         AnimatedPositioned(
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeInOut,
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
                           left: tabWidth * currentIndex,
                           top: 0,
                           bottom: 0,
                           width: tabWidth,
                           child: Container(
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(8.r),
-                              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 2))],
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(10.r),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.textPrimary.withValues(alpha: 0.06),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -618,15 +740,22 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
     final isSelected = index == currentIndex;
     return Expanded(
       child: GestureDetector(
-        onTap: () => currentTabIndex.value = index,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          currentTabIndex.value = index;
+        },
         behavior: HitTestBehavior.opaque,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: EdgeInsets.symmetric(vertical: 10.h),
           alignment: Alignment.center,
           child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeInOut,
-            style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: isSelected ? AppColors.seed : Colors.grey.shade500),
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            style: GoogleFonts.montserrat(
+              fontSize: 11.5.sp,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected ? AppColors.seed : AppColors.textSecondary,
+            ),
             child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
         ),
@@ -638,7 +767,18 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
     final double parsedFare = double.tryParse(fare) ?? 0.0;
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h).copyWith(bottom: MediaQuery.of(context).padding.bottom + 16.h),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: const Border(top: BorderSide(color: AppColors.borderLight, width: 1.0)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h).copyWith(bottom: MediaQuery.of(context).padding.bottom + 14.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -649,25 +789,40 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Final Fare',
-                  style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+                  'FINAL FARE',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 9.5.sp,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                  ),
                 ),
+                SizedBox(height: 2.h),
                 Text(
                   '৳${amountFormatter(parsedFare.round())}',
-                  style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                  style: GoogleFonts.montserrat(
+                    fontSize: 19.sp,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ],
             ),
           ),
-          SizedBox(width: 16.w),
+          SizedBox(width: 12.w),
           Expanded(
             flex: 3,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.seed,
-                padding: EdgeInsets.symmetric(vertical: 16.h),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-              ),
+            child: SizedBox(
+              height: 48.h,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.seed,
+                  foregroundColor: AppColors.surface,
+                  elevation: 0,
+                  shadowColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.r)),
+                ),
               onPressed: () {
                 if (_currentStep == 0) {
                   setState(() {
@@ -754,10 +909,11 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
                     : _currentStep == 1
                     ? 'Continue to Payment'
                     : 'Submit',
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+                style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
               ),
             ),
           ),
+        ),
         ],
       ),
     );
