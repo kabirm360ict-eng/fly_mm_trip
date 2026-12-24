@@ -36,8 +36,6 @@ class _BookingPolicyPageState extends State<BookingPolicyPage> {
   static const String _supportEmail = 'info@flymmtrip.com';
   static const String _supportPhone = '+8801329718450';
 
-  final ValueNotifier<String> _searchQuery = ValueNotifier<String>('');
-  final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<bool> _showScrollTop = ValueNotifier<bool>(false);
 
@@ -204,8 +202,6 @@ class _BookingPolicyPageState extends State<BookingPolicyPage> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
-    _searchController.dispose();
-    _searchQuery.dispose();
     _showScrollTop.dispose();
     super.dispose();
   }
@@ -244,170 +240,61 @@ class _BookingPolicyPageState extends State<BookingPolicyPage> {
           );
         },
       ),
-      body: Column(
-        children: [
-          // Compact Search Bar
-          Container(
-            color: AppColors.surface,
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.scaffoldBg,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: AppColors.border, width: 1.0),
-              ),
-              child: TextField(
-                controller: _searchController,
-                onChanged: (val) => _searchQuery.value = val,
-                style: GoogleFonts.montserrat(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary,
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Search policy clauses...',
-                  hintStyle: GoogleFonts.montserrat(fontSize: 12.5.sp, color: AppColors.textSecondary),
-                  prefixIcon: Icon(Icons.search_rounded, size: 20.sp, color: AppColors.textSecondary),
-                  suffixIcon: ValueListenableBuilder<String>(
-                    valueListenable: _searchQuery,
-                    builder: (context, query, _) {
-                      if (query.isEmpty) return const SizedBox.shrink();
-                      return IconButton(
-                        icon: Icon(Icons.clear_rounded, size: 18.sp, color: AppColors.textSecondary),
-                        onPressed: () {
-                          _searchController.clear();
-                          _searchQuery.value = '';
-                        },
-                      );
-                    },
+      body: SingleChildScrollView(
+        controller: _scrollController,
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 36.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeroIntroCard(),
+            SizedBox(height: 14.h),
+            _buildIntroductionCard(),
+            SizedBox(height: 20.h),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'COMMON AIRLINE POLICIES',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 10.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textSecondary,
+                      letterSpacing: 0.9,
+                    ),
                   ),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 12.h),
                 ),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                  decoration: BoxDecoration(
+                    color: AppColors.seedLight,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: Text(
+                    '${_policies.length} clauses',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.seed,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 10.h),
+            ..._policies.map(
+              (item) => Padding(
+                padding: EdgeInsets.only(bottom: 10.h),
+                child: _buildPolicyCard(item),
               ),
             ),
-          ),
-          const Divider(height: 1, color: AppColors.borderLight),
-
-          // Scrollable Policy Body
-          Expanded(
-            child: ValueListenableBuilder<String>(
-              valueListenable: _searchQuery,
-              builder: (context, query, _) {
-                final q = query.trim().toLowerCase();
-                final filtered = q.isEmpty
-                    ? _policies
-                    : _policies.where((item) {
-                        final hay =
-                            '${item.number} ${item.title} ${item.description} ${item.bullets.join(' ')} ${item.example ?? ''}'.toLowerCase();
-                        return hay.contains(q);
-                      }).toList();
-
-                return SingleChildScrollView(
-                  controller: _scrollController,
-                  physics: const BouncingScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 36.h),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (q.isEmpty) ...[
-                        _buildHeroIntroCard(),
-                        SizedBox(height: 14.h),
-                        _buildIntroductionCard(),
-                        SizedBox(height: 20.h),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'COMMON AIRLINE POLICIES',
-                                style: GoogleFonts.montserrat(
-                                  fontSize: 10.5.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textSecondary,
-                                  letterSpacing: 0.9,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                              decoration: BoxDecoration(
-                                color: AppColors.seedLight,
-                                borderRadius: BorderRadius.circular(10.r),
-                              ),
-                              child: Text(
-                                '${_policies.length} clauses',
-                                style: GoogleFonts.montserrat(
-                                  fontSize: 10.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.seed,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 10.h),
-                      ] else ...[
-                        Padding(
-                          padding: EdgeInsets.only(bottom: 10.h),
-                          child: Text(
-                            '${filtered.length} result${filtered.length == 1 ? '' : 's'} found',
-                            style: GoogleFonts.montserrat(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-
-                      if (filtered.isEmpty)
-                        Padding(
-                          padding: EdgeInsets.symmetric(vertical: 48.h),
-                          child: Column(
-                            children: [
-                              Icon(Icons.search_off_rounded, size: 40.sp, color: AppColors.textSecondary),
-                              SizedBox(height: 10.h),
-                              Text(
-                                'No matching policy found',
-                                style: GoogleFonts.montserrat(
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              SizedBox(height: 4.h),
-                              Text(
-                                'Try searching with a different keyword.',
-                                style: GoogleFonts.montserrat(
-                                  fontSize: 12.sp,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        ...filtered.map(
-                          (item) => Padding(
-                            padding: EdgeInsets.only(bottom: 10.h),
-                            child: _buildPolicyCard(item),
-                          ),
-                        ),
-
-                      if (q.isEmpty) ...[
-                        SizedBox(height: 10.h),
-                        _buildAdmNoticeCard(),
-                        SizedBox(height: 16.h),
-                        _buildSupportCard(),
-                      ],
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+            SizedBox(height: 10.h),
+            _buildAdmNoticeCard(),
+            SizedBox(height: 16.h),
+            _buildSupportCard(),
+          ],
+        ),
       ),
     );
   }
@@ -420,7 +307,8 @@ class _BookingPolicyPageState extends State<BookingPolicyPage> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.heroDarkStart, AppColors.heroDarkEnd],
+          colors: [AppColors.seed, AppColors.heroDarkEnd],
+          stops: [0.0, 1.0],
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -428,19 +316,8 @@ class _BookingPolicyPageState extends State<BookingPolicyPage> {
         children: [
           Positioned.fill(
             child: Opacity(
-              opacity: 0.09,
+              opacity: 0.08,
               child: Image.asset(AppImages.bg, fit: BoxFit.cover),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0.95, -0.9),
-                  radius: 1.1,
-                  colors: [AppColors.seed.withValues(alpha: 0.25), Colors.transparent],
-                ),
-              ),
             ),
           ),
           Padding(
