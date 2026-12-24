@@ -14,29 +14,29 @@ class HomeWhyChooseUsSection extends StatelessWidget {
         title: "24/7 Support",
         subtitle: "Help whenever you need it",
         icon: HugeIcons.strokeRoundedCustomerSupport,
-        iconColor: const Color(0xFF2563EB),
-        iconBgColor: const Color(0xFFEFF6FF),
+        iconColor: AppColors.heroDarkEnd,
+        iconBgColor: AppColors.scaffoldBg,
       ),
       _WhyChooseItem(
         title: "Best Price",
         subtitle: "Great value on every booking",
         icon: HugeIcons.strokeRoundedCoins01,
-        iconColor: const Color(0xFFD97706),
-        iconBgColor: const Color(0xFFFFFBEB),
+        iconColor: AppColors.seed,
+        iconBgColor: AppColors.seedLight,
       ),
       _WhyChooseItem(
         title: "Secure Payment",
         subtitle: "Safe & protected transactions",
         icon: HugeIcons.strokeRoundedSecurityCheck,
-        iconColor: const Color(0xFF16A34A),
-        iconBgColor: const Color(0xFFF0FDF4),
+        iconColor: AppColors.success,
+        iconBgColor: AppColors.success.withValues(alpha: 0.10),
       ),
       _WhyChooseItem(
         title: "Trusted Agency",
         subtitle: "Travel with complete confidence",
         icon: HugeIcons.strokeRoundedCheckmarkBadge01,
         iconColor: AppColors.seed,
-        iconBgColor: const Color(0xFFFDEAEA),
+        iconBgColor: AppColors.seedLight,
       ),
     ];
 
@@ -51,12 +51,17 @@ class HomeWhyChooseUsSection extends StatelessWidget {
             children: [
               Text(
                 "Why Choose Us",
-                style: GoogleFonts.montserrat(color: const Color(0xFF0F172A), fontWeight: FontWeight.bold, letterSpacing: -0.3),
+                style: GoogleFonts.montserrat(
+                  color: AppColors.textPrimary,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
               ),
               SizedBox(height: 3.h),
               Text(
                 "Everything you need for a worry-free journey",
-                style: GoogleFonts.montserrat(color: const Color(0xFF64748B), fontSize: 11.sp, fontWeight: FontWeight.w400),
+                style: GoogleFonts.montserrat(color: AppColors.textSecondary, fontSize: 11.sp, fontWeight: FontWeight.w400),
               ),
             ],
           ),
@@ -68,10 +73,9 @@ class HomeWhyChooseUsSection extends StatelessWidget {
         Container(
           margin: EdgeInsets.symmetric(horizontal: 20.w),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-            boxShadow: [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 4))],
+            border: Border.all(color: AppColors.border, width: 1),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -82,11 +86,11 @@ class HomeWhyChooseUsSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(child: _buildFeatureCell(features[0], EdgeInsets.all(18.w))),
-                      Container(width: 1, color: const Color(0xFFF1F5F9)),
+                      Container(width: 1, color: AppColors.borderLight),
                       Expanded(child: _buildFeatureCell(features[1], EdgeInsets.all(18.w))),
-                      Container(width: 1, color: const Color(0xFFF1F5F9)),
+                      Container(width: 1, color: AppColors.borderLight),
                       Expanded(child: _buildFeatureCell(features[2], EdgeInsets.all(18.w))),
-                      Container(width: 1, color: const Color(0xFFF1F5F9)),
+                      Container(width: 1, color: AppColors.borderLight),
                       Expanded(child: _buildFeatureCell(features[3], EdgeInsets.all(18.w))),
                     ],
                   ),
@@ -102,18 +106,18 @@ class HomeWhyChooseUsSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(child: _buildFeatureCell(features[0], EdgeInsets.fromLTRB(16.w, 18.h, 14.w, 16.h))),
-                        Container(width: 1, color: const Color(0xFFF1F5F9)),
+                        Container(width: 1, color: AppColors.borderLight),
                         Expanded(child: _buildFeatureCell(features[1], EdgeInsets.fromLTRB(14.w, 18.h, 16.w, 16.h))),
                       ],
                     ),
                   ),
-                  Container(height: 1, color: const Color(0xFFF1F5F9)),
+                  Container(height: 1, color: AppColors.borderLight),
                   IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(child: _buildFeatureCell(features[2], EdgeInsets.fromLTRB(16.w, 16.h, 14.w, 18.h))),
-                        Container(width: 1, color: const Color(0xFFF1F5F9)),
+                        Container(width: 1, color: AppColors.borderLight),
                         Expanded(child: _buildFeatureCell(features[3], EdgeInsets.fromLTRB(14.w, 16.h, 16.w, 18.h))),
                       ],
                     ),
@@ -148,7 +152,7 @@ class HomeWhyChooseUsSection extends StatelessWidget {
           // Title
           Text(
             item.title,
-            style: GoogleFonts.montserrat(color: const Color(0xFF0F172A), fontSize: 13.sp, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+            style: GoogleFonts.montserrat(color: AppColors.textPrimary, fontSize: 13.sp, fontWeight: FontWeight.w700, letterSpacing: -0.2),
           ),
           SizedBox(height: 4.h),
           // Subtitle
@@ -156,7 +160,7 @@ class HomeWhyChooseUsSection extends StatelessWidget {
             item.subtitle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.montserrat(color: const Color(0xFF64748B), fontSize: 10.5.sp, fontWeight: FontWeight.w400, height: 1.35),
+            style: GoogleFonts.montserrat(color: AppColors.textSecondary, fontSize: 10.5.sp, fontWeight: FontWeight.w400, height: 1.35),
           ),
         ],
       ),

@@ -161,7 +161,7 @@ class _HomePopularDestinationsSectionState extends State<HomePopularDestinations
             children: [
               Text(
                 "Popular Destinations",
-                style: GoogleFonts.montserrat(color: const Color(0xFF0F172A), fontWeight: FontWeight.bold, letterSpacing: -0.3),
+                style: GoogleFonts.montserrat(color: AppColors.textPrimary, fontSize: 16.sp, fontWeight: FontWeight.w800, letterSpacing: -0.3),
               ),
             ],
           ),
