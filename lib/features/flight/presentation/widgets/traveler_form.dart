@@ -434,6 +434,7 @@ class TravelerFormState extends State<TravelerForm> {
           const SizedBox(height: AppSizes.paddingInside),
 
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: _textField('First Name *', _firstNameCtrl, isRequired: true, isNameField: true)),
               const SizedBox(width: AppSizes.paddingInside),
