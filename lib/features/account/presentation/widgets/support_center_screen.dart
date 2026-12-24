@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:lottie/lottie.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constant/app_colors.dart';
-import '../../../../core/widgets/custom_app_bar.dart';
+import '../../../../core/constant/app_images.dart';
 
 class SupportCenterScreen extends StatefulWidget {
   const SupportCenterScreen({super.key});
@@ -16,7 +15,7 @@ class SupportCenterScreen extends StatefulWidget {
 }
 
 class _SupportCenterScreenState extends State<SupportCenterScreen> {
-  final ValueNotifier<int> _selectedTab = ValueNotifier(0); // 0: Hotlines & Mail, 1: Our Branches
+  final ValueNotifier<int> _selectedTab = ValueNotifier<int>(0); // 0: Contact, 1: Office & Social
 
   @override
   void dispose() {
@@ -24,173 +23,408 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
     super.dispose();
   }
 
-  Future<void> _makePhoneCall(String phoneNumber) async {
-    final Uri launchUri = Uri(scheme: 'tel', path: phoneNumber);
+  // Official Fly MM Trip contact details
+  static const String _hotline = '+8801329718450';
+  static const String _hotlineDigits = '8801329718450';
+  static const String _email = 'info@flymmtrip.com';
+  static const String _iataLicense = '42348515';
+  static const String _caabLicense = '0016384';
+  static const String _officeHours = 'Sat – Thu: 9:30 AM – 7:00 PM';
+  static const String _officeAddress = 'Mika Silverstone, House #03, Ring Road, Mohammadpur (Opposite Of Japan Garden City), 6th Floor (Lift-5), Dhaka-1207, Bangladesh.';
+  static const String _mapQuery = 'Mika Silverstone, House 3, Ring Road, Mohammadpur, Dhaka 1207, Bangladesh';
+  static const String _facebookUrl = 'https://www.facebook.com/mandmvisa';
+
+  Future<void> _launchUri(BuildContext context, Uri uri, {String errorMessage = 'Could not open the requested app.'}) async {
     try {
-      if (await canLaunchUrl(launchUri)) {
-        await launchUrl(launchUri);
-      } else {
-        _showToast('Could not launch phone dialer for $phoneNumber');
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && context.mounted) {
+        _showSnackBar(context, errorMessage, isError: true);
       }
     } catch (_) {
-      _showToast('Error opening dialer');
-    }
-  }
-
-  Future<void> _openWhatsApp(String phone) async {
-    final cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    final internationalPhone = cleanPhone.startsWith('0') && cleanPhone.length == 11 ? '88$cleanPhone' : cleanPhone;
-    final Uri nativeWhatsAppUri = Uri.parse('whatsapp://send?phone=$internationalPhone');
-    final Uri webWhatsAppUri = Uri.parse('https://wa.me/$internationalPhone');
-
-    try {
-      if (await canLaunchUrl(nativeWhatsAppUri)) {
-        final bool launched = await launchUrl(nativeWhatsAppUri, mode: LaunchMode.externalApplication);
-        if (launched) return;
-      }
-
-      if (await canLaunchUrl(webWhatsAppUri)) {
-        final bool launched = await launchUrl(webWhatsAppUri, mode: LaunchMode.externalApplication);
-        if (launched) return;
-      }
-
-      final bool launched = await launchUrl(webWhatsAppUri, mode: LaunchMode.externalApplication);
-      if (!launched) {
-        _showToast('Could not open WhatsApp. Please check if WhatsApp is installed.');
-      }
-    } catch (_) {
-      try {
-        await launchUrl(webWhatsAppUri, mode: LaunchMode.externalApplication);
-      } catch (_) {
-        _showToast('Could not open WhatsApp. Please check if WhatsApp is installed.');
+      if (context.mounted) {
+        _showSnackBar(context, errorMessage, isError: true);
       }
     }
   }
 
-  Future<void> _sendEmail(String email) async {
-    final Uri launchUri = Uri(scheme: 'mailto', path: email);
-    try {
-      if (await canLaunchUrl(launchUri)) {
-        await launchUrl(launchUri);
-      } else {
-        _showToast('Could not launch email client');
-      }
-    } catch (_) {
-      _showToast('Error opening email client');
-    }
+  Future<void> _callHotline(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    await _launchUri(context, Uri(scheme: 'tel', path: _hotline), errorMessage: 'Unable to start phone call.');
   }
 
-  Future<void> _openGoogleMaps({required String query, required String title}) async {
-    final String encodedQuery = Uri.encodeComponent(query);
-    final Uri googleMapsUrl = Uri.parse('https://www.google.com/maps/search/?api=1&query=$encodedQuery');
-
-    try {
-      final bool launched = await launchUrl(googleMapsUrl, mode: LaunchMode.externalApplication);
-      if (!launched) {
-        await launchUrl(googleMapsUrl);
-      }
-    } catch (_) {
-      _showToast('Could not open Google Maps for $title');
-    }
+  Future<void> _openWhatsApp(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    await _launchUri(context, Uri.parse('https://wa.me/$_hotlineDigits'), errorMessage: 'Unable to open WhatsApp.');
   }
 
-  void _copyToClipboard(String text, String label) {
-    Clipboard.setData(ClipboardData(text: text));
-    _showToast('$label copied to clipboard', isSuccess: true);
-  }
-
-  void _showToast(String message, {bool isSuccess = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(isSuccess ? Icons.check_circle_rounded : Icons.info_outline_rounded, color: Colors.white, size: 18.sp),
-            SizedBox(width: 8.w),
-            Expanded(
-              child: Text(
-                message,
-                style: GoogleFonts.montserrat(fontSize: 12.sp, color: Colors.white, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: isSuccess ? const Color(0xFF0F172A) : AppColors.seed,
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-      ),
+  Future<void> _sendEmail(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    await _launchUri(
+      context,
+      Uri(scheme: 'mailto', path: _email, queryParameters: {'subject': 'Fly MM Trip Support Request'}),
+      errorMessage: 'Unable to open email app.',
     );
+  }
+
+  Future<void> _openMaps(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    final encoded = Uri.encodeComponent(_mapQuery);
+    await _launchUri(
+      context,
+      Uri.parse('https://www.google.com/maps/search/?api=1&query=$encoded'),
+      errorMessage: 'Unable to open Google Maps.',
+    );
+  }
+
+  Future<void> _openFacebook(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    await _launchUri(
+      context,
+      Uri.parse(_facebookUrl),
+      errorMessage: 'Unable to open Facebook.',
+    );
+  }
+
+  Future<void> _copyToClipboard(BuildContext context, String value, String label) async {
+    HapticFeedback.selectionClick();
+    await Clipboard.setData(ClipboardData(text: value));
+    if (context.mounted) {
+      _showSnackBar(context, '$label copied to clipboard');
+    }
+  }
+
+  void _showSnackBar(BuildContext context, String message, {bool isError = false}) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(
+                isError ? Icons.error_outline_rounded : Icons.check_circle_rounded,
+                color: AppColors.surface,
+                size: 18.sp,
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  message,
+                  style: GoogleFonts.montserrat(
+                    color: AppColors.surface,
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: isError ? AppColors.seed : AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+          duration: const Duration(milliseconds: 1800),
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const CustomAppBar(title: 'Contact & Support', backgroundColor: AppColors.seed, isDarkTheme: true),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.seed, AppColors.seedLightest, Colors.white],
-            stops: [0.0, 0.4, 0.7],
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 40.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Hero Card with Lottie & Quick Badges
-                _buildHeroCard(),
-
-                SizedBox(height: 16.h),
-
-                // Pill Tab Selector (Matches Flight Search Trip Type Selector)
-                _buildTabSelector(),
-
-                SizedBox(height: 18.h),
-
-                // Active Tab Content
-                ValueListenableBuilder<int>(
-                  valueListenable: _selectedTab,
-                  builder: (context, activeTab, _) {
-                    return AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: activeTab == 0
-                          ? KeyedSubtree(key: const ValueKey(0), child: _buildHotlinesAndMailTab())
-                          : KeyedSubtree(key: const ValueKey(1), child: _buildBranchLocationsTab()),
-                    );
-                  },
-                ),
-              ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBg,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeroHeader(context),
+            Expanded(
+              child: ValueListenableBuilder<int>(
+                valueListenable: _selectedTab,
+                builder: (context, tabIndex, _) {
+                  return AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (currentChild, previousChildren) {
+                      return Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          ...previousChildren,
+                          if (currentChild != null) currentChild,
+                        ],
+                      );
+                    },
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(opacity: animation, child: child);
+                    },
+                    child: tabIndex == 0
+                        ? SingleChildScrollView(
+                            key: const ValueKey('contact_tab'),
+                            physics: const BouncingScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 36.h),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildActionCard(
+                                  context,
+                                  icon: Icons.call_rounded,
+                                  iconColor: AppColors.seed,
+                                  iconBg: AppColors.seedLight,
+                                  title: '24/7 Hotline',
+                                  subtitle: 'Instant booking support, changes, and urgent travel inquiries.',
+                                  value: _hotline,
+                                  onCopy: () => _copyToClipboard(context, _hotline, 'Hotline number'),
+                                  primaryLabel: 'Call Now',
+                                  primaryIcon: Icons.call_rounded,
+                                  primaryColor: AppColors.seed,
+                                  onPrimaryTap: () => _callHotline(context),
+                                ),
+                                SizedBox(height: 12.h),
+                                _buildActionCard(
+                                  context,
+                                  icon: Icons.chat_rounded,
+                                  iconColor: AppColors.success,
+                                  iconBg: AppColors.success.withValues(alpha: 0.12),
+                                  title: 'WhatsApp Support',
+                                  subtitle: 'Fast chat assistance, document sharing, and quick ticket resolutions.',
+                                  value: _hotline,
+                                  statusBadge: 'ACTIVE',
+                                  onCopy: () => _copyToClipboard(context, _hotline, 'WhatsApp number'),
+                                  primaryLabel: 'Chat on WhatsApp',
+                                  primaryIcon: Icons.chat_bubble_outline_rounded,
+                                  primaryColor: AppColors.success,
+                                  onPrimaryTap: () => _openWhatsApp(context),
+                                ),
+                                SizedBox(height: 12.h),
+                                _buildActionCard(
+                                  context,
+                                  icon: Icons.email_outlined,
+                                  iconColor: AppColors.heroDarkEnd,
+                                  iconBg: AppColors.heroDarkEnd.withValues(alpha: 0.10),
+                                  title: 'Email Support',
+                                  subtitle: 'Detailed queries, feedback, and custom group quotation requests.',
+                                  value: _email,
+                                  onCopy: () => _copyToClipboard(context, _email, 'Email address'),
+                                  primaryLabel: 'Write an Email',
+                                  primaryIcon: Icons.mail_outline_rounded,
+                                  primaryColor: AppColors.heroDarkEnd,
+                                  onPrimaryTap: () => _sendEmail(context),
+                                ),
+                                SizedBox(height: 12.h),
+                                _buildOperatingHoursCard(),
+                              ],
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            key: const ValueKey('office_social_tab'),
+                            physics: const BouncingScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 36.h),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Center(
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'OUR REGISTERED OFFICE',
+                                        style: GoogleFonts.montserrat(
+                                          color: AppColors.seed,
+                                          fontSize: 10.sp,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 1.0,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4.h),
+                                      Text(
+                                        'Visit Our Office',
+                                        style: GoogleFonts.montserrat(
+                                          color: AppColors.textPrimary,
+                                          fontSize: 20.sp,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.3,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4.h),
+                                      Text(
+                                        'Face-to-face consultation, visa file submission, or cash ticket booking.',
+                                        textAlign: TextAlign.center,
+                                        style: GoogleFonts.montserrat(
+                                          color: AppColors.textSecondary,
+                                          fontSize: 12.sp,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                SizedBox(height: 14.h),
+                                _buildHeadOfficeCard(context),
+                                SizedBox(height: 18.h),
+                                _buildSocialChannelsCard(context),
+                              ],
+                            ),
+                          ),
+                  );
+                },
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  // -------------------------------------------------------------
-  // TAB SELECTOR (FLIGHT SEARCH FORM PAGE STYLE)
-  // -------------------------------------------------------------
-  Widget _buildTabSelector() {
+  Widget _buildHeroHeader(BuildContext context) {
+    final canPop = Navigator.canPop(context);
+
     return Container(
-      height: 48.h,
+      width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30.r),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2))],
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.heroDarkStart, AppColors.heroDarkEnd],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(26.r)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.10,
+              child: Image.asset(AppImages.bg, fit: BoxFit.cover),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.95, -0.9),
+                  radius: 1.15,
+                  colors: [
+                    AppColors.seed.withValues(alpha: 0.25),
+                    AppColors.seed.withValues(alpha: 0.05),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.45, 1.0],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(18.w, 8.h, 18.w, 22.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (canPop)
+                        Material(
+                          color: AppColors.surface.withValues(alpha: 0.14),
+                          shape: CircleBorder(
+                            side: BorderSide(color: AppColors.surface.withValues(alpha: 0.24), width: 1.0),
+                          ),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => Navigator.pop(context),
+                            child: SizedBox(
+                              width: 36.w,
+                              height: 36.w,
+                              child: Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.surface, size: 15.sp),
+                            ),
+                          ),
+                        ),
+                      if (canPop) SizedBox(width: 12.w),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(color: AppColors.surface.withValues(alpha: 0.18), width: 1.0),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.headset_mic_rounded, color: AppColors.seed, size: 13.sp),
+                            SizedBox(width: 6.w),
+                            Text(
+                              '24/7 Customer Support',
+                              style: GoogleFonts.montserrat(
+                                color: AppColors.surface,
+                                fontSize: 10.5.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 18.h),
+                  Text(
+                    'Get in Touch with Us',
+                    style: GoogleFonts.montserrat(
+                      color: AppColors.surface,
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                      height: 1.15,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                  Text(
+                    'Questions about flights, visas, holiday packages, or Umrah? Our travel advisors are available 24/7.',
+                    style: GoogleFonts.montserrat(
+                      color: AppColors.surface.withValues(alpha: 0.80),
+                      fontSize: 12.sp,
+                      height: 1.45,
+                    ),
+                  ),
+                  SizedBox(height: 14.h),
+                  Wrap(
+                    spacing: 8.w,
+                    runSpacing: 8.h,
+                    children: [
+                      _buildLicenseBadge(Icons.workspace_premium_outlined, 'IATA Agent: $_iataLicense'),
+                      _buildLicenseBadge(Icons.verified_user_outlined, 'CAAB License: $_caabLicense'),
+                    ],
+                  ),
+                  SizedBox(height: 16.h),
+                  _buildHeaderTabs(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderTabs() {
+    return Container(
+      height: 44.h,
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(26.r),
+        border: Border.all(color: AppColors.surface.withValues(alpha: 0.18), width: 1.0),
       ),
       child: ValueListenableBuilder<int>(
         valueListenable: _selectedTab,
-        builder: (context, activeTab, _) {
+        builder: (context, selectedIndex, _) {
           return Row(
             children: [
-              _buildTabItem("Hotlines & Mail", 0, Icons.phone_in_talk_rounded, activeTab),
-              _buildTabItem("Our Branches", 1, Icons.location_on_rounded, activeTab),
+              _buildHeaderTabItem('Contact', Icons.support_agent_rounded, 0, selectedIndex),
+              _buildHeaderTabItem('Office & Social', Icons.location_on_outlined, 1, selectedIndex),
             ],
           );
         },
@@ -198,303 +432,67 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
     );
   }
 
-  Widget _buildTabItem(String title, int index, IconData icon, int activeTab) {
-    final bool isSelected = activeTab == index;
+  Widget _buildHeaderTabItem(String label, IconData icon, int index, int selectedIndex) {
+    final isSelected = index == selectedIndex;
     return Expanded(
       child: GestureDetector(
         onTap: () {
+          if (selectedIndex == index) return;
+          HapticFeedback.selectionClick();
           _selectedTab.value = index;
         },
-        child: Container(
-          margin: EdgeInsets.all(4.w),
-          decoration: BoxDecoration(color: isSelected ? AppColors.seed : Colors.transparent, borderRadius: BorderRadius.circular(30.r)),
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.seed : Colors.transparent,
+            borderRadius: BorderRadius.circular(22.r),
+          ),
           alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: 8.w),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 15.sp, color: isSelected ? Colors.white : const Color(0xFF64748B)),
-                SizedBox(width: 6.w),
-                Text(
-                  title,
-                  style: GoogleFonts.montserrat(
-                    color: isSelected ? Colors.white : const Color(0xFF475569),
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    fontSize: 12.5.sp,
-                  ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 15.sp,
+                color: isSelected ? AppColors.surface : AppColors.surface.withValues(alpha: 0.78),
+              ),
+              SizedBox(width: 6.w),
+              Text(
+                label,
+                style: GoogleFonts.montserrat(
+                  fontSize: 12.sp,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? AppColors.surface : AppColors.surface.withValues(alpha: 0.80),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  // =============================================================
-  // TAB 1: HOTLINES & EMAIL
-  // =============================================================
-  Widget _buildHotlinesAndMailTab() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section Title
-        _buildSectionHeader(
-          title: "Direct Hotlines",
-          subtitle: "Call directly for instant booking support & queries",
-          icon: Icons.support_agent_rounded,
-        ),
-        SizedBox(height: 12.h),
-
-        // Hotline Card 1: IP Phone
-        _buildHotlineCard(
-          title: "Toll-Free IP Hotline",
-          phone: "09617881182",
-          subtitle: "General Inquiries & Flight Reschedules",
-          badge: "24/7 Priority",
-          badgeColor: const Color(0xFF10B981),
-          icon: Icons.headset_mic_rounded,
-          onCall: () => _makePhoneCall('09617881182'),
-          onCopy: () => _copyToClipboard('09617881182', 'Hotline number'),
-        ),
-        SizedBox(height: 12.h),
-
-        // Hotline Card 2: Head Office Desk
-        _buildHotlineCard(
-          title: "Head Office Landline",
-          phone: "02223311882",
-          subtitle: "Corporate Inquiries & Office Support",
-          badge: "Desk Line",
-          badgeColor: const Color(0xFF3B82F6),
-          icon: Icons.phone_in_talk_rounded,
-          onCall: () => _makePhoneCall('02223311882'),
-          onCopy: () => _copyToClipboard('02223311882', 'Telephone number'),
-        ),
-        SizedBox(height: 12.h),
-
-        // Hotline Card 3: Mobile & WhatsApp
-        _buildHotlineCard(
-          title: "Mobile & WhatsApp Desk",
-          phone: "01901929600",
-          subtitle: "Instant WhatsApp Chat & Ticket Inquiries",
-          badge: "WhatsApp Active",
-          badgeColor: const Color(0xFF059669),
-          icon: Icons.phone_iphone_rounded,
-          isWhatsAppAvailable: true,
-          onCall: () => _makePhoneCall('01901929600'),
-          onWhatsApp: () => _openWhatsApp('01901929600'),
-          onCopy: () => _copyToClipboard('01901929600', 'Mobile number'),
-        ),
-
-        SizedBox(height: 22.h),
-
-        // Section Title
-        _buildSectionHeader(title: "Email Assistance", subtitle: "Send us flight or package details for quotation", icon: Icons.mail_outline_rounded),
-        SizedBox(height: 12.h),
-
-        // Email Card
-        _buildEmailCard(),
-
-        SizedBox(height: 16.h),
-        _buildCertificationCard(),
-        SizedBox(height: 16.h),
-        // Quick FAQ / Working hours card
-        _buildWorkingHoursCard(),
-      ],
-    );
-  }
-
-  // =============================================================
-  // TAB 2: WORKABLE BRANCH LOCATIONS
-  // =============================================================
-  Widget _buildBranchLocationsTab() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Header info
-        _buildSectionHeader(
-          title: "Visit Our Branches",
-          subtitle: "Tap any branch card or 'Open in Google Maps' for exact GPS navigation",
-          icon: Icons.storefront_rounded,
-        ),
-        SizedBox(height: 14.h),
-
-        // Branch 1: Head Office
-        _buildOfficeLocationCard(
-          branchName: "Head Office",
-          buildingName: "Modina Shopping Complex",
-          tag: "MAIN HEADQUARTERS",
-          tagColor: AppColors.seed,
-          address: "House-3, Block-B, Road-1, Level-4, Shop-13, Modina Shopping Complex, Bosila Road, Mohammadpur, Dhaka-1207, Bangladesh.",
-          mapQuery: "Modina Shopping Complex, Bosila Road, Mohammadpur, Dhaka 1207",
-          phone: "09617881182",
-          hours: "Sat – Thu: 10:00 AM – 07:00 PM",
-        ),
-        SizedBox(height: 16.h),
-
-        // Branch 2: Mohammadpur Branch
-        _buildOfficeLocationCard(
-          branchName: "Mohammadpur Branch",
-          buildingName: "Washmiyum Tower",
-          tag: "BRANCH OFFICE",
-          tagColor: const Color(0xFF2563EB),
-          address: "Washmiyum Tower, 1/1, Block-E, Shatmasjid Road, 7th Floor, Mohammadpur, Dhaka-1207, Bangladesh.",
-          mapQuery: "Washmiyum Tower, 1/1 Block-E, Shatmasjid Road, Mohammadpur, Dhaka 1207",
-          phone: "01901929600",
-          hours: "Sat – Thu: 10:00 AM – 07:00 PM",
-        ),
-        SizedBox(height: 16.h),
-
-        // Branch 3: Banani Branch
-        _buildOfficeLocationCard(
-          branchName: "Banani Branch",
-          buildingName: "Colibri Apartment",
-          tag: "BRANCH OFFICE",
-          tagColor: const Color(0xFF0D9488),
-          address: "Colibri Apartment, House No-60, Road No-08, Block-C, Banani, Dhaka-1213, Bangladesh.",
-          mapQuery: "Colibri Apartment, House 60, Road 8, Block C, Banani, Dhaka 1213",
-          phone: "02223311882",
-          hours: "Sat – Thu: 10:00 AM – 07:00 PM",
-        ),
-
-        SizedBox(height: 16.h),
-        _buildCertificationCard(),
-        SizedBox(height: 16.h),
-        _buildWorkingHoursCard(),
-      ],
-    );
-  }
-
-  // -------------------------------------------------------------
-  // HERO BANNER
-  // -------------------------------------------------------------
-  Widget _buildHeroCard() {
+  Widget _buildLicenseBadge(IconData icon, String label) {
     return Container(
-      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 4))],
+        color: AppColors.surface.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(color: AppColors.surface.withValues(alpha: 0.18), width: 1.0),
       ),
-      child: Column(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 14.h),
-            child: Row(
-              children: [
-                // Left Content
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Status Badge
-                      Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.5.h),
-                        decoration: BoxDecoration(color: const Color(0xFF10B981).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16.r)),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 6.w,
-                              height: 6.w,
-                              decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
-                            ),
-                            SizedBox(width: 5.w),
-                            Text(
-                              "24/7 Support Online",
-                              style: GoogleFonts.montserrat(fontSize: 10.5.sp, fontWeight: FontWeight.w700, color: const Color(0xFF047857)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 8.h),
-
-                      Text(
-                        "We're Ready to Help",
-                        style: GoogleFonts.montserrat(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0F172A),
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-                      SizedBox(height: 4.h),
-
-                      Text(
-                        "Connect with our travel experts for instant ticket booking, visas, and holiday support.",
-                        style: GoogleFonts.montserrat(fontSize: 10.sp, color: const Color(0xFF64748B), height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
-
-                SizedBox(width: 10.w),
-
-                // Right Lottie Animation
-                SizedBox(
-                  width: 90.w,
-                  height: 90.w,
-                  child: Lottie.asset('assets/lottie/connect_with_us.json', fit: BoxFit.contain),
-                ),
-              ],
-            ),
-          ),
-
-          // Bottom Quick Stats Strip - Completely Responsive with FittedBox & Expanded
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.center,
-                    child: _buildStatPill(
-                      Icons.flight_takeoff_rounded,
-                      "IATA: 42346544",
-                      onTap: () => _copyToClipboard('42346544', 'IATA code (42346544)'),
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 14.h,
-                  color: Colors.grey.shade300,
-                  margin: EdgeInsets.symmetric(horizontal: 2.w),
-                ),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.center,
-                    child: _buildStatPill(
-                      Icons.verified_user_rounded,
-                      "CAAB: 0015226",
-                      onTap: () => _copyToClipboard('0015226', 'CAAB code (0015226)'),
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 14.h,
-                  color: Colors.grey.shade300,
-                  margin: EdgeInsets.symmetric(horizontal: 2.w),
-                ),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.center,
-                    child: _buildStatPill(Icons.location_city_rounded, "3 Offices in BD"),
-                  ),
-                ),
-              ],
+          Icon(icon, color: AppColors.surface.withValues(alpha: 0.85), size: 13.sp),
+          SizedBox(width: 5.w),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              color: AppColors.surface,
+              fontSize: 10.5.sp,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -502,38 +500,27 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
     );
   }
 
-  Widget _buildStatPill(IconData icon, String label, {VoidCallback? onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 2.w),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 11.sp, color: AppColors.seed),
-            SizedBox(width: 3.5.w),
-            Text(
-              label,
-              style: GoogleFonts.montserrat(fontSize: 10.sp, fontWeight: FontWeight.w700, color: const Color(0xFF334155)),
-            ),
-            if (onTap != null) ...[SizedBox(width: 3.w), Icon(Icons.copy_rounded, size: 9.sp, color: const Color(0xFF94A3B8))],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCertificationCard() {
+  Widget _buildActionCard(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
+    required String title,
+    required String subtitle,
+    required String value,
+    String? statusBadge,
+    required VoidCallback onCopy,
+    required String primaryLabel,
+    required IconData primaryIcon,
+    required Color primaryColor,
+    required VoidCallback onPrimaryTap,
+  }) {
     return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(14.w),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3))],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -541,22 +528,36 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
           Row(
             children: [
               Container(
-                padding: EdgeInsets.all(6.w),
-                decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8.r)),
-                child: Icon(Icons.verified_rounded, color: AppColors.seed, size: 18.sp),
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, color: iconColor, size: 20.sp),
               ),
-              SizedBox(width: 10.w),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "Government Approved & Certified OTA",
-                      style: GoogleFonts.montserrat(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
+                      title,
+                      style: GoogleFonts.montserrat(
+                        color: AppColors.textPrimary,
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
+                    SizedBox(height: 2.h),
                     Text(
-                      "Official Agency Accreditation & Licensing (Tap to copy)",
-                      style: GoogleFonts.montserrat(fontSize: 10.5.sp, color: const Color(0xFF64748B)),
+                      subtitle,
+                      style: GoogleFonts.montserrat(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5.sp,
+                        height: 1.35,
+                      ),
                     ),
                   ],
                 ),
@@ -564,107 +565,316 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
             ],
           ),
           SizedBox(height: 12.h),
+          // Copyable value strip
+          Material(
+            color: AppColors.scaffoldBg,
+            borderRadius: BorderRadius.circular(12.r),
+            child: InkWell(
+              onTap: onCopy,
+              borderRadius: BorderRadius.circular(12.r),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: AppColors.borderLight, width: 1.0),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.montserrat(
+                          color: AppColors.textPrimary,
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (statusBadge != null) ...[
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 5.w,
+                              height: 5.w,
+                              decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
+                            ),
+                            SizedBox(width: 4.w),
+                            Text(
+                              statusBadge,
+                              style: GoogleFonts.montserrat(
+                                color: AppColors.success,
+                                fontSize: 9.sp,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                    ],
+                    Icon(Icons.copy_rounded, size: 16.sp, color: AppColors.textSecondary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: 10.h),
+          SizedBox(
+            width: double.infinity,
+            height: 44.h,
+            child: ElevatedButton.icon(
+              onPressed: onPrimaryTap,
+              icon: Icon(primaryIcon, size: 17.sp, color: AppColors.surface),
+              label: Text(
+                primaryLabel,
+                style: GoogleFonts.montserrat(
+                  color: AppColors.surface,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                foregroundColor: AppColors.surface,
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOperatingHoursCard() {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border, width: 1.0),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(
             children: [
-              // IATA Accredited Card with Copy Button
+              Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  color: AppColors.seedLightest,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.schedule_rounded, color: AppColors.seed, size: 20.sp),
+              ),
+              SizedBox(width: 12.w),
               Expanded(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => _copyToClipboard('42346544', 'IATA code (42346544)'),
-                    borderRadius: BorderRadius.circular(10.r),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(10.r),
-                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Operating Hours',
+                      style: GoogleFonts.montserrat(
+                        color: AppColors.textPrimary,
+                        fontSize: 14.5.sp,
+                        fontWeight: FontWeight.w700,
                       ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.flight_takeoff_rounded, size: 16.sp, color: const Color(0xFF1D4ED8)),
-                          SizedBox(width: 8.w),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "IATA ACCREDITED",
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.montserrat(
-                                    fontSize: 8.5.sp,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF1E40AF),
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    "42346544",
-                                    style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1E3A8A)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(Icons.copy_rounded, size: 14.sp, color: const Color(0xFF3B82F6)),
-                        ],
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'Customer care and physical office timings.',
+                      style: GoogleFonts.montserrat(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.5.sp,
                       ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          const Divider(height: 1, color: AppColors.borderLight),
+          SizedBox(height: 12.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Online Support',
+                style: GoogleFonts.montserrat(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: AppColors.success.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Text(
+                  '24/7',
+                  style: GoogleFonts.montserrat(
+                    color: AppColors.success,
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Office Desk',
+                style: GoogleFonts.montserrat(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Text(
+                _officeHours,
+                style: GoogleFonts.montserrat(
+                  color: AppColors.textPrimary,
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeadOfficeCard(BuildContext context) {
+    final fullDetails = 'Fly MM Trip - Head Office\n$_officeAddress\nHotline: $_hotline\nHours: $_officeHours';
+
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border, width: 1.0),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42.w,
+                height: 42.w,
+                decoration: BoxDecoration(
+                  color: AppColors.seedLight,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.business_rounded, color: AppColors.seed, size: 21.sp),
+              ),
+              SizedBox(width: 12.w),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+                    decoration: BoxDecoration(
+                      color: AppColors.seedLight,
+                      borderRadius: BorderRadius.circular(6.r),
+                    ),
+                    child: Text(
+                      'HEADQUARTERS',
+                      style: GoogleFonts.montserrat(
+                        color: AppColors.seed,
+                        fontSize: 8.5.sp,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 3.h),
+                  Text(
+                    'Head Office',
+                    style: GoogleFonts.montserrat(
+                      color: AppColors.textPrimary,
+                      fontSize: 15.5.sp,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          _buildInfoRow(Icons.location_on_outlined, _officeAddress, isAccent: true),
+          SizedBox(height: 10.h),
+          _buildInfoRow(Icons.call_outlined, 'Hotline: $_hotline'),
+          SizedBox(height: 8.h),
+          _buildInfoRow(Icons.schedule_rounded, _officeHours),
+          SizedBox(height: 16.h),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: SizedBox(
+                  height: 44.h,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _openMaps(context),
+                    icon: Icon(Icons.open_in_new_rounded, size: 16.sp, color: AppColors.surface),
+                    label: Text(
+                      'Open in Maps',
+                      style: GoogleFonts.montserrat(
+                        color: AppColors.surface,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.heroDarkStart,
+                      foregroundColor: AppColors.surface,
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
                     ),
                   ),
                 ),
               ),
               SizedBox(width: 10.w),
-              // CAAB Approved Card with Copy Button
               Expanded(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => _copyToClipboard('0015226', 'CAAB code (0015226)'),
-                    borderRadius: BorderRadius.circular(10.r),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-                      decoration: BoxDecoration(
-                        color: AppColors.seedLight,
-                        borderRadius: BorderRadius.circular(10.r),
-                        border: Border.all(color: AppColors.seed.withValues(alpha: 0.2)),
+                flex: 2,
+                child: SizedBox(
+                  height: 44.h,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _copyToClipboard(context, fullDetails, 'Office details'),
+                    icon: Icon(Icons.copy_rounded, size: 15.sp, color: AppColors.textPrimary),
+                    label: Text(
+                      'Copy',
+                      style: GoogleFonts.montserrat(
+                        color: AppColors.textPrimary,
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w700,
                       ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.shield_rounded, size: 16.sp, color: AppColors.seed),
-                          SizedBox(width: 8.w),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "CAAB APPROVED",
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.montserrat(
-                                    fontSize: 8.5.sp,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.seed,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    "0015226",
-                                    style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w800, color: AppColors.seed),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(Icons.copy_rounded, size: 14.sp, color: AppColors.seed),
-                        ],
-                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.border, width: 1.2),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
                     ),
                   ),
                 ),
@@ -676,531 +886,179 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
     );
   }
 
-  // -------------------------------------------------------------
-  // SECTION HEADER
-  // -------------------------------------------------------------
-  Widget _buildSectionHeader({required String title, required String subtitle, required IconData icon}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          padding: EdgeInsets.all(7.w),
-          decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(10.r)),
-          child: Icon(icon, color: AppColors.seed, size: 18.sp),
+  Widget _buildSocialChannelsCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20.r),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.heroDarkStart, AppColors.heroDarkEnd],
         ),
-        SizedBox(width: 10.w),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.08,
+              child: Image.asset(AppImages.bg, fit: BoxFit.cover),
+            ),
+          ),
+          // Soft crimson ambient glow on top-left matching reference
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(-0.95, -0.9),
+                  radius: 1.0,
+                  colors: [
+                    AppColors.seed.withValues(alpha: 0.28),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(18.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(
+                      color: AppColors.surface.withValues(alpha: 0.22),
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Text(
+                    'OFFICIAL CHANNELS',
+                    style: GoogleFonts.montserrat(
+                      color: AppColors.surface.withValues(alpha: 0.90),
+                      fontSize: 9.sp,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.9,
+                    ),
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                Text(
+                  "Let's Connect Socially",
+                  style: GoogleFonts.montserrat(
+                    color: AppColors.surface,
+                    fontSize: 19.sp,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                SizedBox(height: 5.h),
+                Text(
+                  'Follow us for exclusive flash flight deals, Umrah updates, visa tips, and travel inspiration.',
+                  style: GoogleFonts.montserrat(
+                    color: AppColors.surface.withValues(alpha: 0.78),
+                    fontSize: 12.sp,
+                    height: 1.42,
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Row(
+                  children: [
+                    _buildSocialButton(
+                      icon: Icons.facebook_rounded,
+                      label: 'Facebook',
+                      backgroundColor: AppColors.surface.withValues(alpha: 0.14),
+                      borderColor: AppColors.surface.withValues(alpha: 0.26),
+                      onTap: () => _openFacebook(context),
+                    ),
+                    SizedBox(width: 10.w),
+                    _buildSocialButton(
+                      icon: Icons.chat_rounded,
+                      label: 'WhatsApp',
+                      backgroundColor: AppColors.success,
+                      borderColor: AppColors.success,
+                      onTap: () => _openWhatsApp(context),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSocialButton({
+    required IconData icon,
+    required String label,
+    required Color backgroundColor,
+    required Color borderColor,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Material(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(14.r),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14.r),
+          child: Container(
+            height: 44.h,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: borderColor, width: 1.0),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: AppColors.surface, size: 19.sp),
+                SizedBox(width: 7.w),
+                Text(
+                  label,
+                  style: GoogleFonts.montserrat(
+                    color: AppColors.surface,
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String text, {bool isAccent = false}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: 1.h),
+          child: Icon(
+            icon,
+            size: 16.sp,
+            color: isAccent ? AppColors.seed : AppColors.textSecondary,
+          ),
+        ),
+        SizedBox(width: 8.w),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.montserrat(fontSize: 14.sp, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A), letterSpacing: -0.2),
-              ),
-              SizedBox(height: 1.h),
-              Text(
-                subtitle,
-                style: GoogleFonts.montserrat(fontSize: 11.sp, color: const Color(0xFF64748B)),
-              ),
-            ],
+          child: Text(
+            text,
+            style: GoogleFonts.montserrat(
+              color: isAccent ? AppColors.textPrimary : AppColors.textSecondary,
+              fontSize: 12.sp,
+              fontWeight: isAccent ? FontWeight.w500 : FontWeight.w600,
+              height: 1.42,
+            ),
           ),
         ),
       ],
-    );
-  }
-
-  // -------------------------------------------------------------
-  // HOTLINE CARD
-  // -------------------------------------------------------------
-  Widget _buildHotlineCard({
-    required String title,
-    required String phone,
-    required String subtitle,
-    required String badge,
-    required Color badgeColor,
-    required IconData icon,
-    bool isWhatsAppAvailable = false,
-    required VoidCallback onCall,
-    VoidCallback? onWhatsApp,
-    required VoidCallback onCopy,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3))],
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.all(14.w),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Icon Box
-                Container(
-                  width: 44.w,
-                  height: 44.w,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.seed.withValues(alpha: 0.12), AppColors.seed.withValues(alpha: 0.04)],
-                    ),
-                    borderRadius: BorderRadius.circular(14.r),
-                    border: Border.all(color: AppColors.seed.withValues(alpha: 0.15)),
-                  ),
-                  child: Icon(icon, color: AppColors.seed, size: 22.sp),
-                ),
-                SizedBox(width: 12.w),
-
-                // Info Area
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.montserrat(fontSize: 11.sp, fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
-                            ),
-                          ),
-                          SizedBox(width: 6.w),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
-                            decoration: BoxDecoration(color: badgeColor.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(6.r)),
-                            child: Text(
-                              badge,
-                              style: GoogleFonts.montserrat(fontSize: 9.5.sp, fontWeight: FontWeight.w700, color: badgeColor),
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 3.h),
-
-                      // Phone Number with Copy Icon
-                      Row(
-                        children: [
-                          Text(
-                            phone,
-                            style: GoogleFonts.montserrat(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF0F172A),
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          SizedBox(width: 6.w),
-                          GestureDetector(
-                            onTap: onCopy,
-                            child: Icon(Icons.copy_rounded, size: 15.sp, color: const Color(0xFF94A3B8)),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 2.h),
-
-                      Text(
-                        subtitle,
-                        style: GoogleFonts.montserrat(fontSize: 10.5.sp, color: const Color(0xFF94A3B8)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Action Buttons Bar
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(16)),
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
-            ),
-            child: Row(
-              children: [
-                // Call Action Button
-                Expanded(
-                  child: GestureDetector(
-                    onTap: onCall,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(vertical: 8.h),
-                      decoration: BoxDecoration(
-                        color: AppColors.seed,
-                        borderRadius: BorderRadius.circular(10.r),
-                        boxShadow: [BoxShadow(color: AppColors.seed.withValues(alpha: 0.30), blurRadius: 6, offset: const Offset(0, 2))],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.call_rounded, color: Colors.white, size: 14.sp),
-                          SizedBox(width: 6.w),
-                          Text(
-                            "Call Now",
-                            style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Colors.white),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                if (isWhatsAppAvailable && onWhatsApp != null) ...[
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: onWhatsApp,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(vertical: 8.h),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981),
-                          borderRadius: BorderRadius.circular(10.r),
-                          boxShadow: [BoxShadow(color: const Color(0xFF10B981).withValues(alpha: 0.28), blurRadius: 6, offset: const Offset(0, 2))],
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 13.sp),
-                            SizedBox(width: 6.w),
-                            Text(
-                              "WhatsApp",
-                              style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Colors.white),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // -------------------------------------------------------------
-  // EMAIL CARD
-  // -------------------------------------------------------------
-  Widget _buildEmailCard() {
-    const String email = "support@aabrootravels.com";
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3))],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44.w,
-            height: 44.w,
-            decoration: BoxDecoration(color: const Color(0xFFEA580C).withValues(alpha: 0.10), borderRadius: BorderRadius.circular(14.r)),
-            child: Icon(Icons.mark_email_read_rounded, color: const Color(0xFFEA580C), size: 22.sp),
-          ),
-          SizedBox(width: 12.w),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Official Support Desk",
-                  style: GoogleFonts.montserrat(fontSize: 11.sp, fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  email,
-                  style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  "Typical response within 2 hours",
-                  style: GoogleFonts.montserrat(fontSize: 10.5.sp, color: const Color(0xFF94A3B8)),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: 8.w),
-
-          // Send Email Button
-          GestureDetector(
-            onTap: () => _sendEmail(email),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEA580C),
-                borderRadius: BorderRadius.circular(10.r),
-                boxShadow: [BoxShadow(color: const Color(0xFFEA580C).withValues(alpha: 0.30), blurRadius: 6, offset: const Offset(0, 2))],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.send_rounded, color: Colors.white, size: 12.sp),
-                  SizedBox(width: 5.w),
-                  Text(
-                    "Email",
-                    style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Colors.white),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // -------------------------------------------------------------
-  // WORKABLE OFFICE LOCATION CARD WITH GOOGLE MAPS
-  // -------------------------------------------------------------
-  Widget _buildOfficeLocationCard({
-    required String branchName,
-    required String buildingName,
-    required String tag,
-    required Color tagColor,
-    required String address,
-    required String mapQuery,
-    required String phone,
-    required String hours,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Header
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 12.h),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
-            ),
-            child: Row(
-              children: [
-                // Location Pin Icon
-                Container(
-                  width: 40.w,
-                  height: 40.w,
-                  decoration: BoxDecoration(
-                    color: AppColors.seed,
-                    borderRadius: BorderRadius.circular(12.r),
-                    boxShadow: [BoxShadow(color: AppColors.seed.withValues(alpha: 0.28), blurRadius: 8, offset: const Offset(0, 2))],
-                  ),
-                  child: Icon(Icons.location_on_rounded, color: Colors.white, size: 20.sp),
-                ),
-                SizedBox(width: 12.w),
-
-                // Branch & Building
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        branchName,
-                        style: GoogleFonts.montserrat(fontSize: 15.sp, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
-                      ),
-                      SizedBox(height: 1.h),
-                      Text(
-                        buildingName,
-                        style: GoogleFonts.montserrat(fontSize: 11.5.sp, fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Badge
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.5.h),
-                  decoration: BoxDecoration(
-                    color: tagColor.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(color: tagColor.withValues(alpha: 0.25), width: 0.8),
-                  ),
-                  child: Text(
-                    tag,
-                    style: GoogleFonts.montserrat(fontSize: 9.5.sp, fontWeight: FontWeight.w800, color: tagColor, letterSpacing: 0.4),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Address Body
-          Padding(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Address Box
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(12.w),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.apartment_rounded, color: const Color(0xFF94A3B8), size: 16.sp),
-                      SizedBox(width: 8.w),
-                      Expanded(
-                        child: Text(
-                          address,
-                          style: GoogleFonts.montserrat(fontSize: 12.sp, color: const Color(0xFF334155), height: 1.45, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 10.h),
-
-                // Hours & Phone Row
-                Row(
-                  children: [
-                    Icon(Icons.schedule_rounded, size: 13.sp, color: const Color(0xFF64748B)),
-                    SizedBox(width: 4.w),
-                    Expanded(
-                      child: Text(
-                        hours,
-                        style: GoogleFonts.montserrat(fontSize: 11.sp, color: const Color(0xFF64748B), fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => _makePhoneCall(phone),
-                      child: Row(
-                        children: [
-                          Icon(Icons.phone_in_talk_rounded, size: 13.sp, color: AppColors.seed),
-                          SizedBox(width: 4.w),
-                          Text(
-                            phone,
-                            style: GoogleFonts.montserrat(fontSize: 11.sp, color: AppColors.seed, fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                SizedBox(height: 14.h),
-
-                // Action Buttons Row: Google Maps (Primary) + Copy (Secondary)
-                Row(
-                  children: [
-                    // Open in Google Maps Button
-                    Expanded(
-                      flex: 3,
-                      child: GestureDetector(
-                        onTap: () => _openGoogleMaps(query: mapQuery, title: branchName),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(vertical: 10.h),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0F172A),
-                            borderRadius: BorderRadius.circular(10.r),
-                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.14), blurRadius: 6, offset: const Offset(0, 2))],
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.directions_rounded, color: Colors.white, size: 16.sp),
-                              SizedBox(width: 6.w),
-                              Text(
-                                "Open in Google Maps",
-                                style: GoogleFonts.montserrat(color: Colors.white, fontSize: 12.sp, fontWeight: FontWeight.w700, letterSpacing: 0.2),
-                              ),
-                              SizedBox(width: 4.w),
-                              Icon(Icons.arrow_forward_rounded, color: Colors.white70, size: 13.sp),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    SizedBox(width: 8.w),
-
-                    // Copy Address Button
-                    GestureDetector(
-                      onTap: () => _copyToClipboard(address, "$branchName address"),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(10.r),
-                          border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-                        ),
-                        child: Icon(Icons.copy_rounded, size: 16.sp, color: const Color(0xFF475569)),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // -------------------------------------------------------------
-  // BUSINESS HOURS & NOTE
-  // -------------------------------------------------------------
-  Widget _buildWorkingHoursCard() {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: AppColors.seed.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: AppColors.seed.withValues(alpha: 0.18), width: 1),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: EdgeInsets.all(7.w),
-            decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(Icons.info_outline_rounded, color: AppColors.seed, size: 16.sp),
-          ),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Physical Office & Visitation Hours",
-                  style: GoogleFonts.montserrat(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
-                ),
-                SizedBox(height: 3.h),
-                Text(
-                  "Saturday to Thursday: 10:00 AM – 07:00 PM\nFriday: Branch closed for in-person visits. Emergency phone support and online WhatsApp remain active 24/7.",
-                  style: GoogleFonts.montserrat(fontSize: 11.sp, color: const Color(0xFF475569), height: 1.45),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
