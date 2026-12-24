@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -37,125 +38,111 @@ class ArticleDetailsPage extends StatelessWidget {
   }
 }
 
-class _ArticleDetailsView extends StatefulWidget {
+class _ArticleDetailsView extends StatelessWidget {
   final dynamic slug;
   final ArticlesResponseDataEntities? initialData;
 
   const _ArticleDetailsView({this.slug, this.initialData});
 
-  @override
-  State<_ArticleDetailsView> createState() => _ArticleDetailsViewState();
-}
-
-class _ArticleDetailsViewState extends State<_ArticleDetailsView> {
   String _resolveImageUrl(dynamic banner) {
     if (banner == null || banner.toString().trim().isEmpty) return '';
-    var bannerStr = banner.toString().trim();
+    final bannerStr = banner.toString().trim();
     if (bannerStr.toLowerCase() == 'null' || bannerStr.toLowerCase() == 'undefined') return '';
     if (bannerStr.startsWith('http')) return bannerStr;
-    final base = AppUrls.imageBaseUrl.endsWith('/') ? AppUrls.imageBaseUrl.substring(0, AppUrls.imageBaseUrl.length - 1) : AppUrls.imageBaseUrl;
+    final base = AppUrls.imageBaseUrl.endsWith('/')
+        ? AppUrls.imageBaseUrl.substring(0, AppUrls.imageBaseUrl.length - 1)
+        : AppUrls.imageBaseUrl;
     final path = bannerStr.startsWith('/') ? bannerStr : '/$bannerStr';
     return '$base$path';
   }
 
   String _formatDate(DateTime? date) {
     if (date == null) return '';
-    return DateFormat('dd MMMM yyyy').format(date);
+    return DateFormat('dd MMM yyyy').format(date);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: CustomAppBar(title: 'Travel Guide Details'),
+      backgroundColor: AppColors.scaffoldBg,
+      appBar: const CustomAppBar(title: 'Travel Guide'),
       body: BlocBuilder<ArticleBloc, ArticleState>(
         builder: (context, state) {
-          if (state is ArticleDetailsLoading && widget.initialData == null) {
+          if (state is ArticleDetailsLoading && initialData == null) {
             return _buildLoadingShimmer();
           }
 
-          if (state is ArticleDetailsFailure && widget.initialData == null) {
-            return _buildErrorState(state.message);
+          if (state is ArticleDetailsFailure && initialData == null) {
+            return _buildErrorState(context, state.message);
           }
 
-          // If we have API data
           ArticleDetailsResponseDataEntities? apiData;
           if (state is ArticleDetailsSuccess) {
             apiData = state.articleDetailsResponseEntities.data;
           }
 
-          // Fallback or blend with initialData
-          final displayTitle = apiData?.title ?? widget.initialData?.title ?? 'Travel Guide & News';
-          final displaySlug = apiData?.slug ?? widget.initialData?.slug ?? widget.slug;
-          final displayCategoryTitle =
-              apiData?.categoryTitle ?? apiData?.category ?? widget.initialData?.categoryTitle ?? widget.initialData?.category ?? 'Travel Guide';
-          final displayCategorySlug = apiData?.categorySlug ?? widget.initialData?.categorySlug;
-          final displayThumbnail = apiData?.thumbnail ?? widget.initialData?.thumbnail;
-          final displayThumbnailDetails = apiData?.thumbnailDetails ?? widget.initialData?.thumbnailDetails;
+          final displayTitle = (apiData?.title ?? initialData?.title ?? 'Travel Guide & News').toString();
+          final displayCategory = (apiData?.categoryTitle ??
+                  apiData?.category ??
+                  initialData?.categoryTitle ??
+                  initialData?.category ??
+                  'Travel Guide')
+              .toString();
+          final displayThumbnail = apiData?.thumbnail ?? initialData?.thumbnail;
+          final displaySummary = apiData?.thumbnailDetails ?? initialData?.thumbnailDetails;
           final displayDescription = apiData?.description;
-          final displayCreatedAt = apiData?.createdAt ?? widget.initialData?.createdAt;
-          final displayStatus = apiData?.status ?? widget.initialData?.status ?? true;
+          final displayCreatedAt = apiData?.createdAt ?? initialData?.createdAt;
 
           final imageUrl = _resolveImageUrl(displayThumbnail);
-          final bool isLoading = state is ArticleDetailsLoading;
+          final isLoading = state is ArticleDetailsLoading;
 
           return RefreshIndicator(
             color: AppColors.seed,
             onRefresh: () async {
-              if (widget.slug != null) {
-                context.read<ArticleBloc>().add(GetArticleDetailsEvent(slug: widget.slug));
+              if (slug != null) {
+                context.read<ArticleBloc>().add(GetArticleDetailsEvent(slug: slug));
               }
             },
             child: SafeArea(
+              top: false,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 36.h),
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 32.h),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Linear progress bar if refreshing in background with initialData
                     if (isLoading) ...[
-                      LinearProgressIndicator(
-                        backgroundColor: AppColors.seed.withValues(alpha: 0.1),
-                        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.seed),
-                        minHeight: 3.h,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4.r),
+                        child: LinearProgressIndicator(
+                          backgroundColor: AppColors.seedLight,
+                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.seed),
+                          minHeight: 3.h,
+                        ),
                       ),
                       SizedBox(height: 10.h),
                     ],
 
-                    // 1. Hero Banner Image
-                    _buildHeroBanner(imageUrl, displayCategoryTitle, displayStatus),
+                    // 1. Hero Banner
+                    _buildHeroBanner(imageUrl, displayCategory),
+                    SizedBox(height: 14.h),
 
-                    SizedBox(height: 16.h),
-
-                    // 2. Title & Metadata Card
+                    // 2. Editorial Headline & Meta Card
                     _buildHeaderCard(
-                      title: displayTitle.toString(),
-                      category: displayCategoryTitle.toString(),
+                      title: displayTitle,
+                      category: displayCategory,
                       createdAt: displayCreatedAt,
-                      status: displayStatus,
                     ),
 
-                    // 3. Highlight / Summary Callout Box (if available)
-                    if (displayThumbnailDetails != null && displayThumbnailDetails.toString().trim().isNotEmpty) ...[
-                      SizedBox(height: 16.h),
-                      _buildSummaryCard(displayThumbnailDetails.toString().trim()),
+                    // 3. Summary Highlight Callout
+                    if (displaySummary != null && displaySummary.toString().trim().isNotEmpty) ...[
+                      SizedBox(height: 12.h),
+                      _buildSummaryCard(displaySummary.toString().trim()),
                     ],
 
-                    // 4. Full Article Content (HTML / Text)
-                    SizedBox(height: 16.h),
-                    _buildContentCard(displayDescription, displayThumbnailDetails),
-
-                    // 5. Article Specifications Card
-                    SizedBox(height: 16.h),
-                    _buildSpecificationsCard(
-                      title: displayTitle.toString(),
-                      slug: displaySlug?.toString(),
-                      category: displayCategoryTitle.toString(),
-                      categorySlug: displayCategorySlug?.toString(),
-                      createdAt: displayCreatedAt,
-                      status: displayStatus,
-                    ),
+                    // 4. Full Article Body
+                    SizedBox(height: 12.h),
+                    _buildContentCard(displayDescription, displaySummary),
                   ],
                 ),
               ),
@@ -166,96 +153,216 @@ class _ArticleDetailsViewState extends State<_ArticleDetailsView> {
     );
   }
 
-  // 1. Hero Banner Widget
-  Widget _buildHeroBanner(String imageUrl, String category, bool status) {
+  Widget _buildHeroBanner(String imageUrl, String category) {
     return Container(
       width: double.infinity,
-      height: 210.h,
+      height: 215.h,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 3))],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border, width: 1.0),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16.r),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (imageUrl.isNotEmpty)
-              CachedNetworkImage(
-                imageUrl: imageUrl,
-                fit: BoxFit.cover,
-                memCacheWidth: 900,
-                memCacheHeight: 600,
-                fadeInDuration: const Duration(milliseconds: 200),
-                fadeOutDuration: const Duration(milliseconds: 100),
-                placeholder: (context, url) => Container(
-                  color: const Color(0xFFF1F5F9),
-                  child: const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.seed)),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (imageUrl.isNotEmpty)
+            CachedNetworkImage(
+              imageUrl: imageUrl,
+              fit: BoxFit.cover,
+              memCacheWidth: 900,
+              memCacheHeight: 600,
+              fadeInDuration: const Duration(milliseconds: 200),
+              placeholder: (_, __) => Container(
+                color: AppColors.borderLight,
+                child: const Center(
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.seed),
                 ),
-                errorWidget: (context, url, error) => _buildFallbackBanner(),
-              )
-            else
-              _buildFallbackBanner(),
+              ),
+              errorWidget: (_, __, ___) => _buildFallbackBanner(),
+            )
+          else
+            _buildFallbackBanner(),
 
-            // Top Gradient Overlay for readability
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 70.h,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.black.withValues(alpha: 0.45), Colors.transparent],
-                  ),
+          // Soft top scrim for badge contrast
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 64.h,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.heroDarkStart.withValues(alpha: 0.48),
+                    Colors.transparent,
+                  ],
                 ),
               ),
             ),
+          ),
 
-            // Top Badges (Category & Status)
-            Positioned(
-              top: 12.h,
-              left: 12.w,
-              right: 12.w,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Category Badge
+          Positioned(
+            top: 12.h,
+            left: 12.w,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+              decoration: BoxDecoration(
+                color: AppColors.seed,
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+              child: Text(
+                category.toUpperCase(),
+                style: GoogleFonts.montserrat(
+                  color: AppColors.surface,
+                  fontSize: 9.5.sp,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFallbackBanner() {
+    return Container(
+      color: AppColors.borderLight,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.article_outlined, size: 44.sp, color: AppColors.textSecondary.withValues(alpha: 0.55)),
+            SizedBox(height: 6.h),
+            Text(
+              'Fly MM Trip Guide',
+              style: GoogleFonts.montserrat(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderCard({
+    required String title,
+    required String category,
+    required DateTime? createdAt,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border, width: 1.0),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: GoogleFonts.montserrat(
+              fontSize: 17.5.sp,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+              height: 1.32,
+              letterSpacing: -0.3,
+            ),
+          ),
+          SizedBox(height: 12.h),
+          const Divider(height: 1, color: AppColors.borderLight),
+          SizedBox(height: 10.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: [
+              _buildMetaChip(Icons.bookmark_outline_rounded, category, AppColors.seed),
+              if (createdAt != null)
+                _buildMetaChip(Icons.calendar_today_outlined, _formatDate(createdAt), AppColors.textSecondary),
+              _buildMetaChip(Icons.verified_outlined, 'Fly MM Trip', AppColors.success),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetaChip(IconData icon, String label, Color iconColor) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+      decoration: BoxDecoration(
+        color: AppColors.scaffoldBg,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: AppColors.borderLight, width: 1.0),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13.sp, color: iconColor),
+          SizedBox(width: 5.w),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 10.5.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard(String summary) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+      decoration: BoxDecoration(
+        color: AppColors.seedLightest,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColors.seed.withValues(alpha: 0.22), width: 1.0),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: 3.w,
+              decoration: BoxDecoration(
+                color: AppColors.seed,
+                borderRadius: BorderRadius.circular(2.r),
+              ),
+            ),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-                    decoration: BoxDecoration(
+                  Text(
+                    'HIGHLIGHTS',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.seed,
-                      borderRadius: BorderRadius.circular(8.r),
-                      boxShadow: [BoxShadow(color: AppColors.seed.withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 2))],
-                    ),
-                    child: Text(
-                      category.toUpperCase(),
-                      style: TextStyle(color: Colors.white, fontSize: 10.sp, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+                      letterSpacing: 0.8,
                     ),
                   ),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.5.h),
-                    decoration: BoxDecoration(
-                      color: status ? const Color(0xFF10B981) : const Color(0xFF64748B),
-                      borderRadius: BorderRadius.circular(8.r),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 4, offset: const Offset(0, 2))],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6.r,
-                          height: 6.r,
-                          decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                        ),
-                        SizedBox(width: 5.w),
-                        Text(
-                          status ? "Published" : "Draft",
-                          style: TextStyle(color: Colors.white, fontSize: 10.sp, fontWeight: FontWeight.w700),
-                        ),
-                      ],
+                  SizedBox(height: 4.h),
+                  Text(
+                    summary,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 12.sp,
+                      color: AppColors.textPrimary.withValues(alpha: 0.85),
+                      height: 1.5,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -267,277 +374,81 @@ class _ArticleDetailsViewState extends State<_ArticleDetailsView> {
     );
   }
 
-  Widget _buildFallbackBanner() {
-    return Container(
-      color: const Color(0xFFF1F5F9),
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.article_outlined, size: 48.sp, color: const Color(0xFF94A3B8)),
-            SizedBox(height: 6.h),
-            Text(
-              "Aabroo Travel Guide",
-              style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: const Color(0xFF94A3B8)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // 2. Header Card (Title, Category, Date)
-  Widget _buildHeaderCard({required String title, required String category, required DateTime? createdAt, required bool status}) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(16.r),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 17.sp,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF0F172A),
-              height: 1.35,
-              letterSpacing: -0.3,
-            ),
-          ),
-          SizedBox(height: 12.h),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          SizedBox(height: 12.h),
-          Wrap(
-            spacing: 12.w,
-            runSpacing: 8.h,
-            children: [
-              _buildMetaTag(Icons.category_outlined, category, const Color(0xFF3B82F6)),
-              if (createdAt != null) _buildMetaTag(Icons.calendar_today_outlined, _formatDate(createdAt), const Color(0xFF64748B)),
-              _buildMetaTag(Icons.verified_outlined, status ? "Verified Article" : "Unverified", const Color(0xFF10B981)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetaTag(IconData icon, String label, Color color) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.5.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13.sp, color: color),
-          SizedBox(width: 5.w),
-          Text(
-            label,
-            style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: const Color(0xFF334155)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 3. Highlight / Summary Box
-  Widget _buildSummaryCard(String summary) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(14.r),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: const Color(0xFFFDE68A)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.lightbulb_outline_rounded, size: 16.sp, color: const Color(0xFFD97706)),
-              SizedBox(width: 6.w),
-              Text(
-                "Article Overview & Highlights",
-                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: const Color(0xFF92400E)),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            summary,
-            style: TextStyle(fontSize: 12.5.sp, color: const Color(0xFF78350F), height: 1.55, fontWeight: FontWeight.w500),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 4. Content Card (HTML or Plain Text)
   Widget _buildContentCard(dynamic description, dynamic fallbackSummary) {
     final hasHtml = AppHtmlView.hasContent(description);
 
     return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(16.r),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(6.r),
-                decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8.r)),
-                child: const Icon(Icons.description_outlined, color: AppColors.seed, size: 16),
-              ),
-              SizedBox(width: 8.w),
-              Text(
-                "Complete Article Content",
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          SizedBox(height: 14.h),
           if (hasHtml)
-            AppHtmlView(data: description, fontSize: 13.5.sp, textColor: const Color(0xFF334155), lineHeight: 1.6)
+            AppHtmlView(
+              data: description,
+              fontSize: 13.5.sp,
+              textColor: AppColors.textPrimary.withValues(alpha: 0.88),
+              lineHeight: 1.65,
+            )
           else if (fallbackSummary != null && fallbackSummary.toString().trim().isNotEmpty)
             Text(
               fallbackSummary.toString().trim(),
-              style: TextStyle(fontSize: 13.5.sp, color: const Color(0xFF334155), height: 1.6),
+              style: GoogleFonts.montserrat(
+                fontSize: 13.sp,
+                color: AppColors.textPrimary.withValues(alpha: 0.88),
+                height: 1.6,
+              ),
             )
           else
             Text(
-              "No additional content details available for this article.",
-              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF94A3B8), fontStyle: FontStyle.italic),
-            ),
-        ],
-      ),
-    );
-  }
-
-  // 5. Specifications & Metadata Card
-  Widget _buildSpecificationsCard({
-    required String title,
-    required String? slug,
-    required String category,
-    required String? categorySlug,
-    required DateTime? createdAt,
-    required bool status,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(16.r),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(6.r),
-                decoration: BoxDecoration(color: const Color(0xFF0F172A).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8.r)),
-                child: const Icon(Icons.info_outline_rounded, color: Color(0xFF0F172A), size: 16),
+              'No additional details available for this guide.',
+              style: GoogleFonts.montserrat(
+                fontSize: 12.5.sp,
+                color: AppColors.textSecondary,
+                fontStyle: FontStyle.italic,
               ),
-              SizedBox(width: 8.w),
-              Text(
-                "Article Information",
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          SizedBox(height: 8.h),
-          _buildSpecRow("Category", category),
-          if (categorySlug != null && categorySlug.isNotEmpty) _buildSpecRow("Category Slug", categorySlug),
-          if (slug != null && slug.isNotEmpty) _buildSpecRow("Article Slug", slug),
-          if (createdAt != null) _buildSpecRow("Published On", _formatDate(createdAt)),
-          _buildSpecRow("Publication Status", status ? "Active" : "Archived"),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildSpecRow(String label, String value) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120.w,
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w500, color: const Color(0xFF64748B)),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Shimmer Loading Skeleton
   Widget _buildLoadingShimmer() {
     return SingleChildScrollView(
-      padding: EdgeInsets.all(16.r),
+      padding: EdgeInsets.all(16.w),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
+            baseColor: AppColors.borderLight,
+            highlightColor: AppColors.surface,
             child: Container(
               width: double.infinity,
-              height: 210.h,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.r)),
+              height: 215.h,
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18.r)),
             ),
           ),
-          SizedBox(height: 16.h),
+          SizedBox(height: 14.h),
           Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
+            baseColor: AppColors.borderLight,
+            highlightColor: AppColors.surface,
             child: Container(
               width: double.infinity,
-              height: 90.h,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.r)),
+              height: 100.h,
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18.r)),
             ),
           ),
-          SizedBox(height: 16.h),
+          SizedBox(height: 12.h),
           Shimmer.fromColors(
-            baseColor: Colors.grey.shade300,
-            highlightColor: Colors.grey.shade100,
+            baseColor: AppColors.borderLight,
+            highlightColor: AppColors.surface,
             child: Container(
               width: double.infinity,
-              height: 200.h,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.r)),
+              height: 220.h,
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18.r)),
             ),
           ),
         ],
@@ -545,40 +456,52 @@ class _ArticleDetailsViewState extends State<_ArticleDetailsView> {
     );
   }
 
-  // Error State Widget
-  Widget _buildErrorState(String message) {
+  Widget _buildErrorState(BuildContext context, String message) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(24.r),
+        padding: EdgeInsets.symmetric(horizontal: 28.w),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline_rounded, size: 48.sp, color: const Color(0xFFEF4444)),
-            SizedBox(height: 12.h),
+            Container(
+              width: 56.w,
+              height: 56.w,
+              decoration: const BoxDecoration(color: AppColors.seedLight, shape: BoxShape.circle),
+              child: Icon(Icons.article_outlined, size: 26.sp, color: AppColors.seed),
+            ),
+            SizedBox(height: 14.h),
             Text(
-              "Failed to load article details",
-              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
+              'Unable to load article',
+              style: GoogleFonts.montserrat(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
             SizedBox(height: 6.h),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF64748B)),
+              style: GoogleFonts.montserrat(fontSize: 12.5.sp, color: AppColors.textSecondary, height: 1.45),
             ),
             SizedBox(height: 18.h),
             ElevatedButton.icon(
               onPressed: () {
-                if (widget.slug != null) {
-                  context.read<ArticleBloc>().add(GetArticleDetailsEvent(slug: widget.slug));
+                if (slug != null) {
+                  context.read<ArticleBloc>().add(GetArticleDetailsEvent(slug: slug));
                 }
               },
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text("Try Again"),
+              icon: Icon(Icons.refresh_rounded, size: 18.sp),
+              label: Text(
+                'Try Again',
+                style: GoogleFonts.montserrat(fontWeight: FontWeight.w700, fontSize: 13.5.sp),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.seed,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
+                foregroundColor: AppColors.surface,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 11.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
               ),
             ),
           ],
