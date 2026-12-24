@@ -2,7 +2,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../../../app/routes/app_routes.dart';
@@ -24,6 +26,7 @@ class OfferPage extends StatefulWidget {
 
 class _OfferPageState extends State<OfferPage> {
   final ValueNotifier<String> _selectedFilterNotifier = ValueNotifier<String>('All');
+  static final RegExp _publicPrefixRegex = RegExp(r'^/?public/');
 
   @override
   void initState() {
@@ -41,12 +44,24 @@ class _OfferPageState extends State<OfferPage> {
     context.read<SpecialOfferBloc>().add(const GetSpecialOfferEvent());
   }
 
+  Future<void> _onRefresh() async {
+    final bloc = context.read<SpecialOfferBloc>();
+    bloc.add(const GetSpecialOfferEvent());
+    try {
+      await bloc.stream
+          .firstWhere((state) => state is SpecialOfferSuccessState || state is SpecialOfferFailureState)
+          .timeout(const Duration(seconds: 6));
+    } catch (_) {
+      // Ignore timeout safely so the refresh indicator always settles.
+    }
+  }
+
   String _resolveImageUrl(dynamic banner) {
     if (banner == null || banner.toString().trim().isEmpty) return '';
     var bannerStr = banner.toString().trim();
     if (bannerStr.toLowerCase() == 'null' || bannerStr.toLowerCase() == 'undefined') return '';
     if (bannerStr.startsWith('http')) return bannerStr;
-    bannerStr = bannerStr.replaceFirst(RegExp(r'^/?public/'), '');
+    bannerStr = bannerStr.replaceFirst(_publicPrefixRegex, '');
     final base = AppUrls.imageBaseUrl.endsWith('/')
         ? AppUrls.imageBaseUrl.substring(0, AppUrls.imageBaseUrl.length - 1)
         : AppUrls.imageBaseUrl;
@@ -54,22 +69,38 @@ class _OfferPageState extends State<OfferPage> {
     return '$base$path';
   }
 
+  String? _formatDate(DateTime? date) {
+    if (date == null) return null;
+    return DateFormat('dd MMM yyyy').format(date);
+  }
+
+  String? _cleanType(dynamic type) {
+    final text = type?.toString().trim();
+    if (text == null || text.isEmpty) return null;
+    final lower = text.toLowerCase();
+    if (lower == 'null' || lower == 'undefined') return null;
+    return text;
+  }
+
+  void _openOfferDetails(SpecialOfferDataEntities item) {
+    Navigator.pushNamed(context, AppRoutes.exclusiveDealsDetails, arguments: item);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final navBarPadding = 110.h;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final navBarPadding = 96.h + (bottomInset > 0 ? bottomInset : 12.h);
 
     return Scaffold(
+      backgroundColor: AppColors.scaffoldBg,
       appBar: CustomAppBar(title: 'Offers', showBackButton: !widget.fromBottomNav),
       body: Stack(
         children: [
-          // Main Scrollable Content
           Positioned.fill(
             child: RefreshIndicator(
               color: AppColors.seed,
-              backgroundColor: Colors.white,
-              onRefresh: () async {
-                _fetchOffers();
-              },
+              backgroundColor: AppColors.surface,
+              onRefresh: _onRefresh,
               child: BlocBuilder<SpecialOfferBloc, SpecialOfferState>(
                 builder: (context, state) {
                   if (state is SpecialOfferLoadingState) {
@@ -82,48 +113,61 @@ class _OfferPageState extends State<OfferPage> {
                       return _buildEmptyState(navBarPadding);
                     }
 
-                    // Extract distinct categories from offer type
+                    // Extract distinct categories and counts
                     final categories = <String>[];
+                    final categoryCounts = <String, int>{};
                     for (final offer in allOffers) {
-                      final t = offer.type?.toString().trim();
-                      if (t != null && t.isNotEmpty && t.toLowerCase() != 'null' && !categories.contains(t)) {
-                        categories.add(t);
+                      final type = _cleanType(offer.type);
+                      if (type != null) {
+                        final key = type.toLowerCase();
+                        categoryCounts[key] = (categoryCounts[key] ?? 0) + 1;
+                        if (!categories.any((c) => c.toLowerCase() == key)) {
+                          categories.add(type);
+                        }
                       }
                     }
+
+                    final showFilters = categories.length > 1;
 
                     return ValueListenableBuilder<String>(
                       valueListenable: _selectedFilterNotifier,
                       builder: (context, selectedFilter, _) {
-                        // Apply category filter if needed
-                        final filteredOffers = selectedFilter == 'All'
+                        // Fall back cleanly if the previously selected category is no longer present.
+                        final effectiveFilter = (selectedFilter == 'All' ||
+                                categories.any((c) => c.toLowerCase() == selectedFilter.toLowerCase()))
+                            ? selectedFilter
+                            : 'All';
+
+                        final filteredOffers = effectiveFilter == 'All'
                             ? allOffers
                             : allOffers
-                                  .where((offer) => offer.type?.toString().trim().toLowerCase() == selectedFilter.toLowerCase())
-                                  .toList();
+                                .where((offer) => (_cleanType(offer.type)?.toLowerCase() ?? '') == effectiveFilter.toLowerCase())
+                                .toList();
 
                         return CustomScrollView(
                           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                           slivers: [
-                            if (categories.isNotEmpty)
+                            if (showFilters)
                               SliverToBoxAdapter(
                                 child: Padding(
-                                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 8.h),
-                                  child: _buildFilterTabs(allOffers, categories, selectedFilter),
+                                  padding: EdgeInsets.only(top: 14.h, bottom: 6.h),
+                                  child: _buildFilterBar(allOffers.length, categories, categoryCounts, effectiveFilter),
                                 ),
                               ),
                             if (filteredOffers.isEmpty)
-                              SliverFillRemaining(hasScrollBody: false, child: _buildNoFilteredResultsState(navBarPadding))
+                              SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: _buildNoFilteredResultsState(navBarPadding),
+                              )
                             else
                               SliverPadding(
-                                padding: EdgeInsets.fromLTRB(16.w, categories.isNotEmpty ? 8.h : 14.h, 16.w, 8.h),
-                                sliver: SliverList(
-                                  delegate: SliverChildBuilderDelegate((context, index) {
-                                    final item = filteredOffers[index];
-                                    return _buildOfferCard(item);
-                                  }, childCount: filteredOffers.length),
+                                padding: EdgeInsets.fromLTRB(16.w, showFilters ? 10.h : 14.h, 16.w, 8.h),
+                                sliver: SliverList.separated(
+                                  itemCount: filteredOffers.length,
+                                  separatorBuilder: (_, _) => SizedBox(height: 14.h),
+                                  itemBuilder: (context, index) => _buildOfferCard(filteredOffers[index]),
                                 ),
                               ),
-                            // Buffer at the bottom so the last card scrolls completely above the floating bottom nav bar
                             SliverToBoxAdapter(child: SizedBox(height: navBarPadding)),
                           ],
                         );
@@ -136,78 +180,91 @@ class _OfferPageState extends State<OfferPage> {
             ),
           ),
 
-          // Bottom Navigation Bar when shown as standalone route
-          if (!widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 0, child: HomeBottomNavBar(currentIndex: 1)),
+          if (!widget.fromBottomNav)
+            const Positioned(left: 0, right: 0, bottom: 0, child: HomeBottomNavBar(currentIndex: 1)),
         ],
       ),
     );
   }
 
-  // Filter Tabs
-  Widget _buildFilterTabs(List<SpecialOfferDataEntities> allOffers, List<String> categories, String selectedFilter) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
-        children: [
-          _buildFilterChip(
-            label: "All Offers",
-            count: allOffers.length,
-            isSelected: selectedFilter == 'All',
-            onTap: () => _selectedFilterNotifier.value = 'All',
-          ),
-          ...categories.map((cat) {
-            final count = allOffers.where((e) => e.type?.toString().trim().toLowerCase() == cat.toLowerCase()).length;
-            return Padding(
-              padding: EdgeInsets.only(left: 8.w),
-              child: _buildFilterChip(
-                label: cat,
-                count: count,
-                isSelected: selectedFilter.toLowerCase() == cat.toLowerCase(),
-                onTap: () => _selectedFilterNotifier.value = cat,
-              ),
+  Widget _buildFilterBar(
+    int totalCount,
+    List<String> categories,
+    Map<String, int> categoryCounts,
+    String selectedFilter,
+  ) {
+    return SizedBox(
+      height: 36.h,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
+        itemCount: categories.length + 1,
+        separatorBuilder: (_, _) => SizedBox(width: 8.w),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return _buildFilterChip(
+              label: 'All',
+              count: totalCount,
+              isSelected: selectedFilter == 'All',
+              onTap: () => _selectedFilterNotifier.value = 'All',
             );
-          }),
-        ],
+          }
+          final cat = categories[index - 1];
+          return _buildFilterChip(
+            label: cat,
+            count: categoryCounts[cat.toLowerCase()] ?? 0,
+            isSelected: selectedFilter.toLowerCase() == cat.toLowerCase(),
+            onTap: () => _selectedFilterNotifier.value = cat,
+          );
+        },
       ),
     );
   }
 
-  Widget _buildFilterChip({required String label, required int count, required bool isSelected, required VoidCallback onTap}) {
+  Widget _buildFilterChip({
+    required String label,
+    required int count,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        padding: EdgeInsets.symmetric(horizontal: 14.w),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.seed : Colors.white,
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: isSelected ? AppColors.seed : const Color(0xFFE2E8F0), width: 1),
-          boxShadow: isSelected
-              ? [BoxShadow(color: AppColors.seed.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 1))]
-              : [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 4, offset: const Offset(0, 1))],
+          color: isSelected ? AppColors.seed : AppColors.surface,
+          borderRadius: BorderRadius.circular(100.r),
+          border: Border.all(
+            color: isSelected ? AppColors.seed : AppColors.border,
+            width: 1,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               label,
-              style: TextStyle(
-                color: isSelected ? Colors.white : const Color(0xFF475569),
+              style: GoogleFonts.montserrat(
+                color: isSelected ? AppColors.surface : AppColors.textPrimary,
                 fontSize: 12.sp,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                letterSpacing: -0.1,
               ),
             ),
-            SizedBox(width: 6.w),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-              decoration: BoxDecoration(
-                color: isSelected ? Colors.white.withValues(alpha: 0.25) : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(10.r),
-              ),
-              child: Text(
-                "$count",
-                style: TextStyle(color: isSelected ? Colors.white : const Color(0xFF64748B), fontSize: 10.sp, fontWeight: FontWeight.bold),
+            SizedBox(width: 5.w),
+            Text(
+              '$count',
+              style: GoogleFonts.montserrat(
+                color: isSelected
+                    ? AppColors.surface.withValues(alpha: 0.8)
+                    : AppColors.textSecondary.withValues(alpha: 0.75),
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -216,88 +273,164 @@ class _OfferPageState extends State<OfferPage> {
     );
   }
 
-  // Offer Card
   Widget _buildOfferCard(SpecialOfferDataEntities item) {
     final imageUrl = _resolveImageUrl(item.photo);
-    final typeText = item.type?.toString().trim();
+    final typeText = _cleanType(item.type);
+    final dateText = _formatDate(item.createdAt);
+    final hasDescription = AppHtmlHelper.hasContent(item.description);
 
     return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: const Color(0xFFEEF2F6), width: 1.2),
-        boxShadow: [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 5))],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: AppColors.border, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.035),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18.r),
+        borderRadius: BorderRadius.circular(16.r),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18.r),
-          onTap: () => _showOfferDetailsModal(context, item),
+          onTap: () => _openOfferDetails(item),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Banner with Badge Overlays
-              _buildBannerSection(imageUrl, typeText),
+              // 16:9 Editorial Banner
+              Stack(
+                children: [
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: imageUrl.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: imageUrl,
+                            fit: BoxFit.cover,
+                            memCacheWidth: 900,
+                            fadeInDuration: const Duration(milliseconds: 180),
+                            fadeOutDuration: const Duration(milliseconds: 100),
+                            placeholder: (_, _) => Container(color: AppColors.borderLight),
+                            errorWidget: (_, _, _) => _buildFallbackBanner(),
+                          )
+                        : _buildFallbackBanner(),
+                  ),
+                  if (typeText != null)
+                    Positioned(
+                      top: 12.h,
+                      left: 12.w,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface.withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(8.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          typeText.toUpperCase(),
+                          style: GoogleFonts.montserrat(
+                            color: AppColors.textPrimary,
+                            fontSize: 9.5.sp,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
 
-              // Content Details
+              // Concise Card Body
               Padding(
-                padding: EdgeInsets.all(16.w),
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Title
                     Text(
-                      item.title ?? "Exclusive Promotional Offer",
-                      style: TextStyle(
-                        color: const Color(0xFF0F172A),
-                        fontSize: 16.sp,
+                      item.title?.toString().trim().isNotEmpty == true
+                          ? item.title.toString().trim()
+                          : 'Exclusive Offer',
+                      style: GoogleFonts.montserrat(
+                        color: AppColors.textPrimary,
+                        fontSize: 15.5.sp,
                         fontWeight: FontWeight.w700,
-                        height: 1.3,
-                        letterSpacing: -0.2,
+                        height: 1.32,
+                        letterSpacing: -0.25,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-
-                    SizedBox(height: 8.h),
-
-                    // Description
-                    if (AppHtmlHelper.hasContent(item.description)) ...[
+                    if (hasDescription) ...[
+                      SizedBox(height: 6.h),
                       Text(
                         AppHtmlHelper.stripHtml(item.description),
-                        style: TextStyle(color: const Color(0xFF64748B), fontSize: 13.sp, height: 1.45),
+                        style: GoogleFonts.montserrat(
+                          color: AppColors.textSecondary,
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w400,
+                          height: 1.48,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      SizedBox(height: 14.h),
                     ],
-
-                    _buildDashedLine(),
-
-                    SizedBox(height: 14.h),
-
-                    // Category Pill & Details Action Button
+                    SizedBox(height: 12.h),
+                    const Divider(height: 1, thickness: 1, color: AppColors.borderLight),
+                    SizedBox(height: 10.h),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(
-                          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8.r)),
-                          child: Row(
+                        if (dateText != null)
+                          Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.stars_rounded, size: 14.sp, color: AppColors.seed),
-                              SizedBox(width: 4.w),
+                              Icon(
+                                Icons.calendar_today_outlined,
+                                size: 12.5.sp,
+                                color: AppColors.textSecondary.withValues(alpha: 0.8),
+                              ),
+                              SizedBox(width: 5.w),
                               Text(
-                                (typeText != null && typeText.isNotEmpty) ? typeText : "Special Offer",
-                                style: TextStyle(color: const Color(0xFF334155), fontSize: 11.sp, fontWeight: FontWeight.w600),
+                                dateText,
+                                style: GoogleFonts.montserrat(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11.sp,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ],
-                          ),
+                          )
+                        else
+                          const SizedBox.shrink(),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'View offer',
+                              style: GoogleFonts.montserrat(
+                                color: AppColors.seed,
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.1,
+                              ),
+                            ),
+                            SizedBox(width: 4.w),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 14.5.sp,
+                              color: AppColors.seed,
+                            ),
+                          ],
                         ),
-                        _buildDetailsButton(item),
                       ],
                     ),
                   ],
@@ -310,94 +443,33 @@ class _OfferPageState extends State<OfferPage> {
     );
   }
 
-  // Banner image widget with error fallback and badges
-  Widget _buildBannerSection(String imageUrl, String? typeText) {
-    return Stack(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18.r)),
-          child: AspectRatio(
-            aspectRatio: 16 / 8.5,
-            child: imageUrl.isNotEmpty
-                ? CachedNetworkImage(
-                    imageUrl: imageUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => Shimmer.fromColors(
-                      baseColor: Colors.grey.shade300,
-                      highlightColor: Colors.grey.shade100,
-                      child: Container(color: Colors.white),
-                    ),
-                    errorWidget: (context, url, error) => _buildDefaultBannerGraphic(),
-                  )
-                : _buildDefaultBannerGraphic(),
-          ),
-        ),
-
-        // Gradient overlay at top for contrast
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 60.h,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(18.r)),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black.withValues(alpha: 0.45), Colors.transparent],
-              ),
-            ),
-          ),
-        ),
-
-        // Top Left Status Badge
-        Positioned(
-          top: 12.h,
-          left: 12.w,
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-            decoration: BoxDecoration(
-              color: AppColors.seed,
-              borderRadius: BorderRadius.circular(20.r),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 6, offset: const Offset(0, 2))],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.local_fire_department_rounded, color: Colors.white, size: 13.sp),
-                SizedBox(width: 4.w),
-                Text(
-                  (typeText != null && typeText.isNotEmpty) ? typeText.toUpperCase() : "SPECIAL OFFER",
-                  style: TextStyle(color: Colors.white, fontSize: 10.sp, fontWeight: FontWeight.w800, letterSpacing: 0.5),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Fallback Graphic if Banner is missing
-  Widget _buildDefaultBannerGraphic() {
+  Widget _buildFallbackBanner() {
     return Container(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.seed.withValues(alpha: 0.85), const Color(0xFF880E4F)],
+          colors: [AppColors.heroDarkStart, AppColors.heroDarkEnd],
         ),
       ),
       child: Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            HugeIcon(icon: HugeIcons.strokeRoundedDiscountTag02, size: 40.sp, color: Colors.white.withValues(alpha: 0.8)),
+            HugeIcon(
+              icon: HugeIcons.strokeRoundedDiscountTag02,
+              size: 36.sp,
+              color: AppColors.surface.withValues(alpha: 0.85),
+            ),
             SizedBox(height: 6.h),
             Text(
-              "Fly MM Trip Offer",
-              style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.bold, letterSpacing: 0.3),
+              'Fly MM Trip',
+              style: GoogleFonts.montserrat(
+                color: AppColors.surface.withValues(alpha: 0.9),
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.4,
+              ),
             ),
           ],
         ),
@@ -405,105 +477,79 @@ class _OfferPageState extends State<OfferPage> {
     );
   }
 
-  Widget _buildDetailsButton(SpecialOfferDataEntities item) {
-    return TextButton.icon(
-      style: TextButton.styleFrom(
-        foregroundColor: AppColors.seed,
-        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      onPressed: () => _showOfferDetailsModal(context, item),
-      icon: Text(
-        "Details",
-        style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700),
-      ),
-      label: Icon(Icons.arrow_forward_ios_rounded, size: 11.sp),
-    );
-  }
-
-  // Dashed divider line for coupon card aesthetic
-  Widget _buildDashedLine() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final boxWidth = constraints.constrainWidth();
-        const dashWidth = 5.0;
-        const dashSpace = 3.0;
-        final dashCount = (boxWidth / (dashWidth + dashSpace)).floor();
-        return Flex(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          direction: Axis.horizontal,
-          children: List.generate(dashCount, (_) {
-            return SizedBox(
-              width: dashWidth,
-              height: 1,
-              child: DecoratedBox(decoration: BoxDecoration(color: Colors.grey.shade300)),
-            );
-          }),
-        );
-      },
-    );
-  }
-
-  // Offer Details Page Navigation
-  void _showOfferDetailsModal(BuildContext context, SpecialOfferDataEntities item) {
-    Navigator.pushNamed(context, AppRoutes.exclusiveDealsDetails, arguments: item);
-  }
-
-  // Loading Shimmer List
   Widget _buildLoadingShimmer(double bottomPadding) {
-    return ListView.builder(
-      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, bottomPadding),
+    return ListView.separated(
+      padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, bottomPadding),
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: 4,
+      itemCount: 3,
+      separatorBuilder: (_, _) => SizedBox(height: 14.h),
       itemBuilder: (context, index) {
         return Container(
-          margin: EdgeInsets.only(bottom: 16.h),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(color: const Color(0xFFEEF2F6)),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: AppColors.border, width: 1),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Shimmer.fromColors(
-            baseColor: Colors.grey.shade200,
-            highlightColor: Colors.grey.shade50,
+            baseColor: AppColors.borderLight,
+            highlightColor: AppColors.surface,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Banner shimmer
-                Container(
-                  height: 150.h,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(18.r)),
-                  ),
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Container(color: AppColors.surface),
                 ),
                 Padding(
-                  padding: EdgeInsets.all(16.w),
+                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 14.h),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: double.infinity,
-                        height: 16.h,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4.r)),
+                        height: 15.h,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(4.r),
+                        ),
                       ),
                       SizedBox(height: 8.h),
                       Container(
-                        width: 200.w,
-                        height: 14.h,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4.r)),
-                      ),
-                      SizedBox(height: 14.h),
-                      Container(
-                        width: 120.w,
+                        width: 190.w,
                         height: 12.h,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4.r)),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(4.r),
+                        ),
                       ),
                       SizedBox(height: 14.h),
                       Container(
                         width: double.infinity,
-                        height: 40.h,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10.r)),
+                        height: 1,
+                        color: AppColors.surface,
+                      ),
+                      SizedBox(height: 10.h),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 82.w,
+                            height: 11.h,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(4.r),
+                            ),
+                          ),
+                          Container(
+                            width: 74.w,
+                            height: 12.h,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(4.r),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -516,41 +562,56 @@ class _OfferPageState extends State<OfferPage> {
     );
   }
 
-  // Error State
   Widget _buildErrorState(String message, double bottomPadding) {
     return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(24.w, 32.h, 24.w, bottomPadding),
+        padding: EdgeInsets.fromLTRB(28.w, 32.h, 28.w, bottomPadding),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: EdgeInsets.all(18.w),
-              decoration: BoxDecoration(color: Colors.red.shade50, shape: BoxShape.circle),
-              child: Icon(Icons.error_outline_rounded, size: 48.sp, color: Colors.red.shade400),
+              width: 56.w,
+              height: 56.w,
+              decoration: const BoxDecoration(
+                color: AppColors.seedLight,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.error_outline_rounded, size: 26.sp, color: AppColors.seed),
             ),
             SizedBox(height: 16.h),
             Text(
-              "Unable to Load Offers",
-              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+              'Unable to load offers',
+              style: GoogleFonts.montserrat(
+                fontSize: 16.5.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-            SizedBox(height: 8.h),
+            SizedBox(height: 6.h),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF64748B), height: 1.4),
+              style: GoogleFonts.montserrat(
+                fontSize: 12.5.sp,
+                color: AppColors.textSecondary,
+                height: 1.48,
+              ),
             ),
             SizedBox(height: 20.h),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.seed,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+                foregroundColor: AppColors.surface,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 11.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100.r)),
               ),
               onPressed: _fetchOffers,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text("Try Again"),
+              icon: Icon(Icons.refresh_rounded, size: 17.sp),
+              label: Text(
+                'Try again',
+                style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),
@@ -558,43 +619,60 @@ class _OfferPageState extends State<OfferPage> {
     );
   }
 
-  // Empty State (No offers at all)
   Widget _buildEmptyState(double bottomPadding) {
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(32.w, 32.h, 32.w, bottomPadding),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: EdgeInsets.all(22.w),
-              decoration: BoxDecoration(color: AppColors.seedLightest, shape: BoxShape.circle),
-              child: HugeIcon(icon: HugeIcons.strokeRoundedDiscountTag02, size: 50.sp, color: AppColors.seed),
+              width: 60.w,
+              height: 60.w,
+              decoration: const BoxDecoration(
+                color: AppColors.seedLightest,
+                shape: BoxShape.circle,
+              ),
+              child: HugeIcon(
+                icon: HugeIcons.strokeRoundedDiscountTag02,
+                size: 28.sp,
+                color: AppColors.seed,
+              ),
             ),
-            SizedBox(height: 18.h),
+            SizedBox(height: 16.h),
             Text(
-              "No Active Offers Right Now",
-              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+              'No offers right now',
+              style: GoogleFonts.montserrat(
+                fontSize: 16.5.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-            SizedBox(height: 8.h),
+            SizedBox(height: 6.h),
             Text(
-              "We are working on bringing you exclusive discounts and offers. Please check back soon!",
+              'Check back soon for new travel deals and exclusive fares.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF64748B), height: 1.5),
+              style: GoogleFonts.montserrat(
+                fontSize: 12.5.sp,
+                color: AppColors.textSecondary,
+                height: 1.5,
+              ),
             ),
-            SizedBox(height: 24.h),
+            SizedBox(height: 22.h),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.seed,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+                foregroundColor: AppColors.surface,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 11.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100.r)),
               ),
-              onPressed: () {
-                Navigator.pushNamed(context, AppRoutes.flightSearchFormPage);
-              },
-              icon: const Icon(Icons.flight_takeoff_rounded),
-              label: const Text("Explore Flights"),
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.flightSearchFormPage),
+              icon: Icon(Icons.flight_takeoff_rounded, size: 17.sp),
+              label: Text(
+                'Explore flights',
+                style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),
@@ -602,28 +680,41 @@ class _OfferPageState extends State<OfferPage> {
     );
   }
 
-  // No Filtered Results State
   Widget _buildNoFilteredResultsState(double bottomPadding) {
     return Center(
       child: Padding(
         padding: EdgeInsets.fromLTRB(32.w, 32.h, 32.w, bottomPadding),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.filter_list_off_rounded, size: 40.sp, color: const Color(0xFF94A3B8)),
+            Icon(Icons.filter_list_off_rounded, size: 34.sp, color: AppColors.textSecondary.withValues(alpha: 0.7)),
             SizedBox(height: 12.h),
             Text(
-              "No offers in this category",
-              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600, color: const Color(0xFF334155)),
+              'No offers in this category',
+              style: GoogleFonts.montserrat(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-            SizedBox(height: 6.h),
+            SizedBox(height: 5.h),
             Text(
-              "Try selecting 'All Offers' to see all available deals.",
+              'Select "All" to view every available offer.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.sp, color: const Color(0xFF64748B)),
+              style: GoogleFonts.montserrat(fontSize: 12.5.sp, color: AppColors.textSecondary),
             ),
             SizedBox(height: 14.h),
-            TextButton(onPressed: () => _selectedFilterNotifier.value = 'All', child: const Text("Show All Offers")),
+            TextButton(
+              onPressed: () => _selectedFilterNotifier.value = 'All',
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.seed,
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+              ),
+              child: Text(
+                'Show all offers',
+                style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w700),
+              ),
+            ),
           ],
         ),
       ),
