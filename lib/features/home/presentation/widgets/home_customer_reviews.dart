@@ -72,13 +72,13 @@ class _HomeCustomerReviewsSectionState extends State<HomeCustomerReviewsSection>
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20.w),
                     child: SizedBox(
-                      height: 162.h,
+                      height: 184.h,
                       child: _buildReviewCard(review: reviews.first, width: double.infinity),
                     ),
                   )
                 else
                   SizedBox(
-                    height: 162.h,
+                    height: 184.h,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),

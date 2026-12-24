@@ -99,10 +99,9 @@ class _BlogPageState extends State<BlogPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.scaffoldBg,
       appBar: const CustomAppBar(
-        title: 'Travel Guides & Blogs',
-        subtitle: 'Explore guides, stories & expert tips',
+        title: 'Travel Guides',
         showBackButton: true,
       ),
       body: RefreshIndicator(
@@ -168,13 +167,8 @@ class _BlogPageState extends State<BlogPage> {
                     return CustomScrollView(
                       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                       slivers: [
-                        // Top Search Bar
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 10.h),
-                            child: _buildSearchBar(),
-                          ),
-                        ),
+                        // Clean top spacing (search bar removed for minimal blog browsing)
+                        SliverToBoxAdapter(child: SizedBox(height: 14.h)),
 
                         // Category Filter Chips
                         if (categories.isNotEmpty)
@@ -316,51 +310,51 @@ class _BlogPageState extends State<BlogPage> {
   }
 
   // Search Bar
-  Widget _buildSearchBar() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: TextField(
-        controller: _searchController,
-        style: TextStyle(fontSize: 13.sp, color: const Color(0xFF0F172A)),
-        decoration: InputDecoration(
-          hintText: "Search travel guides, tips & news...",
-          hintStyle: TextStyle(fontSize: 12.5.sp, color: const Color(0xFF94A3B8)),
-          prefixIcon: Padding(
-            padding: EdgeInsets.all(12.w),
-            child: HugeIcon(
-              icon: HugeIcons.strokeRoundedSearch01,
-              size: 18.sp,
-              color: const Color(0xFF94A3B8),
-            ),
-          ),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? GestureDetector(
-                  onTap: () {
-                    _searchController.clear();
-                  },
-                  child: Padding(
-                    padding: EdgeInsets.all(12.w),
-                    child: Icon(Icons.close_rounded, size: 18.sp, color: const Color(0xFF94A3B8)),
-                  ),
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-        ),
-      ),
-    );
-  }
+  // Widget _buildSearchBar() {
+  //   return Container(
+  //     decoration: BoxDecoration(
+  //       color: Colors.white,
+  //       borderRadius: BorderRadius.circular(14.r),
+  //       border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+  //       boxShadow: [
+  //         BoxShadow(
+  //           color: Colors.black.withValues(alpha: 0.03),
+  //           blurRadius: 8,
+  //           offset: const Offset(0, 2),
+  //         ),
+  //       ],
+  //     ),
+  //     child: TextField(
+  //       controller: _searchController,
+  //       style: TextStyle(fontSize: 13.sp, color: const Color(0xFF0F172A)),
+  //       decoration: InputDecoration(
+  //         hintText: "Search travel guides, tips & news...",
+  //         hintStyle: TextStyle(fontSize: 12.5.sp, color: const Color(0xFF94A3B8)),
+  //         prefixIcon: Padding(
+  //           padding: EdgeInsets.all(12.w),
+  //           child: HugeIcon(
+  //             icon: HugeIcons.strokeRoundedSearch01,
+  //             size: 18.sp,
+  //             color: const Color(0xFF94A3B8),
+  //           ),
+  //         ),
+  //         suffixIcon: _searchController.text.isNotEmpty
+  //             ? GestureDetector(
+  //                 onTap: () {
+  //                   _searchController.clear();
+  //                 },
+  //                 child: Padding(
+  //                   padding: EdgeInsets.all(12.w),
+  //                   child: Icon(Icons.close_rounded, size: 18.sp, color: const Color(0xFF94A3B8)),
+  //                 ),
+  //               )
+  //             : null,
+  //         border: InputBorder.none,
+  //         contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   // Category Filter Tabs
   Widget _buildCategoryTabs(
@@ -903,7 +897,7 @@ class _BlogPageState extends State<BlogPage> {
             HugeIcon(icon: HugeIcons.strokeRoundedNews01, size: 36.sp, color: Colors.white.withValues(alpha: 0.85)),
             SizedBox(height: 6.h),
             Text(
-              "Aabroo Travel Guide",
+              "Fly MM Trip Guide",
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 13.sp,

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../../../../app/routes/app_routes.dart';
@@ -65,10 +66,20 @@ class _HomeLatestTravelGuidesSectionState extends State<HomeLatestTravelGuidesSe
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        "Latest Travel Guides & News",
-                        style: TextStyle(color: const Color(0xFF0F172A), fontWeight: FontWeight.bold, letterSpacing: -0.3, fontSize: 13.sp),
+                      Expanded(
+                        child: Text(
+                          'Latest Travel Guides',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.montserrat(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                            fontSize: 16.sp,
+                          ),
+                        ),
                       ),
+                      SizedBox(width: 8.w),
                       GestureDetector(
                         onTap: () {
                           Navigator.pushNamed(context, AppRoutes.blog, arguments: articles);
@@ -78,11 +89,11 @@ class _HomeLatestTravelGuidesSectionState extends State<HomeLatestTravelGuidesSe
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              "View All",
-                              style: TextStyle(color: const Color(0xFFE52020), fontSize: 10.sp, fontWeight: FontWeight.w800),
+                              'View All',
+                              style: GoogleFonts.montserrat(color: AppColors.seed, fontSize: 11.5.sp, fontWeight: FontWeight.w700),
                             ),
                             SizedBox(width: 2.w),
-                            Icon(Icons.chevron_right_rounded, color: const Color(0xFFE52020), size: 14.sp),
+                            Icon(Icons.chevron_right_rounded, color: AppColors.seed, size: 16.sp),
                           ],
                         ),
                       ),
@@ -94,7 +105,7 @@ class _HomeLatestTravelGuidesSectionState extends State<HomeLatestTravelGuidesSe
 
                 // Horizontal Scrollable Cards List
                 SizedBox(
-                  height: 175.h,
+                  height: 180.h,
                   child: ListView.separated(
                     padding: EdgeInsets.symmetric(horizontal: 18.w),
                     scrollDirection: Axis.horizontal,
@@ -178,10 +189,15 @@ class _HomeLatestTravelGuidesSectionState extends State<HomeLatestTravelGuidesSe
                         article.title ?? '',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A), height: 1.22),
+                        style: GoogleFonts.montserrat(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          height: 1.25,
+                        ),
                       ),
 
-                      SizedBox(height: 3.h),
+                      SizedBox(height: 4.h),
 
                       // Snippet (2 lines max)
                       Expanded(
@@ -189,22 +205,27 @@ class _HomeLatestTravelGuidesSectionState extends State<HomeLatestTravelGuidesSe
                           article.thumbnailDetails ?? article.categoryTitle ?? '',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 9.sp, fontWeight: FontWeight.w400, color: const Color(0xFF64748B), height: 1.3),
+                          style: GoogleFonts.montserrat(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w400,
+                            color: AppColors.textSecondary,
+                            height: 1.32,
+                          ),
                         ),
                       ),
 
-                      SizedBox(height: 2.h),
+                      SizedBox(height: 3.h),
 
                       // Read More Link (Right Aligned)
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           Text(
-                            "Read More",
-                            style: TextStyle(fontSize: 9.5.sp, fontWeight: FontWeight.w700, color: AppColors.seed),
+                            'Read More',
+                            style: GoogleFonts.montserrat(fontSize: 10.5.sp, fontWeight: FontWeight.w700, color: AppColors.seed),
                           ),
                           SizedBox(width: 3.w),
-                          Icon(Icons.arrow_forward_rounded, size: 11.sp, color: AppColors.seed),
+                          Icon(Icons.arrow_forward_rounded, size: 12.sp, color: AppColors.seed),
                         ],
                       ),
                     ],

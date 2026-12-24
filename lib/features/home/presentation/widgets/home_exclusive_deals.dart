@@ -70,7 +70,12 @@ class _HomeExclusiveDealsSectionState extends State<HomeExclusiveDealsSection> {
                     children: [
                       Text(
                         "Exclusive Deals",
-                        style: GoogleFonts.montserrat(color: const Color(0xFF0F172A), fontWeight: FontWeight.bold, letterSpacing: -0.3),
+                        style: GoogleFonts.montserrat(
+                          color: AppColors.textPrimary,
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
                       ),
                       GestureDetector(
                         onTap: () {
@@ -82,10 +87,10 @@ class _HomeExclusiveDealsSectionState extends State<HomeExclusiveDealsSection> {
                           children: [
                             Text(
                               "View All",
-                              style: GoogleFonts.montserrat(color: const Color(0xFFE52020), fontSize: 10.sp, fontWeight: FontWeight.w800),
+                              style: GoogleFonts.montserrat(color: AppColors.seed, fontSize: 11.5.sp, fontWeight: FontWeight.w700),
                             ),
                             SizedBox(width: 2.w),
-                            Icon(Icons.chevron_right_rounded, color: const Color(0xFFE52020), size: 14.sp),
+                            Icon(Icons.chevron_right_rounded, color: AppColors.seed, size: 16.sp),
                           ],
                         ),
                       ),
