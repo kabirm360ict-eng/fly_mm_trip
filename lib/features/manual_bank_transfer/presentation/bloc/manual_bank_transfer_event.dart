@@ -44,3 +44,10 @@ class GetManualBankTransferListEvent extends ManualBankTransferEvent {
   @override
   List<Object?> get props => [];
 }
+
+class GetBankDetailsEvent extends ManualBankTransferEvent {
+  const GetBankDetailsEvent();
+
+  @override
+  List<Object?> get props => [];
+}

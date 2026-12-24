@@ -203,6 +203,8 @@ import '../../features/manual_bank_transfer/data/repositories_impl/manual_bank_t
     as _i14;
 import '../../features/manual_bank_transfer/domain/repositories/manual_bank_transfer_repository.dart'
     as _i1045;
+import '../../features/manual_bank_transfer/domain/usecases/get_bank_details_usecase.dart'
+    as _i107;
 import '../../features/manual_bank_transfer/domain/usecases/get_manual_bank_transfer_list_usecase.dart'
     as _i806;
 import '../../features/manual_bank_transfer/domain/usecases/submit_manual_bank_transfer_usecase.dart'
@@ -416,12 +418,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i213.MoneyReceiptRemoteDataSource>(),
       ),
     );
-    gh.factory<_i870.ManualBankTransferBloc>(
-      () => _i870.ManualBankTransferBloc(
-        gh<_i229.SubmitManualBankTransferUsecase>(),
-        gh<_i806.GetManualBankTransferListUsecase>(),
-      ),
-    );
     gh.lazySingleton<_i962.AuthRepositories>(
       () => _i838.AuthRepositoriesImpl(
         gh<_i182.AuthRemoteDataSource>(),
@@ -445,6 +441,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i286.UpdateProfileUseCase>(
       () => _i286.UpdateProfileUseCase(gh<_i367.ProfileRepositories>()),
+    );
+    gh.lazySingleton<_i107.GetBankDetailsUsecase>(
+      () => _i107.GetBankDetailsUsecase(
+        gh<_i1045.ManualBankTransferRepository>(),
+      ),
     );
     gh.lazySingleton<_i788.ChangePasswordUsecase>(
       () => _i788.ChangePasswordUsecase(gh<_i962.AuthRepositories>()),
@@ -599,6 +600,13 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i641.SpecialOfferBloc(
         gh<_i245.GetSpecialOfferUsecase>(),
         gh<_i826.SpecialOfferDetailsUsecase>(),
+      ),
+    );
+    gh.factory<_i870.ManualBankTransferBloc>(
+      () => _i870.ManualBankTransferBloc(
+        gh<_i229.SubmitManualBankTransferUsecase>(),
+        gh<_i806.GetManualBankTransferListUsecase>(),
+        gh<_i107.GetBankDetailsUsecase>(),
       ),
     );
     gh.factory<_i829.SearchUmrahPackageUsecase>(

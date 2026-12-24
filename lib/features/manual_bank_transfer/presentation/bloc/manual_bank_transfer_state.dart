@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/bank_details_response_entities.dart';
 import '../../domain/entities/manual_bank_transfer_list_response_entities.dart';
 import '../../domain/entities/manual_bank_transfer_response_entities.dart';
 
@@ -46,6 +47,26 @@ class ManualBankTransferListFailureState extends ManualBankTransferState {
   final String message;
 
   const ManualBankTransferListFailureState(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}
+
+class BankDetailsLoadingState extends ManualBankTransferState {}
+
+class BankDetailsLoadedState extends ManualBankTransferState {
+  final BankDetailsResponseEntities response;
+
+  const BankDetailsLoadedState(this.response);
+
+  @override
+  List<Object?> get props => [response];
+}
+
+class BankDetailsFailureState extends ManualBankTransferState {
+  final String message;
+
+  const BankDetailsFailureState(this.message);
 
   @override
   List<Object?> get props => [message];

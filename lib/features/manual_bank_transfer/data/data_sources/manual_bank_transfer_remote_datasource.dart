@@ -2,6 +2,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/constant/app_urls.dart';
 import '../../../../core/local_db/auth_db.dart';
 import '../../../../core/network/api_client.dart';
+import '../models/bank_details_response_model.dart';
 import '../models/manual_bank_transfer_list_response_model.dart';
 import '../models/manual_bank_transfer_response_model.dart';
 
@@ -63,5 +64,10 @@ class ManualBankTransferRemoteDataSource {
       tokenAuthorization: token,
     );
     return ManualBankTransferListResponseModel.fromJson(response);
+  }
+
+  Future<BankDetailsResponseModel> getBankDetails() async {
+    final response = await _apiClient.get(url: AppUrls.bankDetails);
+    return BankDetailsResponseModel.fromJson(response);
   }
 }

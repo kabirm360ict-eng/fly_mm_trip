@@ -52,6 +52,7 @@ class AppUrls {
   // payment
   static const String sslPayment = "/b2c/payment/ssl";
   static const String manualBankTransfer = "/b2c/manual-bank-transfer";
+  static const String bankDetails = "/public/common/bank-details";
 
   // profile
   static const String getProfile = "/b2c/profile";
