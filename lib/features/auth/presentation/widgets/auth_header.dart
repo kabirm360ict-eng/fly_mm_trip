@@ -7,6 +7,8 @@ import '../../../../core/constant/app_images.dart';
 
 /// Premium dark-navy hero banner used with a rounded-top white sheet
 /// across the authentication flow (no wavy curves).
+/// Uses [BoxConstraints.minHeight] instead of a fixed height so large
+/// SafeArea insets (Dynamic Island/notch) or text scaling never overflow.
 class AuthHeader extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -29,7 +31,7 @@ class AuthHeader extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      height: height.h,
+      constraints: BoxConstraints(minHeight: height.h),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -68,12 +70,13 @@ class AuthHeader extends StatelessWidget {
             ),
           ),
 
-          // Content
+          // Content sized naturally so it never overflows under large insets
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 34.h),
+              padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 42.h),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   // Top row with optional back button
@@ -108,7 +111,7 @@ class AuthHeader extends StatelessWidget {
                     ),
                   ),
 
-                  const Spacer(),
+                  SizedBox(height: 10.h),
 
                   // Crisp Brand Logo Pill
                   Container(
@@ -129,14 +132,14 @@ class AuthHeader extends StatelessWidget {
                     ),
                   ),
 
-                  SizedBox(height: 14.h),
+                  SizedBox(height: 12.h),
 
                   // Title
                   Text(
                     title,
                     textAlign: TextAlign.center,
                     style: GoogleFonts.montserrat(
-                      fontSize: 25.sp,
+                      fontSize: 24.sp,
                       fontWeight: FontWeight.w800,
                       color: AppColors.surface,
                       letterSpacing: -0.4,
@@ -160,7 +163,6 @@ class AuthHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Spacer(),
                 ],
               ),
             ),
