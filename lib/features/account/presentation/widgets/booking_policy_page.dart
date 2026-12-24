@@ -74,7 +74,7 @@ class _BookingPolicyPageState extends State<BookingPolicyPage> {
       number: 6,
       title: 'Inadequate Contact Address',
       description:
-          "The passenger's contact address is a mandatory element to create a PNR. All contact details such as phone number, mobile number, and email address for both ends must be available in the booking. If any important journey information cannot be communicated due to inadequate contact details, the concerned party will be held responsible.",
+          "The passenger's contact address is a mandatory element to create a PNR. All contact details such as phone number, mobile number and email address for both ends must be available in the booking. If any important journey information cannot be communicated due to inadequate contact details, the concerned party will be held responsible.",
     ),
     BookingPolicyItem(
       number: 7,
@@ -92,7 +92,7 @@ class _BookingPolicyPageState extends State<BookingPolicyPage> {
       number: 9,
       title: 'No-Show',
       description:
-          'A No-Show occurs when a passenger misses the flight or fails to cancel a booking (ticketed or un-ticketed) that is no longer required, leading to spoilage of inventory. Airlines will cancel all subsequent segments following the No-Show segment. Cancellation requirements may vary from 24 to 72 hours prior to departure — check with the specific airline.',
+          'A No-Show occurs when a passenger misses the flight or fails to cancel a booking (ticketed or un-ticketed) that is no longer required, leading to spoilage of inventory. Airlines will cancel all subsequent segments following the No-Show segment. Cancellation requirements may vary from 24 to 72 hours prior to departure. Check with the specific airline.',
     ),
     BookingPolicyItem(
       number: 10,
@@ -188,7 +188,7 @@ class _BookingPolicyPageState extends State<BookingPolicyPage> {
       number: 23,
       title: 'PNR Restriction',
       description:
-          'Sharing a PNR from a foreign customer PCC to take advantage of fare or conversion rate differences, or for any other reason, is strictly prohibited. Any ADM resulting from such actions will be the sole responsibility of the customer.',
+          'Sharing a PNR from a foreign customer PCC to take advantage of fare or conversion rate differences or for any other reason, is strictly prohibited. Any ADM resulting from such actions will be the sole responsibility of the customer.',
     ),
   ];
 

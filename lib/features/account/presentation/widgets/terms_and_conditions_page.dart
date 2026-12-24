@@ -85,8 +85,8 @@ class _TermsAndConditionsPageState extends State<TermsAndConditionsPage> {
               number: 1,
               title: 'Terms & Conditions',
               paragraphs: [
-                'Before utilizing any travel service provided by FlymmTrip Travels, please read these Terms & Conditions carefully. FlymmTrip Travels reserves the right to modify, update, or amend these terms at any time without prior notice.',
-                'By accessing our platform, booking tickets, or availing of any of our services, you acknowledge that you have read, understood, and consented to comply with all stated provisions. If you do not accept these conditions, please refrain from using our platform or booking our services.',
+                'Before utilizing any travel service provided by FlymmTrip Travels, please read these Terms & Conditions carefully. FlymmTrip Travels reserves the right to modify, update or amend these terms at any time without prior notice.',
+                'By accessing our platform, booking tickets or availing of any of our services, you acknowledge that you have read, understood and consented to comply with all stated provisions. If you do not accept these conditions, please refrain from using our platform or booking our services.',
               ],
             ),
             SizedBox(height: 10.h),
@@ -95,8 +95,8 @@ class _TermsAndConditionsPageState extends State<TermsAndConditionsPage> {
               number: 2,
               title: 'Our Role',
               paragraphs: [
-                'FlymmTrip Travels operates as a travel facilitator connecting customers with verified airlines, hotels, tour operators, visa service suppliers, and auxiliary travel partners.',
-                'We do not own, control, or operate airlines, hotels, or third-party transportation systems. Consequently, FlymmTrip Travels shall not be held liable for schedule changes, flight delays, cancellations, overbookings, or service deficiencies caused directly by third-party suppliers.',
+                'FlymmTrip Travels operates as a travel facilitator connecting customers with verified airlines, hotels, tour operators, visa service suppliers and auxiliary travel partners.',
+                'We do not own, control or operate airlines, hotels or third-party transportation systems. Consequently, FlymmTrip Travels shall not be held liable for schedule changes, flight delays, cancellations, overbookings or service deficiencies caused directly by third-party suppliers.',
               ],
             ),
             SizedBox(height: 10.h),
@@ -105,8 +105,8 @@ class _TermsAndConditionsPageState extends State<TermsAndConditionsPage> {
               number: 3,
               title: 'Booking Policy',
               paragraphs: [
-                'Every booking created via FlymmTrip Travels is strictly governed by the individual policies of the respective carrier, hotel, or service provider.',
-                "Customers are exclusively accountable for providing precise passenger data including full legal names (exactly as shown on the passport), passport expiry dates, dates of birth, and reachable contact details. Any monetary penalty or disruption arising from inaccurate details shall remain the customer's sole responsibility.",
+                'Every booking created via FlymmTrip Travels is strictly governed by the individual policies of the respective carrier, hotel or service provider.',
+                "Customers are exclusively accountable for providing precise passenger data including full legal names (exactly as shown on the passport), passport expiry dates, dates of birth and reachable contact details. Any monetary penalty or disruption arising from inaccurate details shall remain the customer's sole responsibility.",
               ],
               callout: 'Important: Bookings are finalized only upon verified settlement of the full fare and receipt of confirmation from the underlying supplier.',
             ),
@@ -157,7 +157,7 @@ class _TermsAndConditionsPageState extends State<TermsAndConditionsPage> {
               title: 'Ticketing Guidelines & Baggage Policy',
               paragraphs: [
                 'Passenger names cannot be altered or corrected once an e-ticket has been generated. Please double-check spelling before final checkout.',
-                'Baggage limits differ per carrier, route, and fare class. When transit journeys involve different ticket bookings or unpartnered airlines, passengers may have to clear customs, re-check baggage, and settle independent check-in charges.',
+                'Baggage limits differ per carrier, route and fare class. When transit journeys involve different ticket bookings or unpartnered airlines, passengers may have to clear customs, re-check baggage and settle independent check-in charges.',
               ],
             ),
             SizedBox(height: 10.h),
@@ -169,7 +169,7 @@ class _TermsAndConditionsPageState extends State<TermsAndConditionsPage> {
               number: 10,
               title: 'Account Security & Privacy',
               paragraphs: [
-                'We implement industry-standard 2FA (Two-Factor Authentication) and encryption. Customers are personally responsible for protecting OTPs and login passwords. Personal information is processed exclusively for ticketing, hotel booking, and regulatory reporting in adherence to applicable privacy regulations.',
+                'We implement industry-standard 2FA (Two-Factor Authentication) and encryption. Customers are personally responsible for protecting OTPs and login passwords. Personal information is processed exclusively for ticketing, hotel booking and regulatory reporting in adherence to applicable privacy regulations.',
               ],
             ),
             SizedBox(height: 10.h),
@@ -441,7 +441,7 @@ class _TermsAndConditionsPageState extends State<TermsAndConditionsPage> {
           SizedBox(height: 12.h),
           _buildSubHeading('Refund Processing'),
           SizedBox(height: 6.h),
-          _buildBullet('All refunds are processed strictly according to fare rules set by the respective airline, hotel, or supplier.'),
+          _buildBullet('All refunds are processed strictly according to fare rules set by the respective airline, hotel or supplier.'),
           _buildBullet('Non-refundable tickets or promotional fares cannot be refunded under any circumstance.'),
           _buildBullet('Approved refunds are returned to the original source account and typically require 7 to 10 working days, depending upon bank clearance cycles.'),
           SizedBox(height: 12.h),
@@ -671,7 +671,7 @@ class _TermsAndConditionsPageState extends State<TermsAndConditionsPage> {
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  'By accessing, booking, or using any service through FlymmTrip Travels, you confirm that you have read, understood, and agreed to be bound by these Terms & Conditions in full.',
+                  'By accessing, booking or using any service through FlymmTrip Travels, you confirm that you have read, understood and agreed to be bound by these Terms & Conditions in full.',
                   style: GoogleFonts.montserrat(
                     color: AppColors.textPrimary,
                     fontSize: 11.5.sp,

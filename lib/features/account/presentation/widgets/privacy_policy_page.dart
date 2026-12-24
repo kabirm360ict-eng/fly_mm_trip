@@ -44,14 +44,14 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
     _PrivacySection(
       number: 1,
       title: 'Information We Collect',
-      description: 'To issue travel documents, process payments, and ensure border compliance, we collect essential traveler credentials:',
+      description: 'To issue travel documents, process payments and ensure border compliance, we collect essential traveler credentials:',
       bullets: [
-        'Contact Details: Full names, verified email addresses, mobile numbers, and emergency contact points.',
-        'Traveler & Identity Data: Date of birth, gender, nationality, passport details, visa documentation, and frequent flyer IDs.',
-        'Reservation Records: Flight itineraries, hotel bookings, tour and Umrah packages, baggage selections, and fare classes.',
-        'Billing & Payment Records: Transaction identifiers, gateway tokens, and verified payment statuses (we do not store raw card credentials).',
-        'Account & Session Footprint: Login authentication records, OTP validations, customer service logs, and dispute histories.',
-        'Telemetry & System Data: IP addresses, browser agents, operating systems, security tokens, and diagnostic cookie metrics.',
+        'Contact Details: Full names, verified email addresses, mobile numbers and emergency contact points.',
+        'Traveler & Identity Data: Date of birth, gender, nationality, passport details, visa documentation and frequent flyer IDs.',
+        'Reservation Records: Flight itineraries, hotel bookings, tour and Umrah packages, baggage selections and fare classes.',
+        'Billing & Payment Records: Transaction identifiers, gateway tokens and verified payment statuses (we do not store raw card credentials).',
+        'Account & Session Footprint: Login authentication records, OTP validations, customer service logs and dispute histories.',
+        'Telemetry & System Data: IP addresses, browser agents, operating systems, security tokens and diagnostic cookie metrics.',
       ],
     ),
     _PrivacySection(
@@ -59,23 +59,23 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
       title: 'How We Utilize Your Data',
       description: 'Your data is processed strictly to execute booked services and meet regulatory air travel requirements:',
       bullets: [
-        'Fulfilling bookings, issuing e-tickets, confirming hotel lodging, processing visas, and managing changes or cancellations.',
-        'Validating customer identity, payment authorization, and mitigating fraudulent transactions.',
-        'Dispatching vital journey communications, schedule alerts, gate revisions, and refund status notifications.',
+        'Fulfilling bookings, issuing e-tickets, confirming hotel lodging, processing visas and managing changes or cancellations.',
+        'Validating customer identity, payment authorization and mitigating fraudulent transactions.',
+        'Dispatching vital journey communications, schedule alerts, gate revisions and refund status notifications.',
         'Supplying round-the-clock emergency travel assistance and customer service escalation.',
-        'Enhancing website reliability, core infrastructure performance, and risk management systems.',
-        'Adhering to mandatory immigration manifests, civil aviation rules, and anti-money laundering (AML) frameworks.',
+        'Enhancing website reliability, core infrastructure performance and risk management systems.',
+        'Adhering to mandatory immigration manifests, civil aviation rules and anti-money laundering (AML) frameworks.',
       ],
     ),
     _PrivacySection(
       number: 3,
       title: 'Third-Party Data Disclosures',
-      description: 'FlymmTrip Travels does not sell, lease, or monetize customer data. Necessary disclosures are strictly restricted to:',
+      description: 'FlymmTrip Travels does not sell, lease or monetize customer data. Necessary disclosures are strictly restricted to:',
       bullets: [
-        'Aviation & Hospitality Partners: Direct airlines, Global Distribution Systems (GDS like Amadeus/Sabre), hotels, and local ground handlers.',
-        'Banking & Payment Gateways: Authorized financial switches, central clearinghouses, and payment processors to complete transactions.',
-        'Service Infrastructure: Encrypted cloud infrastructure providers, SMS alert gateways, and automated customer desk services.',
-        'Governmental & Law Enforcement: Immigration authorities, border security agencies, and judicial bodies when required by legal mandate.',
+        'Aviation & Hospitality Partners: Direct airlines, Global Distribution Systems (GDS like Amadeus/Sabre), hotels and local ground handlers.',
+        'Banking & Payment Gateways: Authorized financial switches, central clearinghouses and payment processors to complete transactions.',
+        'Service Infrastructure: Encrypted cloud infrastructure providers, SMS alert gateways and automated customer desk services.',
+        'Governmental & Law Enforcement: Immigration authorities, border security agencies and judicial bodies when required by legal mandate.',
       ],
     ),
     _PrivacySection(
@@ -83,14 +83,14 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
       title: 'Payment Security & Encryption',
       bullets: [
         'All digital transactions are encrypted using enterprise-grade Secure Sockets Layer (SSL/TLS) channels directly with PCI-DSS certified payment gateways.',
-        'Flymmtrip Travels does not store sensitive card numbers (PAN), CVV/CVC security codes, or PIN credentials on any internal storage systems.',
+        'Flymmtrip Travels does not store sensitive card numbers (PAN), CVV/CVC security codes or PIN credentials on any internal storage systems.',
       ],
     ),
     _PrivacySection(
       number: 5,
       title: 'Cookies & Analytical Technologies',
       bullets: [
-        'We utilize essential session tokens and analytics tracking to retain search parameters, secure logins, and analyze site performance.',
+        'We utilize essential session tokens and analytics tracking to retain search parameters, secure logins and analyze site performance.',
         'You can configure your browser preferences to reject non-essential cookies; however, certain portal functions and stored searches may become unavailable.',
       ],
     ),
@@ -99,14 +99,14 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
       title: 'Data Retention Period',
       bullets: [
         'We retain customer personal information only for the duration necessary to deliver contracted travel services and resolve post-journey requirements.',
-        'Statutory accounting records, tax invoices, and ticket purchase audits are held in encrypted archives as mandated by aviation laws and tax authorities.',
+        'Statutory accounting records, tax invoices and ticket purchase audits are held in encrypted archives as mandated by aviation laws and tax authorities.',
       ],
     ),
     _PrivacySection(
       number: 7,
       title: 'Organizational Data Protection',
       bullets: [
-        'We enforce role-based access management, internal firewall protections, and regular vulnerability scanning to prevent data compromise or intrusion.',
+        'We enforce role-based access management, internal firewall protections and regular vulnerability scanning to prevent data compromise or intrusion.',
         'Travelers remain responsible for protecting their account login details and one-time verification passwords (OTPs) from unauthorized third parties.',
       ],
     ),
@@ -114,7 +114,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
       number: 8,
       title: 'Traveler Responsibilities',
       bullets: [
-        'Ensure all passenger spellings, birth dates, and passport expiration dates precisely match national travel documents prior to issuance.',
+        'Ensure all passenger spellings, birth dates and passport expiration dates precisely match national travel documents prior to issuance.',
         'Maintain active safeguards around OTP notifications and booking reference numbers (PNRs).',
         'Alert our compliance team immediately if you suspect unauthorized access or modification to your itinerary.',
       ],
@@ -123,7 +123,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
       number: 9,
       title: 'Your Rights & Choices',
       bullets: [
-        'Travelers have the right to inspect, correct, or request the purging of their stored personal profiles, subject to active ticket obligations and statutory record requirements.',
+        'Travelers have the right to inspect, correct or request the purging of their stored personal profiles, subject to active ticket obligations and statutory record requirements.',
         'Marketing newsletter opt-outs can be triggered anytime via the unsubscribe link, though core booking transactional notices will continue uninterrupted.',
       ],
     ),
@@ -137,13 +137,13 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
       number: 11,
       title: 'External & Third-Party Links',
       description:
-          'Our website may link out to airline check-in engines, consular portals, or external partner sites. Flymmtrip Travels is not responsible for the privacy frameworks or content maintained by outside web services.',
+          'Our website may link out to airline check-in engines, consular portals or external partner sites. Flymmtrip Travels is not responsible for the privacy frameworks or content maintained by outside web services.',
     ),
     _PrivacySection(
       number: 12,
       title: 'Policy Revisions & Updates',
       description:
-          'We reserve the right to amend this Privacy Policy to align with new aviation regulations, statutory directives, or operational updates. All revisions take effect instantly upon publication.',
+          'We reserve the right to amend this Privacy Policy to align with new aviation regulations, statutory directives or operational updates. All revisions take effect instantly upon publication.',
     ),
   ];
 
@@ -273,7 +273,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
                 ),
                 SizedBox(height: 6.h),
                 Text(
-                  'Learn how FlymmTrip Travels collects, stores, and protects personal information across our booking platforms and operational services.',
+                  'Learn how FlymmTrip Travels collects, stores and protects personal information across our booking platforms and operational services.',
                   style: GoogleFonts.montserrat(
                     color: AppColors.surface.withValues(alpha: 0.80),
                     fontSize: 12.sp,

@@ -127,8 +127,8 @@ class _CancellationRefundPolicyPageState extends State<CancellationRefundPolicyP
               number: 3,
               title: 'Cancellation & Refund Guidelines',
               paragraphs: const [
-                'All ticket cancellations and refunds are strictly subject to individual airline rules, fare conditions, and applicable statutory penalties. Airline cancellation charges and administrative handling fees will be deducted from the final refund amount.',
-                'To initiate a cancellation, date change, or reissue, submit a request via our support portal or email us at info@flymmtrip.com. No ticket modifications will be executed without formal customer authorization.',
+                'All ticket cancellations and refunds are strictly subject to individual airline rules, fare conditions and applicable statutory penalties. Airline cancellation charges and administrative handling fees will be deducted from the final refund amount.',
+                'To initiate a cancellation, date change or reissue, submit a request via our support portal or email us at info@flymmtrip.com. No ticket modifications will be executed without formal customer authorization.',
               ],
             ),
             SizedBox(height: 10.h),
@@ -138,7 +138,7 @@ class _CancellationRefundPolicyPageState extends State<CancellationRefundPolicyP
               title: 'Settlement Timeline',
               bullets: const [
                 'Refund settlement usually completes within 7 to 10 working days after the refund is approved.',
-                'Credit turnaround depends on issuing banks, payment gateways, and airline approvals.',
+                'Credit turnaround depends on issuing banks, payment gateways and airline approvals.',
                 'Disbursed amounts reflect net balances after non-refundable taxes and penalty deductions.',
               ],
             ),
@@ -159,7 +159,7 @@ class _CancellationRefundPolicyPageState extends State<CancellationRefundPolicyP
               number: 6,
               title: 'Child to Adult Age Transition',
               paragraphs: const [
-                'If a child passenger crosses the age threshold into adulthood according to airline rules before the revised travel date, the reissue fare will require paying the fare difference between child and adult rates, the adult reissue penalty, and any airline administrative surcharges.',
+                'If a child passenger crosses the age threshold into adulthood according to airline rules before the revised travel date, the reissue fare will require paying the fare difference between child and adult rates, the adult reissue penalty and any airline administrative surcharges.',
               ],
             ),
             SizedBox(height: 10.h),
@@ -171,7 +171,7 @@ class _CancellationRefundPolicyPageState extends State<CancellationRefundPolicyP
               number: 8,
               title: 'Force Majeure & Boarding Advisory',
               bullets: const [
-                'Standard cancellation terms may be suspended during force majeure events (e.g., strikes, political crises, natural disasters, epidemics, or airspace closures). Carrier-mandated emergency rules will apply.',
+                'Standard cancellation terms may be suspended during force majeure events (e.g., strikes, political crises, natural disasters, epidemics or airspace closures). Carrier-mandated emergency rules will apply.',
                 'Check-in counters close 90 minutes prior to departure for international flights and 30 minutes prior for domestic routes.',
               ],
             ),
@@ -239,7 +239,7 @@ class _CancellationRefundPolicyPageState extends State<CancellationRefundPolicyP
                 ),
                 SizedBox(height: 6.h),
                 Text(
-                  'Clear guidelines on ticket cancellations, date changes, carrier conditions, and processing schedules.',
+                  'Clear guidelines on ticket cancellations, date changes, carrier conditions and processing schedules.',
                   style: GoogleFonts.montserrat(
                     color: AppColors.surface.withValues(alpha: 0.84),
                     fontSize: 12.sp,
@@ -460,7 +460,7 @@ class _CancellationRefundPolicyPageState extends State<CancellationRefundPolicyP
           SizedBox(height: 8.h),
           _buildAirlineRestrictionTile(
             'Air Arabia',
-            'Tickets are completely non-refundable, non-changeable, and non-reroutable once issued.',
+            'Tickets are completely non-refundable, non-changeable and non-reroutable once issued.',
           ),
         ],
       ),
@@ -539,7 +539,7 @@ class _CancellationRefundPolicyPageState extends State<CancellationRefundPolicyP
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'Our operations team assists with cancellations, queries, and refunds.',
+                      'Our operations team assists with cancellations, queries and refunds.',
                       style: GoogleFonts.montserrat(
                         fontSize: 11.5.sp,
                         color: AppColors.textSecondary,

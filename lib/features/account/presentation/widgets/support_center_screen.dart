@@ -176,7 +176,7 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
                                   iconColor: AppColors.seed,
                                   iconBg: AppColors.seedLight,
                                   title: '24/7 Hotline',
-                                  subtitle: 'Instant booking support, changes, and urgent travel inquiries.',
+                                  subtitle: 'Instant booking support, changes and urgent travel inquiries.',
                                   value: _hotline,
                                   onCopy: () => _copyToClipboard(context, _hotline, 'Hotline number'),
                                   primaryLabel: 'Call Now',
@@ -191,7 +191,7 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
                                   iconColor: AppColors.success,
                                   iconBg: AppColors.success.withValues(alpha: 0.12),
                                   title: 'WhatsApp Support',
-                                  subtitle: 'Fast chat assistance, document sharing, and quick ticket resolutions.',
+                                  subtitle: 'Fast chat assistance, document sharing and quick ticket resolutions.',
                                   value: _hotline,
                                   statusBadge: 'ACTIVE',
                                   onCopy: () => _copyToClipboard(context, _hotline, 'WhatsApp number'),
@@ -207,7 +207,7 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
                                   iconColor: AppColors.heroDarkEnd,
                                   iconBg: AppColors.heroDarkEnd.withValues(alpha: 0.10),
                                   title: 'Email Support',
-                                  subtitle: 'Detailed queries, feedback, and custom group quotation requests.',
+                                  subtitle: 'Detailed queries, feedback and custom group quotation requests.',
                                   value: _email,
                                   onCopy: () => _copyToClipboard(context, _email, 'Email address'),
                                   primaryLabel: 'Write an Email',
@@ -251,7 +251,7 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
                                       ),
                                       SizedBox(height: 4.h),
                                       Text(
-                                        'Face-to-face consultation, visa file submission, or cash ticket booking.',
+                                        'Face-to-face consultation, visa file submission or cash ticket booking.',
                                         textAlign: TextAlign.center,
                                         style: GoogleFonts.montserrat(
                                           color: AppColors.textSecondary,
@@ -382,7 +382,7 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
                   ),
                   SizedBox(height: 6.h),
                   Text(
-                    'Questions about flights, visas, holiday packages, or Umrah? Our travel advisors are available 24/7.',
+                    'Questions about flights, visas, holiday packages or Umrah? Our travel advisors are available 24/7.',
                     style: GoogleFonts.montserrat(
                       color: AppColors.surface.withValues(alpha: 0.80),
                       fontSize: 12.sp,
@@ -958,7 +958,7 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
                 ),
                 SizedBox(height: 5.h),
                 Text(
-                  'Follow us for exclusive flash flight deals, Umrah updates, visa tips, and travel inspiration.',
+                  'Follow us for exclusive flash flight deals, Umrah updates, visa tips and travel inspiration.',
                   style: GoogleFonts.montserrat(
                     color: AppColors.surface.withValues(alpha: 0.78),
                     fontSize: 12.sp,
