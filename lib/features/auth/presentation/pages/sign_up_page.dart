@@ -91,11 +91,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
   void _goToSignIn() {
     HapticFeedback.selectionClick();
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    } else {
-      Navigator.pushReplacementNamed(context, AppRoutes.signIn);
-    }
+    Navigator.pushReplacementNamed(context, AppRoutes.signIn);
   }
 
   void _showErrorSnackBar(String message) {

@@ -120,7 +120,7 @@ class _SignInPageState extends State<SignInPage> {
 
   void _goToSignUp() {
     HapticFeedback.selectionClick();
-    Navigator.pushNamed(context, AppRoutes.signUp);
+    Navigator.pushReplacementNamed(context, AppRoutes.signUp);
   }
 
   @override
