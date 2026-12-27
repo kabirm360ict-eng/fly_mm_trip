@@ -590,7 +590,7 @@ class _BookingSupportDialogState extends State<BookingSupportDialog> {
                   final firstName = traveler.firstName?.toString() ?? '';
                   final lastName = traveler.lastName?.toString() ?? '';
                   final paxName = '$firstName $lastName'.trim();
-                  final displayName = paxName.isNotEmpty ? ', $paxName' : 'Traveler ${index + 1}';
+                  final displayName = paxName.isNotEmpty ? paxName : 'Traveler ${index + 1}';
 
                   return InkWell(
                     onTap: isLoading
@@ -622,17 +622,23 @@ class _BookingSupportDialogState extends State<BookingSupportDialog> {
                             child: Text(
                               issuingAirline,
                               style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w500, color: Colors.black87),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           Expanded(
                             flex: 3,
                             child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisAlignment: MainAxisAlignment.end,
                               children: [
                                 if (traveler.ticketNumber != null && traveler.ticketNumber.toString().isNotEmpty) ...[
-                                  Text(
-                                    traveler.ticketNumber.toString(),
-                                    style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade700),
+                                  Flexible(
+                                    child: Text(
+                                      traveler.ticketNumber.toString(),
+                                      style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade700),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                   SizedBox(width: 6.w),
                                 ],

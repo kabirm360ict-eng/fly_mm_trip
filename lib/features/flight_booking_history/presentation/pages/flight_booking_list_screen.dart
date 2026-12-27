@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../../../core/widgets/navigation_service.dart';
 import '../../../home/presentation/widgets/home_bottom_nav_bar.dart';
-import '../bloc/flight_booking_list_bloc.dart';
 import '../../domain/entities/get_flight_booking_list_entities.dart';
-import '../widgets/booking_card.dart';
+import '../bloc/flight_booking_list_bloc.dart';
 import '../utils/flight_booking_ui_helper.dart';
+import '../widgets/booking_card.dart';
 
 class FlightBookingListScreen extends StatefulWidget {
   final bool showBackButton;
@@ -26,18 +29,6 @@ class _FlightBookingListScreenState extends State<FlightBookingListScreen> {
   @override
   void initState() {
     super.initState();
-    // if (!AuthService.isLoggedIn) {
-    //   if (!widget.fromBottomNav) {
-    //     WidgetsBinding.instance.addPostFrameCallback((_) {
-    //       Navigator.pushReplacementNamed(
-    //         context,
-    //         AppRoutes.signIn,
-    //         arguments: SignInPageArgs(targetRoute: AppRoutes.flightBookingListScreen),
-    //       );
-    //     });
-    //   }
-    //   return;
-    // }
     context.read<FlightBookingListBloc>().add(const FetchFlightBookingListEvent());
   }
 
@@ -50,86 +41,107 @@ class _FlightBookingListScreenState extends State<FlightBookingListScreen> {
   }
 
   void _showStatusFilterBottomSheet() {
+    HapticFeedback.selectionClick();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24.r))),
       builder: (context) {
         return DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          maxChildSize: 0.9,
-          minChildSize: 0.4,
+          initialChildSize: 0.58,
+          maxChildSize: 0.88,
+          minChildSize: 0.38,
           expand: false,
           builder: (context, scrollController) {
             return Column(
               children: [
-                const SizedBox(height: 12),
+                SizedBox(height: 10.h),
                 Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                  width: 38.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16.h),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Filter by Status',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+                        style: GoogleFonts.montserrat(
+                          fontSize: 16.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -0.2,
+                        ),
                       ),
-                      GestureDetector(
+                      InkWell(
                         onTap: () => Navigator.pop(context),
+                        borderRadius: BorderRadius.circular(20.r),
                         child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(color: Colors.grey.shade100, shape: BoxShape.circle),
-                          child: const Icon(Icons.close, color: Colors.black54, size: 18),
+                          width: 32.w,
+                          height: 32.w,
+                          decoration: const BoxDecoration(
+                            color: AppColors.borderLight,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.close_rounded, color: AppColors.textSecondary, size: 18.sp),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Divider(height: 1, thickness: 1, color: Color(0xFFEEEEEE)),
+                SizedBox(height: 14.h),
+                Divider(height: 1, thickness: 1, color: AppColors.borderLight),
                 Expanded(
-                  child: ListView.builder(
+                  child: ListView.separated(
                     controller: scrollController,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 12.w),
                     itemCount: FlightBookingUiHelper.filterOptions.length,
+                    separatorBuilder: (context, index) => SizedBox(height: 2.h),
                     itemBuilder: (context, index) {
                       final status = FlightBookingUiHelper.filterOptions[index];
                       final isSelected = _selectedFilterStatus == status;
-                      final text = status == null ? 'All Status' : FlightBookingUiHelper.getStatusString(status);
+                      final text = status == null ? 'All Bookings' : FlightBookingUiHelper.getStatusString(status);
 
-                      return GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selectedFilterStatus = status;
-                          });
-                          Navigator.pop(context);
-                          context.read<FlightBookingListBloc>().add(FetchFlightBookingListEvent(status: status?.value, limit: 200));
-                        },
-                        child: Container(
-                          color: Colors.transparent,
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                text,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  color: isSelected ? AppColors.seed : Colors.black87,
-                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      return Material(
+                        color: isSelected ? AppColors.seedLightest : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12.r),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12.r),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _selectedFilterStatus = status);
+                            Navigator.pop(context);
+                            context.read<FlightBookingListBloc>().add(
+                              FetchFlightBookingListEvent(status: status?.value, limit: 200),
+                            );
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  text,
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 13.5.sp,
+                                    color: isSelected ? AppColors.seed : AppColors.textPrimary,
+                                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                  ),
                                 ),
-                              ),
-                              if (isSelected)
-                                const Icon(Icons.radio_button_checked, color: AppColors.seed, size: 22)
-                              else
-                                Icon(Icons.radio_button_off, color: Colors.grey.shade300, size: 22),
-                            ],
+                                Icon(
+                                  isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                                  color: isSelected ? AppColors.seed : AppColors.border,
+                                  size: 20.sp,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -144,116 +156,214 @@ class _FlightBookingListScreenState extends State<FlightBookingListScreen> {
     );
   }
 
-  Widget _buildFilterBar() {
+  Widget _buildFilterBar(int count) {
+    final hasFilter = _selectedFilterStatus != null;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          GestureDetector(
-            onTap: _showStatusFilterBottomSheet,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.filter_list, size: 16, color: Colors.grey.shade700),
-                  const SizedBox(width: 6),
-                  Text(
-                    _selectedFilterStatus == null ? 'Filter' : FlightBookingUiHelper.getStatusString(_selectedFilterStatus!),
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
-                  ),
-                ],
-              ),
+          Text(
+            '$count ${count == 1 ? 'Booking' : 'Bookings'}',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+              letterSpacing: 0.3,
             ),
+          ),
+          Row(
+            children: [
+              if (hasFilter) ...[
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selectedFilterStatus = null);
+                    context.read<FlightBookingListBloc>().add(const FetchFlightBookingListEvent());
+                  },
+                  child: Padding(
+                    padding: EdgeInsets.only(right: 10.w),
+                    child: Text(
+                      'Clear',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.seed,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              Material(
+                color: hasFilter ? AppColors.seedLightest : AppColors.surface,
+                borderRadius: BorderRadius.circular(20.r),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20.r),
+                  onTap: _showStatusFilterBottomSheet,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(
+                        color: hasFilter ? AppColors.seed.withValues(alpha: 0.35) : AppColors.border,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 15.sp,
+                          color: hasFilter ? AppColors.seed : AppColors.textPrimary,
+                        ),
+                        SizedBox(width: 6.w),
+                        Text(
+                          hasFilter ? FlightBookingUiHelper.getStatusString(_selectedFilterStatus!) : 'Filter',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 12.sp,
+                            color: hasFilter ? AppColors.seed : AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
+  List<GetFlightBookingListDataEntities> _filterBookings(List<GetFlightBookingListDataEntities> rawList) {
+    if (_selectedFilterStatus == null) return rawList;
+    return rawList.where((b) {
+      if (_selectedFilterStatus == Status.CANCELLED || _selectedFilterStatus == Status.BOOKING_CANCELLED) {
+        return b.status == Status.CANCELLED || b.status == Status.BOOKING_CANCELLED;
+      }
+      if (_selectedFilterStatus == Status.ON_HOLD || _selectedFilterStatus == Status.TICKET_HOLD) {
+        return b.status == Status.ON_HOLD || b.status == Status.TICKET_HOLD;
+      }
+      return b.status == _selectedFilterStatus;
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBar(title: 'Flight Bookings', showBackButton: widget.showBackButton),
-      body: SafeArea(
-        child: Stack(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBg,
+        appBar: CustomAppBar(title: 'Flight Bookings', showBackButton: widget.showBackButton),
+        body: SafeArea(
+          top: false,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: BlocBuilder<FlightBookingListBloc, FlightBookingListState>(
+                  builder: (context, state) {
+                    if (state is FlightBookingListLoadingState) {
+                      return Center(child: AppLoader.showLoadingWidget(context));
+                    } else if (state is FlightBookingListFailureState) {
+                      return _buildErrorState(state.message);
+                    } else if (state is FlightBookingListSuccessState) {
+                      final dataList = _filterBookings(state.flightBookingListEntities.data ?? []);
+
+                      return Column(
+                        children: [
+                          _buildFilterBar(dataList.length),
+                          Expanded(
+                            child: dataList.isEmpty
+                                ? _buildEmptyState(_selectedFilterStatus != null)
+                                : RefreshIndicator(
+                                    color: AppColors.seed,
+                                    onRefresh: () async {
+                                      context.read<FlightBookingListBloc>().add(
+                                        FetchFlightBookingListEvent(status: _selectedFilterStatus?.value, limit: 200),
+                                      );
+                                    },
+                                    child: ListView.separated(
+                                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, widget.fromBottomNav ? 110.h : 24.h),
+                                      itemCount: dataList.length,
+                                      separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                                      itemBuilder: (context, index) => BookingCard(booking: dataList[index]),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+              if (widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 0, child: HomeBottomNavBar(currentIndex: 2)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(String message) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 28.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Positioned.fill(
-              child: Column(
-                children: [
-                  _buildFilterBar(),
-                  Expanded(
-                    child: BlocBuilder<FlightBookingListBloc, FlightBookingListState>(
-                      builder: (context, state) {
-                        if (state is FlightBookingListLoadingState) {
-                          return Center(child: AppLoader.showLoadingWidget(context));
-                        } else if (state is FlightBookingListFailureState) {
-                          return Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.error_outline, color: AppColors.seed, size: 60),
-                                const SizedBox(height: 16),
-                                Text(state.message, style: const TextStyle(fontSize: 16, color: Colors.black54)),
-                                const SizedBox(height: 24),
-                                ElevatedButton(
-                                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.seed),
-                                  onPressed: () {
-                                    context.read<FlightBookingListBloc>().add(FetchFlightBookingListEvent(status: _selectedFilterStatus?.value));
-                                  },
-                                  child: const Text('Retry', style: TextStyle(color: Colors.white)),
-                                ),
-                              ],
-                            ),
-                          );
-                        } else if (state is FlightBookingListSuccessState) {
-                          final rawList = state.flightBookingListEntities.data ?? [];
-                          final dataList = _selectedFilterStatus == null
-                              ? rawList
-                              : rawList.where((b) {
-                                  if (_selectedFilterStatus == Status.CANCELLED || _selectedFilterStatus == Status.BOOKING_CANCELLED) {
-                                    return b.status == Status.CANCELLED || b.status == Status.BOOKING_CANCELLED;
-                                  }
-                                  if (_selectedFilterStatus == Status.ON_HOLD || _selectedFilterStatus == Status.TICKET_HOLD) {
-                                    return b.status == Status.ON_HOLD || b.status == Status.TICKET_HOLD;
-                                  }
-                                  return b.status == _selectedFilterStatus;
-                                }).toList();
-
-                          if (dataList.isEmpty) {
-                            return _buildEmptyState(_selectedFilterStatus != null);
-                          }
-
-                          return RefreshIndicator(
-                            color: AppColors.seed,
-                            onRefresh: () async {
-                              context.read<FlightBookingListBloc>().add(
-                                FetchFlightBookingListEvent(status: _selectedFilterStatus?.value, limit: 200),
-                              );
-                            },
-                            child: ListView.separated(
-                              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, widget.fromBottomNav ? 110.h : 24.h),
-                              itemCount: dataList.length,
-                              separatorBuilder: (context, index) => const SizedBox(height: 16),
-                              itemBuilder: (context, index) {
-                                return BookingCard(booking: dataList[index]);
-                              },
-                            ),
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ),
-                ],
+            Container(
+              width: 64.w,
+              height: 64.w,
+              decoration: const BoxDecoration(color: AppColors.seedLightest, shape: BoxShape.circle),
+              child: Icon(Icons.error_outline_rounded, color: AppColors.seed, size: 32.sp),
+            ),
+            SizedBox(height: 16.h),
+            Text(
+              'Unable to load bookings',
+              style: GoogleFonts.montserrat(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
               ),
             ),
-            if (widget.fromBottomNav) const Positioned(left: 0, right: 0, bottom: 0, child: HomeBottomNavBar(currentIndex: 2)),
+            SizedBox(height: 6.h),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.montserrat(
+                fontSize: 13.sp,
+                color: AppColors.textSecondary,
+                height: 1.4,
+              ),
+            ),
+            SizedBox(height: 22.h),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.seed,
+                foregroundColor: AppColors.surface,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 12.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+              ),
+              onPressed: () {
+                context.read<FlightBookingListBloc>().add(
+                  FetchFlightBookingListEvent(status: _selectedFilterStatus?.value),
+                );
+              },
+              child: Text(
+                'Try Again',
+                style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
+              ),
+            ),
           ],
         ),
       ),
@@ -261,26 +371,51 @@ class _FlightBookingListScreenState extends State<FlightBookingListScreen> {
   }
 
   Widget _buildEmptyState(bool isFilterEmpty) {
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: Container(
-        height: MediaQuery.of(context).size.height * 0.6,
-        alignment: Alignment.center,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.flight_takeoff, size: 80, color: Colors.grey.shade400),
-            const SizedBox(height: 16),
-            Text(
-              isFilterEmpty ? 'No matching bookings' : 'No bookings found',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              isFilterEmpty ? 'Try changing your status filter.' : 'Looks like you haven\'t booked any flights yet.',
-              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-            ),
-          ],
+    return RefreshIndicator(
+      color: AppColors.seed,
+      onRefresh: () async {
+        context.read<FlightBookingListBloc>().add(
+          FetchFlightBookingListEvent(status: _selectedFilterStatus?.value, limit: 200),
+        );
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.58,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: 32.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 72.w,
+                height: 72.w,
+                decoration: const BoxDecoration(color: AppColors.borderLight, shape: BoxShape.circle),
+                child: Icon(Icons.flight_takeoff_rounded, size: 34.sp, color: AppColors.textSecondary),
+              ),
+              SizedBox(height: 16.h),
+              Text(
+                isFilterEmpty ? 'No matching bookings' : 'No flight bookings yet',
+                style: GoogleFonts.montserrat(
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Text(
+                isFilterEmpty
+                    ? 'Try clearing or switching the status filter.'
+                    : 'Your booked flights and e-tickets will appear here.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.montserrat(
+                  fontSize: 13.sp,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
