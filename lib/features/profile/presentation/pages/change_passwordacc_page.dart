@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:fly_mm_trip/core/constant/app_colors.dart';
-import 'package:fly_mm_trip/core/constant/app_images.dart';
-import 'package:fly_mm_trip/core/widgets/app_text_form_field.dart';
-import 'package:fly_mm_trip/features/profile/presentation/bloc/profile_bloc.dart';
-import 'package:fly_mm_trip/features/profile/domain/entities/change_password_request_entities.dart';
-import 'package:fly_mm_trip/core/utilities/wavy_header_clipper.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../../../core/constant/app_colors.dart';
+import '../../../../core/widgets/app_text_form_field.dart';
+import '../../../../core/widgets/custom_app_bar.dart';
+import '../../domain/entities/change_password_request_entities.dart';
+import '../bloc/profile_bloc.dart';
 
 class ChangePasswordaccPage extends StatefulWidget {
   const ChangePasswordaccPage({super.key});
@@ -27,178 +29,280 @@ class _ChangePasswordaccPageState extends State<ChangePasswordaccPage> {
     super.dispose();
   }
 
+  void _showStatusSnackBar({
+    required String message,
+    required Color backgroundColor,
+    required IconData icon,
+  }) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(icon, color: AppColors.surface, size: 18.sp),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  message,
+                  style: GoogleFonts.montserrat(
+                    color: AppColors.surface,
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: backgroundColor,
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+          duration: const Duration(milliseconds: 2000),
+        ),
+      );
+  }
+
   void _submit() {
-    if (_formKey.currentState?.validate() ?? false) {
-      final request = ChangePasswordRequestEntities(oldPassword: _oldPasswordController.text, newPassword: _newPasswordController.text);
-      context.read<ProfileBloc>().add(ChangePasswordEvent(changePasswordRequestEntities: request));
-    }
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    HapticFeedback.lightImpact();
+    final request = ChangePasswordRequestEntities(
+      oldPassword: _oldPasswordController.text,
+      newPassword: _newPasswordController.text,
+    );
+    context.read<ProfileBloc>().add(ChangePasswordEvent(changePasswordRequestEntities: request));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        top: false,
-        child: BlocConsumer<ProfileBloc, ProfileState>(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBg,
+        appBar: const CustomAppBar(
+          title: 'Change Password',
+          showBackButton: true,
+        ),
+        body: BlocConsumer<ProfileBloc, ProfileState>(
           listener: (context, state) {
             if (state is ChangePasswordSuccessState) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Password changed successfully!'),
-                  backgroundColor: Colors.green,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                ),
+              _showStatusSnackBar(
+                message: 'Password changed successfully!',
+                backgroundColor: AppColors.success,
+                icon: Icons.check_circle_rounded,
               );
               Navigator.pop(context);
             } else if (state is ChangePasswordFailureState) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.message),
-                  backgroundColor: Colors.red,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                ),
+              _showStatusSnackBar(
+                message: state.message,
+                backgroundColor: AppColors.seed,
+                icon: Icons.error_outline_rounded,
               );
             }
           },
           builder: (context, state) {
             final isLoading = state is ChangePasswordLoadingState;
 
-            return CustomScrollView(
-              slivers: [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Stack(
+            return SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 28.h),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Wavy Header Background
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: ClipPath(
-                          clipper: WavyHeaderClipper(),
-                          child: Container(
-                            height: 250.h,
-                            width: double.infinity,
-                            decoration: const BoxDecoration(
-                              color: AppColors.seed,
-                              image: DecorationImage(image: AssetImage(AppImages.bg), fit: BoxFit.cover, opacity: 0.15),
+                      // Clean Security Header Card
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(18.r),
+                          border: Border.all(color: AppColors.border.withValues(alpha: 0.75), width: 1.0),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.textPrimary.withValues(alpha: 0.025),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
                             ),
-                          ),
+                          ],
                         ),
-                      ),
-
-                      // Back Button & Title
-                      Positioned(
-                        top: 50.h,
-                        left: 16.w,
-                        right: 16.w,
                         child: Row(
                           children: [
-                            IconButton(
-                              onPressed: () => Navigator.pop(context),
-                              icon: Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 22.sp),
+                            Container(
+                              width: 48.w,
+                              height: 48.w,
+                              decoration: BoxDecoration(
+                                color: AppColors.seedLightest,
+                                borderRadius: BorderRadius.circular(14.r),
+                              ),
+                              child: Icon(
+                                Icons.lock_outline_rounded,
+                                size: 24.sp,
+                                color: AppColors.seed,
+                              ),
                             ),
-                            SizedBox(width: 8.w),
-                            Text(
-                              "Change Password",
-                              style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w600, color: Colors.white),
+                            SizedBox(width: 14.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Keep your account secure',
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 14.5.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                      letterSpacing: -0.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 3.h),
+                                  Text(
+                                    'Choose a strong password with at least 6 characters.',
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 11.5.sp,
+                                      height: 1.4,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
+                      SizedBox(height: 20.h),
 
-                      // Lock Icon in the center of the wave
-                      Positioned(
-                        top: 130.h,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: Container(
-                            height: 100.r,
-                            width: 100.r,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white,
-                              boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 5))],
-                            ),
-                            child: Icon(Icons.lock_outline_rounded, size: 50.r, color: AppColors.seed),
+                      // Password Form Card
+                      Padding(
+                        padding: EdgeInsets.only(left: 4.w, bottom: 8.h),
+                        child: Text(
+                          'PASSWORD',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondary,
+                            letterSpacing: 1.1,
                           ),
                         ),
                       ),
-
-                      // Content
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 24.w),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(height: 270.h),
-
-                              // Old Password
-                              AppTextFormField(
-                                label: "Current Password",
-                                controller: _oldPasswordController,
-                                placeholder: "Enter current password",
-                                isPassword: true,
-                                prefixIcon: Icon(Icons.lock_outline, size: 20.sp, color: Colors.black45),
-                                validator: (val) {
-                                  if (val == null || val.isEmpty) return "Current password is required";
-                                  return null;
-                                },
+                      Container(
+                        padding: EdgeInsets.all(16.w),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(16.r),
+                          border: Border.all(color: AppColors.border.withValues(alpha: 0.75), width: 1.0),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.textPrimary.withValues(alpha: 0.025),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AppTextFormField(
+                              label: 'Current Password',
+                              controller: _oldPasswordController,
+                              placeholder: 'Enter current password',
+                              isPassword: true,
+                              autovalidateMode: AutovalidateMode.onUserInteraction,
+                              prefixIcon: Icon(
+                                Icons.lock_outline_rounded,
+                                size: 18.sp,
+                                color: AppColors.textSecondary,
                               ),
-                              SizedBox(height: 16.h),
-
-                              // New Password
-                              AppTextFormField(
-                                label: "New Password",
-                                controller: _newPasswordController,
-                                placeholder: "Enter new password",
-                                isPassword: true,
-                                prefixIcon: Icon(Icons.lock_reset_outlined, size: 20.sp, color: Colors.black45),
-                                validator: (val) {
-                                  if (val == null || val.isEmpty) return "New password is required";
-                                  if (val.length < 6) return "Password must be at least 6 characters";
-                                  return null;
-                                },
+                              validator: (val) {
+                                if (val == null || val.isEmpty) return 'Current password is required';
+                                return null;
+                              },
+                            ),
+                            SizedBox(height: 16.h),
+                            AppTextFormField(
+                              label: 'New Password',
+                              controller: _newPasswordController,
+                              placeholder: 'Enter new password',
+                              isPassword: true,
+                              autovalidateMode: AutovalidateMode.onUserInteraction,
+                              prefixIcon: Icon(
+                                Icons.lock_reset_rounded,
+                                size: 18.sp,
+                                color: AppColors.textSecondary,
                               ),
-                              SizedBox(height: 32.h),
+                              validator: (val) {
+                                if (val == null || val.isEmpty) return 'New password is required';
+                                if (val.length < 6) return 'Password must be at least 6 characters';
+                                return null;
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 24.h),
 
-                              // Update Button
-                              SizedBox(
-                                width: double.infinity,
-                                height: 48.h,
-                                child: FilledButton(
-                                  onPressed: isLoading ? null : _submit,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.seed,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
-                                  ),
-                                  child: isLoading
-                                      ? SizedBox(
-                                          height: 20.h,
-                                          width: 20.h,
-                                          child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                        )
-                                      : Text(
-                                          "Change Password",
-                                          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.white),
-                                        ),
-                                ),
-                              ),
-                              SizedBox(height: 40.h),
-                            ],
+                      // Primary Pill Submit Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50.h,
+                        child: ElevatedButton(
+                          onPressed: isLoading ? null : _submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.seed,
+                            disabledBackgroundColor: AppColors.seed.withValues(alpha: 0.65),
+                            foregroundColor: AppColors.surface,
+                            elevation: 0,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(28.r),
+                            ),
                           ),
+                          child: isLoading
+                              ? Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    SizedBox(
+                                      height: 18.w,
+                                      width: 18.w,
+                                      child: const CircularProgressIndicator(
+                                        color: AppColors.surface,
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                    SizedBox(width: 10.w),
+                                    Text(
+                                      'Updating password...',
+                                      style: GoogleFonts.montserrat(
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.surface,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Text(
+                                  'Change Password',
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 15.sp,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
+              ),
             );
           },
         ),
