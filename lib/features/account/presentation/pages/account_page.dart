@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
-import '../../../../core/constant/app_urls.dart';
+// import '../../../../core/constant/app_urls.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/local_db/auth_db.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
@@ -480,17 +480,17 @@ class _AccountPageState extends State<AccountPage> {
         ]),
         SizedBox(height: 28.h),
 
-        Center(
-          child: Text(
-            'FLY MM TRIP  •  v${AppUrls.currentVersion}',
-            style: GoogleFonts.montserrat(
-              fontSize: 10.5.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary.withValues(alpha: 0.65),
-              letterSpacing: 1.2,
-            ),
-          ),
-        ),
+        // Center(
+        //   child: Text(
+        //     'FLY MM TRIP  •  v${AppUrls.currentVersion}',
+        //     style: GoogleFonts.montserrat(
+        //       fontSize: 10.5.sp,
+        //       fontWeight: FontWeight.w600,
+        //       color: AppColors.textSecondary.withValues(alpha: 0.65),
+        //       letterSpacing: 1.2,
+        //     ),
+        //   ),
+        // ),
       ],
     );
   }
