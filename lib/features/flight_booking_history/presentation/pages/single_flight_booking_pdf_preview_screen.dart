@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
+import '../../../../core/constant/app_values.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../domain/entities/get_single_flight_booking_entities.dart';
 import '../bloc/single_flight_booking_bloc.dart';
@@ -25,7 +26,7 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
 
     pw.ImageProvider? logoImage;
     try {
-      logoImage = await imageFromAssetBundle(AppImages.logo);
+      logoImage = await imageFromAssetBundle(AppImages.appLogo);
     } catch (_) {}
 
     // Exact color palette sampled from reference screenshot
@@ -115,65 +116,63 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      'Fly MM Trip',
-                      style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: darkTextColor),
-                    ),
-                    pw.SizedBox(height: 2),
-                    pw.RichText(
-                      text: pw.TextSpan(
-                        children: [
-                          pw.TextSpan(
-                            text: 'Head Office:\n',
-                            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 7.2, color: darkTextColor),
-                          ),
-                          pw.TextSpan(
-                            text: 'House-3, Block-B, Road-1, Level-4, Shop-13,\nModina Shopping Complex, Bosila Road, Mohammadpur, Dhaka-1207, Bangladesh.',
-                            style: const pw.TextStyle(fontSize: 7.2, color: darkTextColor),
-                          ),
-                        ],
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        AppValues.appName,
+                        style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: darkTextColor),
                       ),
-                    ),
-                    pw.SizedBox(height: 2),
-                    pw.RichText(
-                      text: pw.TextSpan(
-                        children: [
-                          pw.TextSpan(
-                            text: 'Mohammadpur Branch:\n',
-                            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 7.2, color: darkTextColor),
-                          ),
-                          pw.TextSpan(
-                            text: 'Washmiyum Tower, 1/1, Block-E, Shatmasjid Road,\n7th Floor, Mohammadpur, Dhaka-1207, Bangladesh.',
-                            style: const pw.TextStyle(fontSize: 7.2, color: darkTextColor),
-                          ),
-                        ],
+                      pw.SizedBox(height: 3),
+                      pw.RichText(
+                        text: pw.TextSpan(
+                          children: [
+                            pw.TextSpan(
+                              text: 'Office Address:\n',
+                              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 7.5, color: darkTextColor),
+                            ),
+                            pw.TextSpan(
+                              text: AppValues.officeAddress,
+                              style: const pw.TextStyle(fontSize: 7.5, color: bodyTextColor, height: 1.3),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    pw.SizedBox(height: 2),
-                    pw.RichText(
-                      text: pw.TextSpan(
-                        children: [
-                          pw.TextSpan(
-                            text: 'Banani Branch:\n',
-                            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 7.2, color: darkTextColor),
-                          ),
-                          pw.TextSpan(
-                            text: 'Colibri Apartment, House No-60, Road No-08, Block-C,\nBanani, Dhaka-1213.',
-                            style: const pw.TextStyle(fontSize: 7.2, color: darkTextColor),
-                          ),
-                        ],
+                      pw.SizedBox(height: 3),
+                      pw.RichText(
+                        text: pw.TextSpan(
+                          children: [
+                            pw.TextSpan(
+                              text: 'Email: ',
+                              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 7.5, color: darkTextColor),
+                            ),
+                            pw.TextSpan(
+                              text: AppValues.supportEmail,
+                              style: const pw.TextStyle(fontSize: 7.5, color: bodyTextColor),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    pw.SizedBox(height: 2),
-                    pw.Text(
-                      '09617881182, 02223311882, 01901929600',
-                      style: const pw.TextStyle(fontSize: 7.2, color: darkTextColor),
-                    ),
-                  ],
+                      pw.SizedBox(height: 2),
+                      pw.RichText(
+                        text: pw.TextSpan(
+                          children: [
+                            pw.TextSpan(
+                              text: 'Phone: ',
+                              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 7.5, color: darkTextColor),
+                            ),
+                            pw.TextSpan(
+                              text: AppValues.supportPhone,
+                              style: const pw.TextStyle(fontSize: 7.5, color: bodyTextColor),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                pw.SizedBox(width: 24),
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
@@ -185,7 +184,7 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
                       )
                     else
                       pw.Text(
-                        'Fly MM Trip',
+                        AppValues.appName,
                         style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: statusRedColor),
                       ),
                     pw.SizedBox(height: 8),
@@ -685,7 +684,7 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
             ),
             pw.SizedBox(height: 9),
 
-            // 7. Important Notice For Passengers Section
+            // 7. Important Reminders Section
             pw.Container(
               decoration: pw.BoxDecoration(
                 border: pw.Border.all(color: borderColor, width: 0.8),
@@ -694,41 +693,41 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   // Section Header Banner
-                  _buildHeaderBanner('Important Notice For Passengers', headerBgColor, borderColor),
+                  _buildHeaderBanner('IMPORTANT REMINDERS', headerBgColor, borderColor),
 
-                  // Notice Paragraphs
+                  // Reminder Bullet Points
                   pw.Padding(
-                    padding: const pw.EdgeInsets.all(7),
+                    padding: const pw.EdgeInsets.all(8),
                     child: pw.Column(
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
-                        _buildNoticeItem(
-                          title: 'E-Ticket Notice:',
-                          content: 'Carriage and other services provided by the carrier are subject to conditions of carriage which are here by incorporated by reference. These conditions may be obtained from the issuing carrier.',
-                          darkTextColor: darkTextColor,
-                          greyTextColor: greyTextColor,
-                        ),
-                        pw.SizedBox(height: 5),
-                        _buildNoticeItem(
-                          title: 'Passport/Visa/Health:',
-                          content: 'Please ensure that you have all the required travel documents for your entire journey - i.e. valid passport & necessary Visas - and that you have had the recommended vaccinations / immunizations for your destination(s).',
-                          darkTextColor: darkTextColor,
-                          greyTextColor: greyTextColor,
-                        ),
-                        pw.SizedBox(height: 5),
-                        _buildNoticeItem(
-                          title: 'Carry-on Baggage Allowance:',
-                          content: 'LIMIT: 1 Carry-on bag per passenger / SIZE LIMIT: 22in x 15in x 8in (L+W+H=45 inches) / WEIGHT LIMIT: Max weight 7 kg / 15 lb.',
-                          darkTextColor: darkTextColor,
-                          greyTextColor: greyTextColor,
-                        ),
-                        pw.SizedBox(height: 5),
-                        _buildNoticeItem(
-                          title: 'Reporting Time:',
-                          content: 'Flights open for check-in 1 hour before scheduled departure time on domestic flights and 3 hours before scheduled departure time on international flights. Passengers must check-in 1 hour before flight departure. Check-in counters close 30 minutes before flight departure for domestic, and 90 minutes before the scheduled departure for international flights.',
-                          darkTextColor: darkTextColor,
-                          greyTextColor: greyTextColor,
-                        ),
+                        for (final reminder in const [
+                          'Domestic Passengers should report to the Airport before 1.5 Hour (maximum) and 1 Hour (minimum) of flight departure.',
+                          'International Passengers should report to the Airport before 3 Hour (maximum) and 2 Hour (minimum) of flight departure.',
+                          'Date & Time is calculated based on the local time of the city/destination.',
+                          'Use the Airline PNR for all Correspondence directly with the Airline.',
+                          'Your ability to travel is at the sole discretion of the airport authorities and we shall not be held responsible.',
+                          'Passengers to maintain social distance in different part of the Airport area as shall be guided by the Airline and Airport Authority.',
+                          'Passengers should be encouraged to use our web check-in for contactless check in process and to avoid queue in check in counters.',
+                        ])
+                          pw.Padding(
+                            padding: const pw.EdgeInsets.only(bottom: 3.5),
+                            child: pw.Row(
+                              crossAxisAlignment: pw.CrossAxisAlignment.start,
+                              children: [
+                                pw.Text(
+                                  '•  ',
+                                  style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: darkTextColor),
+                                ),
+                                pw.Expanded(
+                                  child: pw.Text(
+                                    reminder,
+                                    style: const pw.TextStyle(fontSize: 7.5, color: greyTextColor, height: 1.3),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -831,28 +830,6 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
         ],
       ),
     ];
-  }
-
-  static pw.Widget _buildNoticeItem({
-    required String title,
-    required String content,
-    required PdfColor darkTextColor,
-    required PdfColor greyTextColor,
-  }) {
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(
-          title,
-          style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 7.5, color: darkTextColor),
-        ),
-        pw.SizedBox(height: 1.5),
-        pw.Text(
-          content,
-          style: pw.TextStyle(fontSize: 6.8, height: 1.25, color: greyTextColor),
-        ),
-      ],
-    );
   }
 
   static String _formatPassengerTypeAndGender(dynamic type, dynamic gender) {
