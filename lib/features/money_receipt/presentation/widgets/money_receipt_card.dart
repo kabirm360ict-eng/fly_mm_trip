@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_urls.dart';
@@ -24,7 +26,7 @@ class MoneyReceiptCard extends StatelessWidget {
     if (lower.contains('brac') || lower.contains('ebl') || lower.contains('bank')) {
       return const Color(0xFF1E3A8A);
     }
-    if (lower.contains('cash')) return const Color(0xFF059669);
+    if (lower.contains('cash')) return const Color(0xFF047857);
     return const Color(0xFF475569);
   }
 
@@ -41,33 +43,41 @@ class MoneyReceiptCard extends StatelessWidget {
         backgroundColor: Colors.transparent,
         insetPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 24.h),
         child: Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.r)),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20.r),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                padding: EdgeInsets.fromLTRB(18.w, 12.h, 12.w, 12.h),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       'Payment Slip',
-                      style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 15.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.black54),
+                      icon: Icon(Icons.close_rounded, color: AppColors.textSecondary, size: 20.sp),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1),
+              Divider(height: 1, color: AppColors.borderLight),
               Flexible(
                 child: Container(
                   constraints: BoxConstraints(maxHeight: 400.h),
-                  padding: EdgeInsets.all(12.w),
+                  padding: EdgeInsets.all(14.w),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8.r),
+                    borderRadius: BorderRadius.circular(12.r),
                     child: InteractiveViewer(
                       panEnabled: true,
                       minScale: 0.5,
@@ -75,16 +85,21 @@ class MoneyReceiptCard extends StatelessWidget {
                       child: CachedNetworkImage(
                         imageUrl: fullUrl,
                         fit: BoxFit.contain,
-                        placeholder: (context, url) => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                        placeholder: (context, url) => const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.seed),
+                        ),
                         errorWidget: (context, url, error) => Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.broken_image_outlined, size: 48.r, color: Colors.grey),
+                              Icon(Icons.broken_image_outlined, size: 46.r, color: AppColors.textSecondary),
                               SizedBox(height: 8.h),
                               Text(
                                 'Unable to load payment slip',
-                                style: TextStyle(color: Colors.grey.shade600, fontSize: 13.sp),
+                                style: GoogleFonts.montserrat(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12.5.sp,
+                                ),
                               ),
                             ],
                           ),
@@ -129,123 +144,166 @@ class MoneyReceiptCard extends StatelessWidget {
         ? int.parse(receipt.invoiceId.toString())
         : null;
 
+    final hasDate = receipt.paymentTime != null && MoneyReceiptDateText.formatDate(receipt.paymentTime).isNotEmpty;
+    final hasReceiptId = receipt.id != null;
+
     return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.grey.shade200, width: 1.2),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14, spreadRadius: 1, offset: const Offset(0, 6))],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75), width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16.r),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: EdgeInsets.all(15.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Header
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(colors: [AppColors.seed, Color(0xFFE53935)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(6.r)),
-                              child: Text(
-                                'MONEY RECEIPT',
-                                style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Colors.white),
+            // 1. Header: Icon + TrxID + PAID badge
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 38.w,
+                  height: 38.w,
+                  decoration: BoxDecoration(
+                    color: AppColors.seedLightest,
+                    borderRadius: BorderRadius.circular(11.r),
+                  ),
+                  child: Icon(Icons.receipt_outlined, color: AppColors.seed, size: 19.sp),
+                ),
+                SizedBox(width: 11.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              trxId.isNotEmpty ? trxId : 'Money Receipt',
+                              style: GoogleFonts.montserrat(
+                                fontSize: 13.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ],
-                        ),
-                        SizedBox(height: 6.h),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                trxId,
-                                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Colors.white),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            SizedBox(width: 8.w),
+                          ),
+                          if (trxId.isNotEmpty) ...[
+                            SizedBox(width: 4.w),
                             _ReceiptCopyButton(textToCopy: trxId),
                           ],
+                        ],
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        'TRANSACTION ID',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 9.5.sp,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                          letterSpacing: 0.6,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  SizedBox(width: 8.w),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(20.r),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.check_circle, size: 14.r, color: Colors.white),
-                        SizedBox(width: 4.w),
-                        Text(
-                          'PAID',
-                          style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Colors.white),
+                ),
+                SizedBox(width: 8.w),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6.r,
+                        height: 6.r,
+                        decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
+                      ),
+                      SizedBox(width: 5.w),
+                      Text(
+                        'PAID',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 9.5.sp,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF047857),
+                          letterSpacing: 0.4,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+            SizedBox(height: 12.h),
 
-            // Amount Section
+            // 2. Amount Received Strip
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-              color: const Color(0xFFF8FAFC),
+              padding: EdgeInsets.symmetric(horizontal: 13.w, vertical: 11.h),
+              decoration: BoxDecoration(
+                color: AppColors.scaffoldBg,
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: AppColors.borderLight),
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Amount Received',
-                        style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
+                        'AMOUNT RECEIVED',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 9.5.sp,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                          letterSpacing: 0.5,
+                        ),
                       ),
-                      SizedBox(height: 2.h),
+                      SizedBox(height: 3.h),
                       Text(
-                        'BDT ${amountFormatter(receipt.amount)}',
-                        style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: const Color(0xFF16A34A)),
+                        '৳${amountFormatter(receipt.amount)}',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 17.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF047857),
+                          letterSpacing: -0.2,
+                        ),
                       ),
                     ],
                   ),
                   if (gateway.isNotEmpty)
                     Container(
-                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                       decoration: BoxDecoration(
-                        color: gatewayColor.withValues(alpha: 0.1),
+                        color: gatewayColor.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(8.r),
-                        border: Border.all(color: gatewayColor.withValues(alpha: 0.3)),
+                        border: Border.all(color: gatewayColor.withValues(alpha: 0.2)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.account_balance_wallet_outlined, size: 14.r, color: gatewayColor),
+                          Icon(Icons.account_balance_wallet_outlined, size: 13.sp, color: gatewayColor),
                           SizedBox(width: 5.w),
                           Text(
                             gateway.toUpperCase(),
-                            style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: gatewayColor),
+                            style: GoogleFonts.montserrat(
+                              fontSize: 10.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: gatewayColor,
+                            ),
                           ),
                         ],
                       ),
@@ -253,228 +311,249 @@ class MoneyReceiptCard extends StatelessWidget {
                 ],
               ),
             ),
+            SizedBox(height: 12.h),
 
-            // Dashed Divider
-            Row(
-              children: List.generate(
-                300 ~/ 5,
-                (index) => Expanded(child: Container(color: index % 2 == 0 ? Colors.transparent : Colors.grey.shade300, height: 1.2)),
-              ),
-            ),
-
-            // Details Body
-            Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (invoiceNo.isNotEmpty) ...[
-                    _buildInfoRow(
-                      icon: Icons.receipt_long_outlined,
-                      label: 'Invoice Number',
-                      value: invoiceNo,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _ReceiptCopyButton(textToCopy: invoiceNo, iconColor: Colors.grey.shade600),
-                          if (parsedInvoiceId != null) ...[
-                            SizedBox(width: 8.w),
-                            InkWell(
-                              onTap: () {
-                                Navigator.pushNamed(context, AppRoutes.invoiceDetailsScreen, arguments: parsedInvoiceId);
-                              },
-                              borderRadius: BorderRadius.circular(6.r),
-                              child: Container(
-                                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                                decoration: BoxDecoration(color: AppColors.seedLight, borderRadius: BorderRadius.circular(6.r)),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'View Invoice',
-                                      style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: AppColors.seed),
-                                    ),
-                                    SizedBox(width: 2.w),
-                                    Icon(Icons.arrow_forward_ios, size: 10.r, color: AppColors.seed),
-                                  ],
+            // 3. Compact Meta Info
+            if (invoiceNo.isNotEmpty) ...[
+              _buildInfoRow(
+                icon: Icons.receipt_long_outlined,
+                label: 'Invoice',
+                value: invoiceNo,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _ReceiptCopyButton(textToCopy: invoiceNo),
+                    if (parsedInvoiceId != null) ...[
+                      SizedBox(width: 6.w),
+                      InkWell(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          Navigator.pushNamed(context, AppRoutes.invoiceDetailsScreen, arguments: parsedInvoiceId);
+                        },
+                        borderRadius: BorderRadius.circular(8.r),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 4.h),
+                          decoration: BoxDecoration(
+                            color: AppColors.seedLightest,
+                            borderRadius: BorderRadius.circular(8.r),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'View',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 10.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.seed,
                                 ),
                               ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: 12.h),
-                  ],
-
-                  if (bookingRef.isNotEmpty || pnr.isNotEmpty) ...[
-                    Row(
-                      children: [
-                        if (bookingRef.isNotEmpty)
-                          Expanded(
-                            child: _buildInfoRow(icon: Icons.bookmark_border_rounded, label: 'Booking Ref', value: bookingRef),
-                          ),
-                        if (bookingRef.isNotEmpty && pnr.isNotEmpty) SizedBox(width: 12.w),
-                        if (pnr.isNotEmpty)
-                          Expanded(
-                            child: _buildInfoRow(
-                              icon: Icons.airplane_ticket_outlined,
-                              label: 'PNR Code',
-                              value: pnr,
-                              trailing: _ReceiptCopyButton(textToCopy: pnr, iconColor: Colors.grey.shade600),
-                            ),
-                          ),
-                      ],
-                    ),
-                    SizedBox(height: 12.h),
-                  ],
-
-                  if (customerName.isNotEmpty) ...[
-                    _buildInfoRow(icon: Icons.person_outline, label: 'Customer', value: customerName),
-                    SizedBox(height: 12.h),
-                  ],
-
-                  if (phone.isNotEmpty || email.isNotEmpty) ...[
-                    Row(
-                      children: [
-                        if (phone.isNotEmpty)
-                          Expanded(
-                            child: _buildInfoRow(icon: Icons.phone_outlined, label: 'Phone', value: phone),
-                          ),
-                        if (phone.isNotEmpty && email.isNotEmpty) SizedBox(width: 12.w),
-                        if (email.isNotEmpty)
-                          Expanded(
-                            child: _buildInfoRow(icon: Icons.email_outlined, label: 'Email', value: email),
-                          ),
-                      ],
-                    ),
-                    SizedBox(height: 12.h),
-                  ],
-
-                  if (details.isNotEmpty) ...[
-                    _buildInfoRow(icon: Icons.notes_outlined, label: 'Payment Note', value: details),
-                    SizedBox(height: 12.h),
-                  ],
-
-                  SizedBox(height: 14.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.seed,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
-                            padding: EdgeInsets.symmetric(vertical: 10.h),
-                            elevation: 0,
-                          ),
-                          onPressed: () {
-                            Navigator.pushNamed(context, AppRoutes.moneyReceiptPdfPreview, arguments: receipt);
-                          },
-                          icon: Icon(Icons.download_rounded, size: 16.r),
-                          label: Text(
-                            'Download Receipt',
-                            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.bold),
+                              SizedBox(width: 2.w),
+                              Icon(Icons.chevron_right_rounded, size: 14.sp, color: AppColors.seed),
+                            ],
                           ),
                         ),
                       ),
-                      if (slip.isNotEmpty) ...[
-                        SizedBox(width: 10.w),
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.seed,
-                            side: const BorderSide(color: AppColors.seed),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
-                            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-                          ),
-                          onPressed: () => _showSlipDialog(context, slip),
-                          icon: Icon(Icons.attachment_rounded, size: 16.r),
-                          label: Text(
-                            'View Slip',
-                            style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 9.h),
+            ],
+            if (bookingRef.isNotEmpty || pnr.isNotEmpty) ...[
+              Row(
+                children: [
+                  if (bookingRef.isNotEmpty)
+                    Expanded(
+                      child: _buildInfoRow(
+                        icon: Icons.bookmark_border_rounded,
+                        label: 'Booking Ref',
+                        value: bookingRef,
+                      ),
+                    ),
+                  if (bookingRef.isNotEmpty && pnr.isNotEmpty) SizedBox(width: 10.w),
+                  if (pnr.isNotEmpty)
+                    Expanded(
+                      child: _buildInfoRow(
+                        icon: Icons.confirmation_num_outlined,
+                        label: 'PNR',
+                        value: pnr,
+                        trailing: _ReceiptCopyButton(textToCopy: pnr),
+                      ),
+                    ),
                 ],
               ),
+              SizedBox(height: 9.h),
+            ],
+            if (customerName.isNotEmpty) ...[
+              _buildInfoRow(icon: Icons.person_outline_rounded, label: 'Customer', value: customerName),
+              SizedBox(height: 9.h),
+            ],
+            if (phone.isNotEmpty || email.isNotEmpty) ...[
+              Row(
+                children: [
+                  if (phone.isNotEmpty)
+                    Expanded(
+                      child: _buildInfoRow(icon: Icons.phone_outlined, label: 'Phone', value: phone),
+                    ),
+                  if (phone.isNotEmpty && email.isNotEmpty) SizedBox(width: 10.w),
+                  if (email.isNotEmpty)
+                    Expanded(
+                      child: _buildInfoRow(icon: Icons.email_outlined, label: 'Email', value: email),
+                    ),
+                ],
+              ),
+              SizedBox(height: 9.h),
+            ],
+            if (details.isNotEmpty) ...[
+              _buildInfoRow(icon: Icons.notes_rounded, label: 'Note', value: details),
+              SizedBox(height: 9.h),
+            ],
+
+            SizedBox(height: 6.h),
+
+            // 4. Actions
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 42.h,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.seed,
+                        foregroundColor: AppColors.surface,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                        elevation: 0,
+                      ),
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        Navigator.pushNamed(context, AppRoutes.moneyReceiptPdfPreview, arguments: receipt);
+                      },
+                      icon: Icon(Icons.download_rounded, size: 16.sp),
+                      label: Text(
+                        'Download Receipt',
+                        style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ),
+                if (slip.isNotEmpty) ...[
+                  SizedBox(width: 10.w),
+                  SizedBox(
+                    height: 42.h,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        side: const BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                        padding: EdgeInsets.symmetric(horizontal: 14.w),
+                      ),
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        _showSlipDialog(context, slip);
+                      },
+                      icon: Icon(Icons.attachment_rounded, size: 16.sp),
+                      label: Text(
+                        'View Slip',
+                        style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
 
-            // Bottom Footer (Date & ID)
-            Builder(
-              builder: (context) {
-                final hasDate = receipt.paymentTime != null && MoneyReceiptDateText.formatDate(receipt.paymentTime).isNotEmpty;
-                final hasReceiptId = receipt.id != null;
-                if (!hasDate && !hasReceiptId) return const SizedBox.shrink();
-
-                return Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    border: Border(top: BorderSide(color: Colors.grey.shade200, width: 1)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (hasDate)
-                        Row(
-                          children: [
-                            Icon(Icons.calendar_today_outlined, size: 13.r, color: Colors.grey.shade600),
-                            SizedBox(width: 6.w),
-                            MoneyReceiptDateText(
-                              paymentTime: receipt.paymentTime,
-                              style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w500, color: Colors.grey.shade700),
-                            ),
-                          ],
-                        )
-                      else
-                        const SizedBox.shrink(),
-                      if (hasReceiptId)
-                        Text(
-                          'Receipt #${receipt.id}',
-                          style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: Colors.grey.shade500),
+            // 5. Footer
+            if (hasDate || hasReceiptId) ...[
+              Padding(
+                padding: EdgeInsets.only(top: 12.h, bottom: 8.h),
+                child: Divider(height: 1, thickness: 1, color: AppColors.borderLight),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (hasDate)
+                    Row(
+                      children: [
+                        Icon(Icons.calendar_today_outlined, size: 12.sp, color: AppColors.textSecondary),
+                        SizedBox(width: 6.w),
+                        MoneyReceiptDateText(
+                          paymentTime: receipt.paymentTime,
+                          style: GoogleFonts.montserrat(
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                      ],
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  if (hasReceiptId)
+                    Text(
+                      'Receipt #${receipt.id}',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildInfoRow({required IconData icon, required String label, required String value, Widget? trailing}) {
+  Widget _buildInfoRow({
+    required IconData icon,
+    required String label,
+    required String value,
+    Widget? trailing,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          padding: EdgeInsets.all(7.r),
-          decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.08), shape: BoxShape.circle),
-          child: Icon(icon, size: 15.r, color: AppColors.seed),
+          width: 28.w,
+          height: 28.w,
+          decoration: BoxDecoration(
+            color: AppColors.borderLight,
+            borderRadius: BorderRadius.circular(8.r),
+          ),
+          child: Icon(icon, size: 14.sp, color: AppColors.textSecondary),
         ),
-        SizedBox(width: 10.w),
+        SizedBox(width: 9.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 label,
-                style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w600, color: Colors.grey.shade500, letterSpacing: 0.3),
+                style: GoogleFonts.montserrat(
+                  fontSize: 9.5.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                  letterSpacing: 0.3,
+                ),
               ),
-              SizedBox(height: 2.h),
+              SizedBox(height: 1.h),
               Text(
                 value,
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.black87),
-                maxLines: 2,
+                style: GoogleFonts.montserrat(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
         ),
-        ?trailing,
+        if (trailing != null) trailing,
       ],
     );
   }
@@ -482,9 +561,8 @@ class MoneyReceiptCard extends StatelessWidget {
 
 class _ReceiptCopyButton extends StatefulWidget {
   final String textToCopy;
-  final Color? iconColor;
 
-  const _ReceiptCopyButton({required this.textToCopy, this.iconColor});
+  const _ReceiptCopyButton({required this.textToCopy});
 
   @override
   State<_ReceiptCopyButton> createState() => _ReceiptCopyButtonState();
@@ -501,6 +579,7 @@ class _ReceiptCopyButtonState extends State<_ReceiptCopyButton> {
 
   void _copy() async {
     if (_isCopiedNotifier.value || widget.textToCopy.isEmpty) return;
+    HapticFeedback.selectionClick();
     Clipboard.setData(ClipboardData(text: widget.textToCopy));
     _isCopiedNotifier.value = true;
     await Future.delayed(const Duration(seconds: 2));
@@ -511,8 +590,6 @@ class _ReceiptCopyButtonState extends State<_ReceiptCopyButton> {
 
   @override
   Widget build(BuildContext context) {
-    final defaultColor = widget.iconColor ?? Colors.white.withValues(alpha: 0.85);
-
     return ValueListenableBuilder<bool>(
       valueListenable: _isCopiedNotifier,
       builder: (context, isCopied, _) {
@@ -522,12 +599,12 @@ class _ReceiptCopyButtonState extends State<_ReceiptCopyButton> {
           child: Padding(
             padding: EdgeInsets.all(3.r),
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
+              duration: const Duration(milliseconds: 220),
               child: Icon(
                 isCopied ? Icons.check_rounded : Icons.copy_rounded,
                 key: ValueKey<bool>(isCopied),
-                size: 15.r,
-                color: isCopied ? Colors.greenAccent : defaultColor,
+                size: 14.sp,
+                color: isCopied ? AppColors.success : AppColors.textSecondary,
               ),
             ),
           ),

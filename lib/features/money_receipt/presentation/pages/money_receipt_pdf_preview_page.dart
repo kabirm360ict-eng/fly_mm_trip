@@ -35,7 +35,7 @@ class MoneyReceiptPdfPreviewPage extends StatelessWidget {
 
     pw.ImageProvider? logoImage;
     try {
-      logoImage = await imageFromAssetBundle(AppImages.logo);
+      logoImage = await imageFromAssetBundle(AppImages.appLogo);
     } catch (_) {}
 
     // Formatted Data
