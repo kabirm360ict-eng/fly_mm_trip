@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
+import '../../../../core/constant/app_values.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../domain/entities/invoice_details_response_entities.dart';
 import '../bloc/invoice_bloc.dart';
@@ -40,7 +41,7 @@ class InvoiceDetailsPdfPreviewPage extends StatefulWidget {
 
     pw.ImageProvider? logoImage;
     try {
-      logoImage = await imageFromAssetBundle(AppImages.logo);
+      logoImage = await imageFromAssetBundle(AppImages.appLogo);
     } catch (_) {
       // Fallback if logo fails
     }
@@ -56,7 +57,7 @@ class InvoiceDetailsPdfPreviewPage extends StatefulWidget {
 
     final String invoiceNumber = _isValid(data.invoiceNumber)
         ? data.invoiceNumber.toString().trim()
-        : 'ATIC-${(data.id ?? '').toString().padLeft(7, '0')}';
+        : 'INV-${(data.id ?? '').toString().padLeft(7, '0')}';
 
     final String invoiceDateStr = data.createdAt != null
         ? DateFormat('dd MMM, yyyy').format(data.createdAt!.toLocal())
@@ -158,18 +159,18 @@ class InvoiceDetailsPdfPreviewPage extends StatefulWidget {
                           ),
                         pw.SizedBox(height: 10),
                         pw.Text(
-                          'Fly MM Trip & Tours',
+                          AppValues.appName,
                           style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: darkTextColor),
                         ),
                         pw.SizedBox(height: 3),
                         pw.Text(
-                          'House-3, Block-B, Road-1, Level-4, Shop-13, Modina Shopping Complex, Bosila Road, Mohammadpur, Dhaka-1207, Bangladesh.',
+                          AppValues.officeAddress,
                           style: const pw.TextStyle(fontSize: 7.5, color: mutedTextColor, lineSpacing: 1.4),
                         ),
                         pw.SizedBox(height: 3),
-                        pw.Text('Phone: 09617881182, 02223311882, 01901929600', style: const pw.TextStyle(fontSize: 7.5, color: mutedTextColor)),
+                        pw.Text('Phone: ${AppValues.supportPhone}', style: const pw.TextStyle(fontSize: 7.5, color: mutedTextColor)),
                         pw.SizedBox(height: 2),
-                        pw.Text('Email: support@aabrootravels.com', style: const pw.TextStyle(fontSize: 7.5, color: mutedTextColor)),
+                        pw.Text('Email: ${AppValues.supportEmail}', style: const pw.TextStyle(fontSize: 7.5, color: mutedTextColor)),
                       ],
                     ),
                   ),
@@ -550,12 +551,12 @@ class InvoiceDetailsPdfPreviewPage extends StatefulWidget {
                       crossAxisAlignment: pw.CrossAxisAlignment.end,
                       children: [
                         pw.Text(
-                          'Fly MM Trip & Tours Ltd.',
+                          AppValues.appName,
                           style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: darkTextColor),
                         ),
                         pw.SizedBox(height: 2),
                         pw.Text(
-                          'Email: support@aabrootravels.com | Phone: 09617881182',
+                          'Email: ${AppValues.supportEmail} | Phone: ${AppValues.supportPhone}',
                           style: const pw.TextStyle(fontSize: 7.5, color: mutedTextColor),
                           textAlign: pw.TextAlign.right,
                         ),

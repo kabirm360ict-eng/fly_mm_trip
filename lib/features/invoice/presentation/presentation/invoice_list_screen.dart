@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/widgets/app_loader.dart';
@@ -25,83 +29,178 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const CustomAppBar(title: 'Payment Invoice'),
-      body: SafeArea(
-        child: BlocBuilder<InvoiceBloc, InvoiceState>(
-          builder: (context, state) {
-            if (state is InvoiceLoadingState) {
-              return Center(child: AppLoader.showLoadingWidget(context));
-            } else if (state is InvoiceErrorState) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.error_outline, color: AppColors.seed, size: 60),
-                    const SizedBox(height: 16),
-                    Text(state.message, style: const TextStyle(fontSize: 16, color: Colors.black54)),
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.seed),
-                      onPressed: () {
-                        context.read<InvoiceBloc>().add(const GetInvoicesEvent());
-                      },
-                      child: const Text('Retry', style: TextStyle(color: Colors.white)),
-                    ),
-                  ],
-                ),
-              );
-            } else if (state is InvoiceLoadedState) {
-              final dataList = state.invoiceResponseEntity.data;
-              if (dataList == null || dataList.isEmpty) {
-                return _buildEmptyState(context);
-              }
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBg,
+        appBar: const CustomAppBar(title: 'Payment Invoices'),
+        body: SafeArea(
+          top: false,
+          child: BlocBuilder<InvoiceBloc, InvoiceState>(
+            builder: (context, state) {
+              if (state is InvoiceLoadingState) {
+                return Center(child: AppLoader.showLoadingWidget(context));
+              } else if (state is InvoiceErrorState) {
+                return _buildErrorState(state.message);
+              } else if (state is InvoiceLoadedState) {
+                final dataList = state.invoiceResponseEntity.data;
+                if (dataList == null || dataList.isEmpty) {
+                  return _buildEmptyState(context);
+                }
 
-              return RefreshIndicator(
-                color: AppColors.seed,
-                onRefresh: () async {
-                  context.read<InvoiceBloc>().add(const GetInvoicesEvent());
-                },
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  itemCount: dataList.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 16),
-                  itemBuilder: (context, index) {
-                    return GestureDetector(
-                      onTap: () {
-                        Navigator.pushNamed(context, AppRoutes.invoiceDetailsScreen, arguments: dataList[index].id);
-                      },
-                      child: InvoiceCard(invoice: dataList[index]),
-                    );
+                return RefreshIndicator(
+                  color: AppColors.seed,
+                  onRefresh: () async {
+                    context.read<InvoiceBloc>().add(const GetInvoicesEvent());
                   },
-                ),
-              );
-            }
-            return const SizedBox.shrink();
-          },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
+                        child: Text(
+                          '${dataList.length} ${dataList.length == 1 ? 'Invoice' : 'Invoices'}',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView.separated(
+                          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                          padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 24.h),
+                          itemCount: dataList.length,
+                          separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                          itemBuilder: (context, index) {
+                            final invoice = dataList[index];
+                            return InvoiceCard(
+                              invoice: invoice,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.invoiceDetailsScreen,
+                                  arguments: invoice.id,
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(String message) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 28.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 64.w,
+              height: 64.w,
+              decoration: const BoxDecoration(color: AppColors.seedLightest, shape: BoxShape.circle),
+              child: Icon(Icons.error_outline_rounded, color: AppColors.seed, size: 32.sp),
+            ),
+            SizedBox(height: 16.h),
+            Text(
+              'Unable to load invoices',
+              style: GoogleFonts.montserrat(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: 6.h),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.montserrat(
+                fontSize: 13.sp,
+                color: AppColors.textSecondary,
+                height: 1.4,
+              ),
+            ),
+            SizedBox(height: 22.h),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.seed,
+                foregroundColor: AppColors.surface,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 12.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+              ),
+              onPressed: () => context.read<InvoiceBloc>().add(const GetInvoicesEvent()),
+              child: Text(
+                'Try Again',
+                style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: Container(
-        height: MediaQuery.of(context).size.height * 0.6,
-        alignment: Alignment.center,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.receipt_long_outlined, size: 80, color: Colors.grey.shade400),
-            const SizedBox(height: 16),
-            const Text(
-              'No invoices found',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87),
-            ),
-            const SizedBox(height: 8),
-            Text('Looks like you don\'t have any invoices yet.', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
-          ],
+    return RefreshIndicator(
+      color: AppColors.seed,
+      onRefresh: () async {
+        context.read<InvoiceBloc>().add(const GetInvoicesEvent());
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.65,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: 32.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 72.w,
+                height: 72.w,
+                decoration: const BoxDecoration(color: AppColors.borderLight, shape: BoxShape.circle),
+                child: Icon(Icons.receipt_long_outlined, size: 34.sp, color: AppColors.textSecondary),
+              ),
+              SizedBox(height: 16.h),
+              Text(
+                'No invoices yet',
+                style: GoogleFonts.montserrat(
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Text(
+                'Your payment invoices will appear here once you make a booking.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.montserrat(
+                  fontSize: 13.sp,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
+import '../../../../core/constant/app_values.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../domain/entities/invoice_details_response_entities.dart';
 import '../bloc/invoice_bloc.dart';
@@ -101,7 +102,7 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
 
     final String invoiceNumber = _isValid(data.invoiceNumber)
         ? data.invoiceNumber.toString().trim()
-        : 'ATIC-${(data.id ?? widget.invoiceId).toString().padLeft(7, '0')}';
+        : 'INV-${(data.id ?? widget.invoiceId).toString().padLeft(7, '0')}';
 
     final String invoiceDateStr = data.createdAt != null
         ? DateFormat('dd MMM, yyyy').format(data.createdAt!.toLocal())
@@ -179,25 +180,25 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Image.asset(AppImages.logo, height: 36.h, fit: BoxFit.contain),
+                          Image.asset(AppImages.appLogo, height: 36.h, fit: BoxFit.contain),
                           SizedBox(height: 10.h),
                           Text(
-                            'Fly MM Trip & Tours',
+                            AppValues.appName,
                             style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold, color: Colors.black87),
                           ),
                           SizedBox(height: 4.h),
                           Text(
-                            'House-3, Block-B, Road-1, Level-4, Shop-13, Modina Shopping Complex, Bosila Road, Mohammadpur, Dhaka-1207, Bangladesh.',
+                            AppValues.officeAddress,
                             style: TextStyle(fontSize: 10.sp, color: Colors.grey.shade600, height: 1.35),
                           ),
                           SizedBox(height: 4.h),
                           Text(
-                            'Phone: 09617881182, 02223311882, 01901929600',
+                            'Phone: ${AppValues.supportPhone}',
                             style: TextStyle(fontSize: 10.sp, color: Colors.grey.shade600),
                           ),
                           SizedBox(height: 2.h),
                           Text(
-                            'Email: support@aabrootravels.com',
+                            'Email: ${AppValues.supportEmail}',
                             style: TextStyle(fontSize: 10.sp, color: Colors.grey.shade600),
                           ),
                         ],
@@ -586,12 +587,12 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Fly MM Trip & Tours Ltd.',
+                                AppValues.appName,
                                 style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold, color: Colors.black87),
                               ),
                               SizedBox(height: 2.h),
                               Text(
-                                'Email: support@aabrootravels.com | Phone: 09617881182',
+                                'Email: ${AppValues.supportEmail} | Phone: ${AppValues.supportPhone}',
                                 style: TextStyle(fontSize: 10.sp, color: Colors.grey.shade600),
                               ),
                               SizedBox(height: 2.h),
@@ -640,12 +641,12 @@ class _InvoiceDetailsPageState extends State<InvoiceDetailsPage> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                'Fly MM Trip & Tours Ltd.',
+                                AppValues.appName,
                                 style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold, color: Colors.black87),
                               ),
                               SizedBox(height: 3.h),
                               Text(
-                                'Email: support@aabrootravels.com | Phone: 09617881182',
+                                'Email: ${AppValues.supportEmail} | Phone: ${AppValues.supportPhone}',
                                 style: TextStyle(fontSize: 10.sp, color: Colors.grey.shade600),
                                 textAlign: TextAlign.end,
                               ),
