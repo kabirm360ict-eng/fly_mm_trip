@@ -119,7 +119,7 @@ class GreetingDialog extends StatelessWidget {
 
                           // Subtitle description
                           Text(
-                            'Plan flights, hotels, visas, tours and\nUmrah with confidence.',
+                            'Plan flights, hotels, visas and tours\nwith confidence.',
                             textAlign: TextAlign.center,
                             style: GoogleFonts.montserrat(
                               color: const Color(0xFF64748B),
@@ -308,19 +308,19 @@ class GreetingDialog extends StatelessWidget {
           Navigator.pushNamed(context, AppRoutes.holidaySearchFormPage);
         },
       ),
-      _GreetingServiceItem(
-        label: 'Umrah',
-        hugeIcon: HugeIcons.strokeRoundedMosque01,
-        color: const Color(0xFF9D26FF),
-        onTap: () {
-          Navigator.of(context).pop();
-          Navigator.pushNamed(context, AppRoutes.umrahPage);
-        },
-      ),
+      // _GreetingServiceItem(
+      //   label: 'Umrah',
+      //   hugeIcon: HugeIcons.strokeRoundedMosque01,
+      //   color: const Color(0xFF9D26FF),
+      //   onTap: () {
+      //     Navigator.of(context).pop();
+      //     Navigator.pushNamed(context, AppRoutes.umrahPage);
+      //   },
+      // ),
     ];
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: services.map((item) => _buildServiceIcon(item)).toList(),
     );
   }

@@ -125,11 +125,11 @@ class _AccountPageState extends State<AccountPage> {
             label: 'Tour Bookings',
             onTap: () => Navigator.pushNamed(context, AppRoutes.tourPackageBookingListPage),
           ),
-          _buildSettingItem(
-            icon: Icons.mosque_outlined,
-            label: 'Umrah Bookings',
-            onTap: () => Navigator.pushNamed(context, AppRoutes.umrahBookingListPage),
-          ),
+          // _buildSettingItem(
+          //   icon: Icons.mosque_outlined,
+          //   label: 'Umrah Bookings',
+          //   onTap: () => Navigator.pushNamed(context, AppRoutes.umrahBookingListPage),
+          // ),
           _buildSettingItem(
             icon: Icons.badge_outlined,
             label: 'Visa Applications',

@@ -36,12 +36,12 @@ class HomeServiceTabs extends StatelessWidget {
         color: const Color(0xFFFA7B1E),
         onTap: () => Navigator.pushNamed(context, AppRoutes.holidaySearchFormPage),
       ),
-      _ServiceItem(
-        label: 'Umrah',
-        hugeIcon: HugeIcons.strokeRoundedAlAqsaMosque,
-        color: const Color(0xFF9D26FF),
-        onTap: () => Navigator.pushNamed(context, AppRoutes.umrahPage),
-      ),
+      // _ServiceItem(
+      //   label: 'Umrah',
+      //   hugeIcon: HugeIcons.strokeRoundedAlAqsaMosque,
+      //   color: const Color(0xFF9D26FF),
+      //   onTap: () => Navigator.pushNamed(context, AppRoutes.umrahPage),
+      // ),
     ];
 
     if (isSticky) {
@@ -52,7 +52,7 @@ class HomeServiceTabs extends StatelessWidget {
       );
     }
 
-    return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: services.map((s) => _buildItem(context, s, isSticky: false)).toList());
+    return Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: services.map((s) => _buildItem(context, s, isSticky: false)).toList());
   }
 
   Widget _buildItem(BuildContext context, _ServiceItem item, {required bool isSticky}) {
