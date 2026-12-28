@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../../../../../core/constant/app_colors.dart';
 import '../../../../../core/utilities/name_sanitizer.dart';
 
@@ -34,17 +36,25 @@ class TravelerTextField extends StatelessWidget {
         RichText(
           text: TextSpan(
             text: label,
-            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.black87),
+            style: GoogleFonts.montserrat(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
             children: [
               if (isRequired)
                 TextSpan(
                   text: ' *',
-                  style: TextStyle(color: Colors.red, fontSize: 13.sp),
+                  style: GoogleFonts.montserrat(
+                    color: AppColors.seed,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
             ],
           ),
         ),
-        SizedBox(height: 8.h),
+        SizedBox(height: 7.h),
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
@@ -53,27 +63,40 @@ class TravelerTextField extends StatelessWidget {
           smartDashesType: SmartDashesType.disabled,
           inputFormatters: inputFormatters ?? (isNameField ? [PassengerNameInputFormatter()] : null),
           autovalidateMode: isRequired ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
-          style: TextStyle(fontSize: 14.sp),
+          style: GoogleFonts.montserrat(
+            fontSize: 13.5.sp,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textPrimary,
+          ),
           decoration: InputDecoration(
             counterText: '',
+            filled: true,
+            fillColor: AppColors.surface,
             hintText: hint,
-            hintStyle: TextStyle(fontSize: 13.sp, color: Colors.grey.shade400),
-            contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+            hintStyle: GoogleFonts.montserrat(
+              fontSize: 13.sp,
+              color: AppColors.textSecondary.withValues(alpha: 0.65),
+            ),
+            contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8.r),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: const BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8.r),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: const BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8.r),
-              borderSide: const BorderSide(color: AppColors.seed),
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: const BorderSide(color: AppColors.seed, width: 1.3),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8.r),
-              borderSide: const BorderSide(color: Colors.red),
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: const BorderSide(color: AppColors.seed),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: const BorderSide(color: AppColors.seed, width: 1.3),
             ),
           ),
           validator: (value) {
