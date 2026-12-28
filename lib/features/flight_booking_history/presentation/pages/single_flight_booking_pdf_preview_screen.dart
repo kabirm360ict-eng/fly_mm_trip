@@ -44,7 +44,7 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
       statusStr = 'BOOKING IN PROCESS';
     }
 
-    final DateTime bookingDate = data.createdAt ?? DateTime.now();
+    final DateTime bookingDate = (data.createdAt ?? DateTime.now()).toLocal();
     final String formattedBookingDate = DateFormat('EEE, dd MMM,yy').format(bookingDate);
 
     final bool hasPnr = _isValid(data.pnrCode);
@@ -421,7 +421,7 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
                           : '$airlineName | Flight No - $flightNumber';
 
                       final String depDate = seg.departureDate != null
-                          ? DateFormat('d MMM, yyyy').format(seg.departureDate!)
+                          ? DateFormat('d MMM, yyyy').format(seg.departureDate!.toLocal())
                           : '';
                       final String depTime = _formatTime24(seg.departureTime);
                       final String depAirportStr = _buildAirportString(
@@ -431,7 +431,7 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
                       );
 
                       final String arrDate = seg.arrivalDate != null
-                          ? DateFormat('d MMM, yyyy').format(seg.arrivalDate!)
+                          ? DateFormat('d MMM, yyyy').format(seg.arrivalDate!.toLocal())
                           : '';
                       final String arrTime = _formatTime24(seg.arrivalTime);
                       final String arrAirportStr = _buildAirportString(
@@ -630,10 +630,10 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
                       5: pw.FlexColumnWidth(98.8),
                     },
                     children: [
-                      // Header Row: Type | (empty) | Base Fare | Tax | Person | Total
+                      // Header Row: Pax Type | (empty) | Base Fare | Tax | Person | Total
                       pw.TableRow(
                         children: [
-                          _buildCellText('Type', isHeader: true),
+                          _buildCellText('Pax Type', isHeader: true),
                           pw.Container(),
                           _buildCellText('Base Fare', isHeader: true, textAlign: pw.TextAlign.right),
                           _buildCellText('Tax', isHeader: true, textAlign: pw.TextAlign.right),
@@ -782,24 +782,21 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
     required NumberFormat currencyFormat,
     required PdfColor darkTextColor,
   }) {
-    int adultCount = 0;
-    int childCount = 0;
-    int infantCount = 0;
-
-    for (var t in travelers) {
-      final type = t.type?.toString().toUpperCase() ?? '';
-      if (type == 'ADT') {
-        adultCount++;
-      } else if (type == 'INF') {
-        infantCount++;
-      } else {
-        childCount++;
-      }
+    final Map<String, int> typeCounts = {};
+    for (final t in travelers) {
+      final rawType = t.type?.toString().trim().toUpperCase() ?? '';
+      final key = rawType.isNotEmpty ? rawType : 'ADT';
+      typeCounts[key] = (typeCounts[key] ?? 0) + 1;
     }
 
-    if (adultCount == 0 && childCount == 0 && infantCount == 0) {
-      adultCount = int.tryParse(data.totalPassenger?.toString() ?? '1') ?? 1;
+    int totalPerson = travelers.length;
+    if (totalPerson == 0) {
+      totalPerson = int.tryParse(data.totalPassenger?.toString() ?? '1') ?? 1;
     }
+
+    final String paxTypeLabel = typeCounts.isNotEmpty
+        ? typeCounts.entries.map((e) => '${e.key}(${e.value})').join(', ')
+        : 'ADT($totalPerson)';
 
     final double totalSum = baseFare + taxes;
 
@@ -808,7 +805,7 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
         children: [
           pw.Padding(
             padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            child: pw.Text('Adult', style: pw.TextStyle(fontSize: 8, color: darkTextColor)),
+            child: pw.Text(paxTypeLabel, style: pw.TextStyle(fontSize: 8, color: darkTextColor)),
           ),
           pw.Container(),
           pw.Padding(
@@ -821,7 +818,7 @@ class SingleFlightBookingPdfPreviewScreen extends StatefulWidget {
           ),
           pw.Padding(
             padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            child: pw.Text('$adultCount', textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: 8, color: darkTextColor)),
+            child: pw.Text('$totalPerson', textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: 8, color: darkTextColor)),
           ),
           pw.Padding(
             padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
