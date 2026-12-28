@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/routes/app_routes.dart';
+import '../../../../core/constant/app_colors.dart';
 import '../../../../core/utilities/amount_formatter.dart';
 import '../../../flight_booking_history/presentation/widgets/copy_button.dart';
 import '../../domain/entities/visa_application_list_response_entities.dart';
@@ -49,54 +52,82 @@ class VisaApplicationCard extends StatelessWidget {
     final appIdStr = hasValidAppId ? rawAppId : '';
 
     final displayRef = hasValidBookingRef ? bookingRefStr! : (hasValidAppId ? '#$appIdStr' : '');
+    final appliedDateStr = _formatDate(application.applicationDate);
+    final hasAppliedDate = appliedDateStr.isNotEmpty;
+    final hasRef = displayRef.isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.grey.shade200, width: 1.0),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.035), blurRadius: 10, offset: const Offset(0, 3))],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75), width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16.r),
-          onTap:
-              onTap ??
+          onTap: onTap ??
               () {
+                HapticFeedback.selectionClick();
                 if (appIdStr.isNotEmpty) {
                   Navigator.pushNamed(context, AppRoutes.visaApplicationDetailsPage, arguments: appIdStr);
                 }
               },
           child: Padding(
-            padding: EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(15.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Header Row
+                // 1. Header
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      padding: EdgeInsets.all(10.w),
-                      decoration: BoxDecoration(color: const Color(0xFF00A86B).withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12.r)),
-                      child: HugeIcon(icon: HugeIcons.strokeRoundedPassport, color: const Color(0xFF00A86B), size: 22.sp),
+                      width: 40.w,
+                      height: 40.w,
+                      decoration: BoxDecoration(
+                        color: AppColors.seedLightest,
+                        borderRadius: BorderRadius.circular(11.r),
+                      ),
+                      child: Center(
+                        child: HugeIcon(
+                          icon: HugeIcons.strokeRoundedPassport,
+                          color: AppColors.seed,
+                          size: 20.sp,
+                        ),
+                      ),
                     ),
-                    SizedBox(width: 12.w),
+                    SizedBox(width: 11.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             countryDisplay,
-                            style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B), height: 1.25),
+                            style: GoogleFonts.montserrat(
+                              fontSize: 14.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                              letterSpacing: -0.2,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          SizedBox(height: 3.h),
+                          SizedBox(height: 2.h),
                           Text(
                             validity.isNotEmpty ? '$visaType • $validity' : visaType,
-                            style: TextStyle(fontSize: 12.sp, color: const Color(0xFF64748B), fontWeight: FontWeight.w500),
+                            style: GoogleFonts.montserrat(
+                              fontSize: 11.5.sp,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -110,126 +141,127 @@ class VisaApplicationCard extends StatelessWidget {
 
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 12.h),
-                  child: Divider(height: 1, thickness: 1, color: Colors.grey.shade100),
+                  child: Divider(height: 1, thickness: 1, color: AppColors.borderLight),
                 ),
 
-                // Details Grid: Reference & Date, Travelers & Validity
-                Builder(
-                  builder: (context) {
-                    final String appliedDateStr = _formatDate(application.applicationDate);
-                    final bool hasAppliedDate = appliedDateStr.isNotEmpty;
-                    final bool hasRef = displayRef.isNotEmpty;
-
-                    if (!hasRef && !hasAppliedDate) return const SizedBox.shrink();
-
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: 10.h),
-                      child: Row(
-                        children: [
-                          if (hasRef)
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                // 2. Meta Info Grid
+                if (hasRef || hasAppliedDate) ...[
+                  Row(
+                    children: [
+                      if (hasRef)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'APPLICATION REF',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 9.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              SizedBox(height: 3.h),
+                              Row(
                                 children: [
-                                  Text(
-                                    'Application Ref',
-                                    style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
-                                  ),
-                                  SizedBox(height: 3.h),
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          displayRef,
-                                          style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Colors.black87),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
+                                  Flexible(
+                                    child: Text(
+                                      displayRef,
+                                      style: GoogleFonts.montserrat(
+                                        fontSize: 12.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimary,
                                       ),
-                                      if (bookingRefStr != null && bookingRefStr.isNotEmpty) ...[
-                                        SizedBox(width: 4.w),
-                                        CopyButton(textToCopy: bookingRefStr),
-                                      ],
-                                    ],
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
+                                  if (bookingRefStr != null && bookingRefStr.isNotEmpty) ...[
+                                    SizedBox(width: 4.w),
+                                    CopyButton(textToCopy: bookingRefStr),
+                                  ],
                                 ],
                               ),
-                            ),
-                          if (hasAppliedDate)
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: hasRef ? CrossAxisAlignment.start : CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    'Applied On',
-                                    style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
-                                  ),
-                                  SizedBox(height: 3.h),
-                                  Text(
-                                    appliedDateStr,
-                                    style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: Colors.black87),
-                                  ),
-                                ],
+                            ],
+                          ),
+                        ),
+                      if (hasAppliedDate)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: hasRef ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                'APPLIED ON',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 9.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
+                              SizedBox(height: 3.h),
+                              Text(
+                                appliedDateStr,
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: 11.h),
+                ],
+
+                // 3. Footer: Travelers & Payable Amount + Chevron
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                  decoration: BoxDecoration(
+                    color: AppColors.scaffoldBg,
+                    borderRadius: BorderRadius.circular(11.r),
+                    border: Border.all(color: AppColors.borderLight),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.person_outline_rounded, size: 15.sp, color: AppColors.textSecondary),
+                          SizedBox(width: 5.w),
+                          Text(
+                            '$travelersCount ${travelersCount == '1' ? 'Traveler' : 'Travelers'}',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary,
                             ),
+                          ),
                         ],
                       ),
-                    );
-                  },
-                ),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: [
                           Text(
-                            'Travelers',
-                            style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
+                            '৳${amountFormatter(payable)}',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 15.5.sp,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.seed,
+                              letterSpacing: -0.2,
+                            ),
                           ),
-                          SizedBox(height: 3.h),
-                          Text(
-                            '$travelersCount Person(s)',
-                            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: Colors.black87),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Payable Amount',
-                            style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
-                          ),
-                          SizedBox(height: 3.h),
-                          Text(
-                            '৳ ${amountFormatter(payable)}',
-                            style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700, color: const Color(0xFF00A86B)),
+                          SizedBox(width: 4.w),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18.sp,
+                            color: AppColors.textSecondary.withValues(alpha: 0.55),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10.h),
-                  child: Divider(height: 1, thickness: 1, color: Colors.grey.shade100),
-                ),
-
-                // Footer action button
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Text(
-                      'View Application Details',
-                      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: const Color(0xFF00A86B)),
-                    ),
-                    SizedBox(width: 4.w),
-                    Icon(Icons.arrow_forward_ios_rounded, size: 12.sp, color: const Color(0xFF00A86B)),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

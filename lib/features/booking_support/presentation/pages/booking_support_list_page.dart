@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/routes/app_routes.dart';
@@ -20,8 +22,7 @@ class BookingSupportListPage extends StatefulWidget {
 class _BookingSupportListPageState extends State<BookingSupportListPage> {
   final TextEditingController _searchController = TextEditingController();
   final ValueNotifier<String> _searchQuery = ValueNotifier('');
-  final ValueNotifier<int> _sortColumnIndex = ValueNotifier(3);
-  final ValueNotifier<bool> _sortAscending = ValueNotifier(false);
+  final ValueNotifier<int> _sortOption = ValueNotifier(0); // 0: Newest, 1: Oldest, 2: PNR, 3: Status
 
   @override
   void initState() {
@@ -33,17 +34,26 @@ class _BookingSupportListPageState extends State<BookingSupportListPage> {
   void dispose() {
     _searchController.dispose();
     _searchQuery.dispose();
-    _sortColumnIndex.dispose();
-    _sortAscending.dispose();
+    _sortOption.dispose();
     super.dispose();
   }
 
-  void _onSort(int index) {
-    if (_sortColumnIndex.value == index) {
-      _sortAscending.value = !_sortAscending.value;
-    } else {
-      _sortColumnIndex.value = index;
-      _sortAscending.value = true;
+  bool _isValid(dynamic v) {
+    if (v == null) return false;
+    final s = v.toString().trim().toLowerCase();
+    return s.isNotEmpty && s != 'null' && s != 'undefined' && s != '--' && s != 'n/a';
+  }
+
+  String _sortLabel(int index) {
+    switch (index) {
+      case 1:
+        return 'Oldest';
+      case 2:
+        return 'PNR';
+      case 3:
+        return 'Status';
+      default:
+        return 'Newest';
     }
   }
 
@@ -61,70 +71,225 @@ class _BookingSupportListPageState extends State<BookingSupportListPage> {
 
     final sorted = List<GetbookingSupportListDataEntities>.from(filtered);
     sorted.sort((a, b) {
-      int cmp = 0;
-      switch (_sortColumnIndex.value) {
-        case 0:
-          cmp = (a.pnrCode?.toString() ?? '').compareTo(b.pnrCode?.toString() ?? '');
-          break;
+      switch (_sortOption.value) {
         case 1:
-          cmp = (a.supportType?.toString() ?? '').compareTo(b.supportType?.toString() ?? '');
-          break;
-        case 2:
-          cmp = (a.status?.toString() ?? '').compareTo(b.status?.toString() ?? '');
-          break;
-        case 3:
           final aD = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
           final bD = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-          cmp = aD.compareTo(bD);
-          break;
+          return aD.compareTo(bD);
+        case 2:
+          return (a.pnrCode?.toString() ?? '').compareTo(b.pnrCode?.toString() ?? '');
+        case 3:
+          return (a.status?.toString() ?? '').compareTo(b.status?.toString() ?? '');
+        default:
+          final aD = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final bD = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return bD.compareTo(aD);
       }
-      return _sortAscending.value ? cmp : -cmp;
     });
     return sorted;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const CustomAppBar(title: 'Booking Support'),
-      body: SafeArea(
-        child: BlocBuilder<BookingSupportBloc, BookingSupportState>(
-          builder: (context, state) {
-            if (state is BookingSupportLoadingState) {
-              return Center(child: AppLoader.showLoadingWidget(context));
-            }
-            if (state is BookingSupportFailureState) {
-              return _buildErrorState(context, state.message);
-            }
-            if (state is BookingSupportSuccessState) {
-              final all = state.bookingSupportListEntities.data ?? [];
-              if (all.isEmpty) return _buildEmptyState(context);
+  void _showSortBottomSheet() {
+    HapticFeedback.selectionClick();
+    final options = ['Newest First', 'Oldest First', 'PNR (A–Z)', 'Status'];
 
-              return RefreshIndicator(
-                color: AppColors.seed,
-                onRefresh: () async => context.read<BookingSupportBloc>().add(const GetBookingSupportListEvent()),
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(12.w, 12.h, 12.w, 24.h),
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24.r))),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 38.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2.r)),
+                ),
+                SizedBox(height: 16.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildSearchBar(),
-                    SizedBox(height: 10.h),
-                    AnimatedBuilder(
-                      animation: Listenable.merge([_searchQuery, _sortColumnIndex, _sortAscending]),
-                      builder: (context, _) {
-                        final displayList = _filterAndSort(all);
-                        if (displayList.isEmpty) {
-                          return _buildNoSearchResult();
-                        }
-                        return _buildCompactTable(displayList);
-                      },
+                    Text(
+                      'Sort Requests',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => Navigator.pop(ctx),
+                      borderRadius: BorderRadius.circular(20.r),
+                      child: Container(
+                        width: 32.w,
+                        height: 32.w,
+                        decoration: const BoxDecoration(color: AppColors.borderLight, shape: BoxShape.circle),
+                        child: Icon(Icons.close_rounded, color: AppColors.textSecondary, size: 18.sp),
+                      ),
                     ),
                   ],
                 ),
-              );
-            }
-            return const SizedBox.shrink();
-          },
+                SizedBox(height: 12.h),
+                ...options.asMap().entries.map((entry) {
+                  final isSelected = _sortOption.value == entry.key;
+                  return Material(
+                    color: isSelected ? AppColors.seedLightest : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12.r),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        _sortOption.value = entry.key;
+                        Navigator.pop(ctx);
+                      },
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              entry.value,
+                              style: GoogleFonts.montserrat(
+                                fontSize: 13.5.sp,
+                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                color: isSelected ? AppColors.seed : AppColors.textPrimary,
+                              ),
+                            ),
+                            Icon(
+                              isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                              color: isSelected ? AppColors.seed : AppColors.border,
+                              size: 20.sp,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBg,
+        appBar: const CustomAppBar(title: 'Booking Support'),
+        body: SafeArea(
+          top: false,
+          child: BlocBuilder<BookingSupportBloc, BookingSupportState>(
+            builder: (context, state) {
+              if (state is BookingSupportLoadingState) {
+                return Center(child: AppLoader.showLoadingWidget(context));
+              }
+              if (state is BookingSupportFailureState) {
+                return _buildErrorState(context, state.message);
+              }
+              if (state is BookingSupportSuccessState) {
+                final all = state.bookingSupportListEntities.data ?? [];
+                if (all.isEmpty) return _buildEmptyState(context);
+
+                return RefreshIndicator(
+                  color: AppColors.seed,
+                  onRefresh: () async => context.read<BookingSupportBloc>().add(const GetBookingSupportListEvent()),
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_searchQuery, _sortOption]),
+                    builder: (context, _) {
+                      final displayList = _filterAndSort(all);
+
+                      return CustomScrollView(
+                        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildSearchBar(),
+                                  SizedBox(height: 12.h),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '${displayList.length} ${displayList.length == 1 ? 'Request' : 'Requests'}',
+                                        style: GoogleFonts.montserrat(
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textSecondary,
+                                          letterSpacing: 0.3,
+                                        ),
+                                      ),
+                                      Material(
+                                        color: AppColors.surface,
+                                        borderRadius: BorderRadius.circular(20.r),
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(20.r),
+                                          onTap: _showSortBottomSheet,
+                                          child: Container(
+                                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(20.r),
+                                              border: Border.all(color: AppColors.border),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(Icons.swap_vert_rounded, size: 15.sp, color: AppColors.textPrimary),
+                                                SizedBox(width: 5.w),
+                                                Text(
+                                                  _sortLabel(_sortOption.value),
+                                                  style: GoogleFonts.montserrat(
+                                                    fontSize: 12.sp,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AppColors.textPrimary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (displayList.isEmpty)
+                            SliverFillRemaining(hasScrollBody: false, child: _buildNoSearchResult())
+                          else
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 24.h),
+                              sliver: SliverList.separated(
+                                itemCount: displayList.length,
+                                separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                                itemBuilder: (context, index) => _buildSupportCard(context, displayList[index]),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
         ),
       ),
     );
@@ -132,26 +297,35 @@ class _BookingSupportListPageState extends State<BookingSupportListPage> {
 
   Widget _buildSearchBar() {
     return Container(
-      height: 42.h,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(color: Colors.grey.shade200),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.85)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.025),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: TextField(
         controller: _searchController,
-        style: TextStyle(fontSize: 12.5.sp),
+        style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
         onChanged: (val) => _searchQuery.value = val,
         decoration: InputDecoration(
           hintText: 'Search by PNR, support type, status...',
-          hintStyle: TextStyle(fontSize: 12.sp, color: Colors.grey.shade400),
-          prefixIcon: Icon(Icons.search_rounded, color: Colors.grey.shade400, size: 18.r),
+          hintStyle: GoogleFonts.montserrat(
+            fontSize: 12.5.sp,
+            color: AppColors.textSecondary.withValues(alpha: 0.7),
+          ),
+          prefixIcon: Icon(Icons.search_rounded, color: AppColors.textSecondary, size: 20.sp),
           suffixIcon: ValueListenableBuilder<String>(
             valueListenable: _searchQuery,
             builder: (context, query, _) {
               if (query.isEmpty) return const SizedBox.shrink();
               return IconButton(
-                icon: Icon(Icons.close_rounded, size: 16.r, color: Colors.grey.shade500),
+                icon: Icon(Icons.close_rounded, size: 18.sp, color: AppColors.textSecondary),
                 onPressed: () {
                   _searchController.clear();
                   _searchQuery.value = '';
@@ -160,54 +334,46 @@ class _BookingSupportListPageState extends State<BookingSupportListPage> {
             },
           ),
           border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(vertical: 9.h),
+          contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
         ),
       ),
     );
   }
 
-  Widget _buildCompactTable(List<GetbookingSupportListDataEntities> list) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12.r),
-        child: Column(
-          children: [
-            // Header
-            _buildTableHeader(),
+  Widget _buildStatusBadge(String rawStatus) {
+    final status = rawStatus.trim().toLowerCase();
+    final isPending = status == 'pending';
+    final isClosed = status == 'closed';
 
-            // Data Rows
-            ...list.asMap().entries.map((e) => _buildTableRow(e.value, isLast: e.key == list.length - 1)),
-          ],
-        ),
-      ),
-    );
-  }
+    final bgColor = isPending
+        ? const Color(0xFFFFFBEB)
+        : (isClosed ? AppColors.borderLight : const Color(0xFFEFF6FF));
+    final textColor = isPending
+        ? const Color(0xFFB45309)
+        : (isClosed ? AppColors.textSecondary : const Color(0xFF1D4ED8));
+    final dotColor = isPending
+        ? const Color(0xFFF59E0B)
+        : (isClosed ? const Color(0xFF94A3B8) : const Color(0xFF3B82F6));
 
-  Widget _buildTableHeader() {
     return Container(
-      color: const Color(0xFFFAFAFA),
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 10.h),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+      decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(20.r)),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _buildHeaderItem('PNR', 0, flex: 22),
-          _buildHeaderItem('Type', 1, flex: 26),
-          _buildHeaderItem('Status', 2, flex: 20),
-          _buildHeaderItem('Created', 3, flex: 21),
-          Expanded(
-            flex: 17,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                'View',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w700, color: Colors.black87),
-              ),
+          Container(
+            width: 6.r,
+            height: 6.r,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          SizedBox(width: 5.w),
+          Text(
+            status.toUpperCase(),
+            style: GoogleFonts.montserrat(
+              fontSize: 9.5.sp,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+              letterSpacing: 0.4,
             ),
           ),
         ],
@@ -215,306 +381,286 @@ class _BookingSupportListPageState extends State<BookingSupportListPage> {
     );
   }
 
-  Widget _buildHeaderItem(String title, int index, {required int flex}) {
-    final isSelected = _sortColumnIndex.value == index;
-    return Expanded(
-      flex: flex,
-      child: InkWell(
-        onTap: () => _onSort(index),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w700, color: isSelected ? AppColors.seed : Colors.black87),
-              ),
-              SizedBox(width: 2.w),
-              Icon(
-                isSelected ? (_sortAscending.value ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded) : Icons.unfold_more_rounded,
-                size: 11.r,
-                color: isSelected ? AppColors.seed : Colors.grey.shade400,
-              ),
-            ],
+  Widget _buildSupportCard(BuildContext context, GetbookingSupportListDataEntities item) {
+    final pnr = _isValid(item.pnrCode) ? item.pnrCode.toString().trim().toUpperCase() : '';
+    final type = _isValid(item.supportType) ? item.supportType.toString().trim() : 'Support Request';
+    final status = _isValid(item.status) ? item.status.toString().trim() : '';
+    final dtStr = item.createdAt != null
+        ? DateFormat('dd MMM yyyy, hh:mm a').format(item.createdAt!.toLocal())
+        : '';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75), width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
-        ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildTableRow(GetbookingSupportListDataEntities item, {required bool isLast}) {
-    final pnr = item.pnrCode?.toString().trim();
-    final type = item.supportType?.toString().trim();
-    final status = (item.status?.toString().trim() ?? '').toLowerCase();
-    final isPending = status == 'pending';
-    final isClosed = status == 'closed';
-
-    String dateStr = '';
-    String timeStr = '';
-    if (item.createdAt != null) {
-      final dt = item.createdAt!.toLocal();
-      dateStr = DateFormat('dd MMM yy').format(dt);
-      timeStr = DateFormat('HH:mm').format(dt);
-    }
-
-    return InkWell(
-      onTap: () => _showDetailsDialog(context, item),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          border: isLast ? null : const Border(bottom: BorderSide(color: Color(0xFFF3F4F6), width: 1)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // PNR Code (Green)
-            Expanded(
-              flex: 22,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  (pnr != null && pnr.isNotEmpty && pnr != 'null') ? pnr : '',
-                  style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w700, color: const Color(0xFF55B324)),
-                ),
-              ),
-            ),
-
-            // Support Type
-            Expanded(
-              flex: 26,
-              child: Padding(
-                padding: EdgeInsets.only(right: 3.w),
-                child: Text(
-                  (type != null && type.isNotEmpty && type != 'null') ? type : '',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w500, color: const Color(0xFF374151)),
-                ),
-              ),
-            ),
-
-            // Status Badge
-            Expanded(
-              flex: 20,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.5.h),
-                    decoration: BoxDecoration(
-                      color: isPending ? const Color(0xFF52B022) : (isClosed ? const Color(0xFFF1F3F5) : Colors.blue.shade50),
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: Text(
-                      status,
-                      style: TextStyle(
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.w600,
-                        color: isPending ? Colors.white : (isClosed ? const Color(0xFF374151) : Colors.blue.shade700),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // Created Date & Time (Stacked)
-            Expanded(
-              flex: 21,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _showDetailsSheet(context, item),
+          child: Padding(
+            padding: EdgeInsets.all(15.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    if (dateStr.isNotEmpty)
-                      Text(
-                        dateStr,
-                        style: TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w600, color: const Color(0xFF374151)),
+                    Container(
+                      width: 38.w,
+                      height: 38.w,
+                      decoration: BoxDecoration(
+                        color: AppColors.seedLightest,
+                        borderRadius: BorderRadius.circular(11.r),
                       ),
-                    if (timeStr.isNotEmpty)
-                      Text(
-                        timeStr,
-                        style: TextStyle(fontSize: 9.5.sp, color: Colors.grey.shade500),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Open Button
-            Expanded(
-              flex: 17,
-              child: Center(
-                child: InkWell(
-                  onTap: () {
-                    if (item.id != null) {
-                      Navigator.pushNamed(context, AppRoutes.bookingSupportDetailsPage, arguments: item.id);
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(6.r),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 3.h),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: Colors.grey.shade300, width: 1),
-                      borderRadius: BorderRadius.circular(6.r),
+                      child: Icon(Icons.support_agent_rounded, color: AppColors.seed, size: 20.sp),
                     ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    SizedBox(width: 11.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.chat_bubble_outline_rounded, size: 11.r, color: Colors.black87),
-                          SizedBox(width: 2.w),
                           Text(
-                            'Open',
-                            style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w600, color: Colors.black87),
+                            pnr.isNotEmpty ? 'PNR: $pnr' : type,
+                            style: GoogleFonts.montserrat(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          SizedBox(height: 2.h),
+                          Text(
+                            pnr.isNotEmpty ? type : 'SUPPORT TICKET',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 11.5.sp,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
                     ),
-                  ),
+                    if (status.isNotEmpty) ...[
+                      SizedBox(width: 8.w),
+                      _buildStatusBadge(status),
+                    ],
+                  ],
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  Widget _buildNoSearchResult() {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 40.h),
-      child: Center(
-        child: Column(
-          children: [
-            Icon(Icons.search_off_rounded, size: 44.r, color: Colors.grey.shade400),
-            SizedBox(height: 8.h),
-            Text(
-              'No matching requests found',
-              style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.bold),
-            ),
-            TextButton(
-              onPressed: () {
-                _searchController.clear();
-                _searchQuery.value = '';
-              },
-              child: const Text('Clear Search'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showDetailsDialog(BuildContext context, GetbookingSupportListDataEntities item) {
-    final pnr = item.pnrCode?.toString().trim();
-    final type = item.supportType?.toString().trim();
-    final status = (item.status?.toString().trim() ?? '').toLowerCase();
-    final bookingId = item.bookingId?.toString().trim();
-    final ticketNumbers = item.ticketNumbers?.toString().trim();
-    final createdBy = item.createdBy?.toString().trim();
-    final closedBy = item.closedBy?.toString().trim();
-    final dtStr = item.createdAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(item.createdAt!.toLocal()) : null;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(18.r)),
-          ),
-          padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 24.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36.w,
-                  height: 4.h,
-                  decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10.r)),
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12.h),
+                  child: Divider(height: 1, thickness: 1, color: AppColors.borderLight),
                 ),
-              ),
-              SizedBox(height: 14.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Support Request Details',
-                    style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.black87),
-                  ),
-                  if (status.isNotEmpty && status != 'null')
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                      decoration: BoxDecoration(
-                        color: status == 'pending' ? const Color(0xFF52B022) : const Color(0xFFF1F3F5),
+
+                // Footer: Date + Open Chat CTA
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    if (dtStr.isNotEmpty)
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Icon(Icons.calendar_today_outlined, size: 13.sp, color: AppColors.textSecondary),
+                            SizedBox(width: 6.w),
+                            Flexible(
+                              child: Text(
+                                dtStr,
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 11.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      const Spacer(),
+                    SizedBox(width: 8.w),
+                    Material(
+                      color: AppColors.seedLightest,
+                      borderRadius: BorderRadius.circular(10.r),
+                      child: InkWell(
                         borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: Text(
-                        status,
-                        style: TextStyle(
-                          fontSize: 10.5.sp,
-                          fontWeight: FontWeight.w600,
-                          color: status == 'pending' ? Colors.white : const Color(0xFF374151),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          if (item.id != null) {
+                            Navigator.pushNamed(context, AppRoutes.bookingSupportDetailsPage, arguments: item.id);
+                          }
+                        },
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.chat_bubble_outline_rounded, size: 13.sp, color: AppColors.seed),
+                              SizedBox(width: 5.w),
+                              Text(
+                                'Open Chat',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 11.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.seed,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                ],
-              ),
-              Divider(height: 20.h, color: Colors.grey.shade200),
-              if (pnr != null && pnr.isNotEmpty && pnr != 'null') _buildDetailItem('PNR Code', pnr, isGreen: true),
-              if (type != null && type.isNotEmpty && type != 'null') _buildDetailItem('Support Type', type),
-              if (bookingId != null && bookingId.isNotEmpty && bookingId != 'null') _buildDetailItem('Booking ID', bookingId),
-              if (ticketNumbers != null && ticketNumbers.isNotEmpty && ticketNumbers != 'null') _buildDetailItem('Ticket Numbers', ticketNumbers),
-              if (dtStr != null && dtStr.isNotEmpty) _buildDetailItem('Created At', dtStr),
-              if (createdBy != null && createdBy.isNotEmpty && createdBy != 'null') _buildDetailItem('Created By', createdBy),
-              if (closedBy != null && closedBy.isNotEmpty && closedBy != 'null') _buildDetailItem('Closed By', closedBy),
-              SizedBox(height: 14.h),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.seed,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
-                    padding: EdgeInsets.symmetric(vertical: 10.h),
-                  ),
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Close'),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showDetailsSheet(BuildContext context, GetbookingSupportListDataEntities item) {
+    HapticFeedback.selectionClick();
+    final pnr = _isValid(item.pnrCode) ? item.pnrCode.toString().trim().toUpperCase() : '';
+    final type = _isValid(item.supportType) ? item.supportType.toString().trim() : '';
+    final status = _isValid(item.status) ? item.status.toString().trim() : '';
+    final bookingId = _isValid(item.bookingId) ? item.bookingId.toString().trim() : '';
+    final ticketNumbers = _isValid(item.ticketNumbers) ? item.ticketNumbers.toString().trim() : '';
+    final createdBy = _isValid(item.createdBy) ? item.createdBy.toString().trim() : '';
+    final closedBy = _isValid(item.closedBy) ? item.closedBy.toString().trim() : '';
+    final dtStr = item.createdAt != null ? DateFormat('dd MMM yyyy, hh:mm a').format(item.createdAt!.toLocal()) : '';
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24.r))),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2.r)),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Support Request Details',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    if (status.isNotEmpty) _buildStatusBadge(status),
+                  ],
+                ),
+                SizedBox(height: 12.h),
+                Divider(height: 1, color: AppColors.borderLight),
+                SizedBox(height: 12.h),
+                if (pnr.isNotEmpty) _buildDetailRow('PNR Code', pnr),
+                if (type.isNotEmpty) _buildDetailRow('Support Type', type),
+                if (bookingId.isNotEmpty) _buildDetailRow('Booking ID', bookingId),
+                if (ticketNumbers.isNotEmpty) _buildDetailRow('Ticket Numbers', ticketNumbers),
+                if (dtStr.isNotEmpty) _buildDetailRow('Created At', dtStr),
+                if (createdBy.isNotEmpty) _buildDetailRow('Created By', createdBy),
+                if (closedBy.isNotEmpty) _buildDetailRow('Closed By', closedBy),
+                SizedBox(height: 18.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.textSecondary,
+                          side: const BorderSide(color: AppColors.border),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                        ),
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(
+                          'Close',
+                          style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                    if (item.id != null) ...[
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.seed,
+                            foregroundColor: AppColors.surface,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                          ),
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            Navigator.pushNamed(context, AppRoutes.bookingSupportDetailsPage, arguments: item.id);
+                          },
+                          icon: Icon(Icons.chat_bubble_outline_rounded, size: 16.sp),
+                          label: Text(
+                            'Open Chat',
+                            style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildDetailItem(String label, String val, {bool isGreen = false}) {
+  Widget _buildDetailRow(String label, String val) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 4.h),
+      padding: EdgeInsets.symmetric(vertical: 5.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 12.5.sp, color: Colors.grey.shade600),
+            style: GoogleFonts.montserrat(fontSize: 12.5.sp, color: AppColors.textSecondary),
           ),
+          SizedBox(width: 12.w),
           Flexible(
             child: Text(
               val,
               textAlign: TextAlign.end,
-              style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: isGreen ? const Color(0xFF55B324) : Colors.black87),
+              style: GoogleFonts.montserrat(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
         ],
@@ -522,37 +668,89 @@ class _BookingSupportListPageState extends State<BookingSupportListPage> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  Widget _buildNoSearchResult() {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(24.w),
+        padding: EdgeInsets.symmetric(horizontal: 32.w),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.support_agent_outlined, size: 52.r, color: Colors.grey.shade400),
-            SizedBox(height: 12.h),
-            Text(
-              'No Booking Support Requests',
-              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+            Container(
+              width: 68.w,
+              height: 68.w,
+              decoration: const BoxDecoration(color: AppColors.borderLight, shape: BoxShape.circle),
+              child: Icon(Icons.search_off_rounded, size: 32.sp, color: AppColors.textSecondary),
             ),
-            SizedBox(height: 6.h),
+            SizedBox(height: 14.h),
             Text(
-              'You have not submitted any booking support requests yet.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
-            ),
-            SizedBox(height: 16.h),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.seed,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+              'No matching requests found',
+              style: GoogleFonts.montserrat(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
               ),
-              onPressed: () => context.read<BookingSupportBloc>().add(const GetBookingSupportListEvent()),
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('Refresh'),
+            ),
+            SizedBox(height: 10.h),
+            TextButton(
+              onPressed: () {
+                _searchController.clear();
+                _searchQuery.value = '';
+              },
+              child: Text(
+                'Clear Search',
+                style: GoogleFonts.montserrat(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.seed,
+                ),
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return RefreshIndicator(
+      color: AppColors.seed,
+      onRefresh: () async => context.read<BookingSupportBloc>().add(const GetBookingSupportListEvent()),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.65,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: 32.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 72.w,
+                height: 72.w,
+                decoration: const BoxDecoration(color: AppColors.borderLight, shape: BoxShape.circle),
+                child: Icon(Icons.support_agent_outlined, size: 34.sp, color: AppColors.textSecondary),
+              ),
+              SizedBox(height: 16.h),
+              Text(
+                'No support requests yet',
+                style: GoogleFonts.montserrat(
+                  fontSize: 17.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Text(
+                'When you raise a booking support request, it will appear here.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.montserrat(
+                  fontSize: 13.sp,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -561,32 +759,49 @@ class _BookingSupportListPageState extends State<BookingSupportListPage> {
   Widget _buildErrorState(BuildContext context, String msg) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(24.w),
+        padding: EdgeInsets.symmetric(horizontal: 28.w),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline_rounded, size: 48.r, color: Colors.red.shade400),
-            SizedBox(height: 12.h),
-            Text(
-              'Failed to load',
-              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold),
+            Container(
+              width: 64.w,
+              height: 64.w,
+              decoration: const BoxDecoration(color: AppColors.seedLightest, shape: BoxShape.circle),
+              child: Icon(Icons.error_outline_rounded, size: 32.sp, color: AppColors.seed),
             ),
-            SizedBox(height: 4.h),
+            SizedBox(height: 16.h),
+            Text(
+              'Unable to load requests',
+              style: GoogleFonts.montserrat(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: 6.h),
             Text(
               msg,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+              style: GoogleFonts.montserrat(
+                fontSize: 13.sp,
+                color: AppColors.textSecondary,
+                height: 1.4,
+              ),
             ),
-            SizedBox(height: 16.h),
-            ElevatedButton.icon(
+            SizedBox(height: 22.h),
+            ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.seed,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                foregroundColor: AppColors.surface,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 12.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
               ),
               onPressed: () => context.read<BookingSupportBloc>().add(const GetBookingSupportListEvent()),
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('Retry'),
+              child: Text(
+                'Try Again',
+                style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),

@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
+import '../../../../core/constant/app_values.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../domain/entities/visa_application_details_response_entities.dart';
 
@@ -42,7 +43,7 @@ class VisaApplicationPdfPreviewPage extends StatelessWidget {
 
     pw.ImageProvider? logoImage;
     try {
-      logoImage = await imageFromAssetBundle(AppImages.logo);
+      logoImage = await imageFromAssetBundle(AppImages.appLogo);
     } catch (_) {
       // Fallback if logo asset cannot be loaded
     }
@@ -133,22 +134,12 @@ class VisaApplicationPdfPreviewPage extends StatelessWidget {
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
                         pw.Text(
-                          'Fly MM Trip',
+                          AppValues.appName,
                           style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: darkTextColor),
                         ),
                         pw.SizedBox(height: 3),
                         pw.Text(
-                          'Head Office: House-3, Block-B, Road-1, Level-4, Shop-13, Modina Shopping Complex, Bosila Road, Mohammadpur, Dhaka-1207, Bangladesh.',
-                          style: const pw.TextStyle(fontSize: 6.5, color: slateTextColor, lineSpacing: 1.15),
-                        ),
-                        pw.SizedBox(height: 2),
-                        pw.Text(
-                          'Mohammadpur Branch: Washmiyum Tower, 1/1, Block-E, Shatmasjid Road, 7th Floor, Mohammadpur, Dhaka-1207, Bangladesh.',
-                          style: const pw.TextStyle(fontSize: 6.5, color: slateTextColor, lineSpacing: 1.15),
-                        ),
-                        pw.SizedBox(height: 2),
-                        pw.Text(
-                          'Banani Branch: Colibri Apartment, House No-60, Road No-08, Block-C, Banani, Dhaka-1213.',
+                          'Office Address: ${AppValues.officeAddress}',
                           style: const pw.TextStyle(fontSize: 6.5, color: slateTextColor, lineSpacing: 1.15),
                         ),
                         pw.SizedBox(height: 3),
@@ -160,7 +151,7 @@ class VisaApplicationPdfPreviewPage extends StatelessWidget {
                                 style: pw.TextStyle(fontSize: 6.5, fontWeight: pw.FontWeight.bold, color: darkTextColor),
                               ),
                               const pw.TextSpan(
-                                text: '09617881182, 02223311882, 01901929600 | ',
+                                text: '${AppValues.supportPhone} | ',
                                 style: pw.TextStyle(fontSize: 6.5, color: darkTextColor),
                               ),
                               pw.TextSpan(
@@ -168,7 +159,7 @@ class VisaApplicationPdfPreviewPage extends StatelessWidget {
                                 style: pw.TextStyle(fontSize: 6.5, fontWeight: pw.FontWeight.bold, color: darkTextColor),
                               ),
                               const pw.TextSpan(
-                                text: 'support@aabrootravels.com',
+                                text: AppValues.supportEmail,
                                 style: pw.TextStyle(fontSize: 6.5, color: darkTextColor),
                               ),
                             ],
@@ -586,7 +577,7 @@ class VisaApplicationPdfPreviewPage extends StatelessWidget {
               // ── Bottom Footer ──
               pw.Center(
                 child: pw.Text(
-                  'Thank you for choosing Fly MM Trip. For 24/7 support, contact: support@aabrootravels.com | 09617881182',
+                  'Thank you for choosing ${AppValues.appName}. For 24/7 support, contact: ${AppValues.supportEmail} | ${AppValues.supportPhone}',
                   style: const pw.TextStyle(fontSize: 6, color: mutedTextColor),
                   textAlign: pw.TextAlign.center,
                 ),
