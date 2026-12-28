@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
+import '../../../../core/constant/app_values.dart';
 
 class SupportCenterScreen extends StatefulWidget {
   const SupportCenterScreen({super.key});
@@ -24,13 +25,13 @@ class _SupportCenterScreenState extends State<SupportCenterScreen> {
   }
 
   // Official Fly MM Trip contact details
-  static const String _hotline = '+8801329718450';
+  static const String _hotline = AppValues.supportPhone;
   static const String _hotlineDigits = '8801329718450';
-  static const String _email = 'info@flymmtrip.com';
+  static const String _email = AppValues.supportEmail;
   static const String _iataLicense = '42348515';
   static const String _caabLicense = '0016384';
   static const String _officeHours = 'Sat – Thu: 9:30 AM – 7:00 PM';
-  static const String _officeAddress = 'Mika Silverstone, House #03, Ring Road, Mohammadpur (Opposite Of Japan Garden City), 6th Floor (Lift-5), Dhaka-1207, Bangladesh.';
+  static const String _officeAddress = AppValues.officeAddress;
   static const String _mapQuery = 'Mika Silverstone, House 3, Ring Road, Mohammadpur, Dhaka 1207, Bangladesh';
   static const String _facebookUrl = 'https://www.facebook.com/mandmvisa';
 

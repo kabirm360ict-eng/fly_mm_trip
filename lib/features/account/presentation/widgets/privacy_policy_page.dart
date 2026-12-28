@@ -7,6 +7,7 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
+import '../../../../core/constant/app_values.dart';
 import '../../../../core/utilities/app_url_launcher.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 
@@ -32,10 +33,9 @@ class PrivacyPolicyPage extends StatefulWidget {
 }
 
 class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
-  static const String _email = 'info@flymmtrip.com';
-  static const String _phone = '+8801329718450';
-  static const String _address =
-      'Mika Silverstone, House #03, Ring Road, Mohammadpur (Opposite Of Japan Garden City), 6th Floor (Lift-5), Dhaka-1207, Bangladesh.';
+  static const String _email = AppValues.supportEmail;
+  static const String _phone = AppValues.supportPhone;
+  static const String _address = AppValues.officeAddress;
 
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<bool> _showScrollTop = ValueNotifier<bool>(false);

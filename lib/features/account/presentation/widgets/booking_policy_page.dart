@@ -6,6 +6,7 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
+import '../../../../core/constant/app_values.dart';
 import '../../../../core/utilities/app_url_launcher.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 
@@ -33,8 +34,8 @@ class BookingPolicyPage extends StatefulWidget {
 }
 
 class _BookingPolicyPageState extends State<BookingPolicyPage> {
-  static const String _supportEmail = 'info@flymmtrip.com';
-  static const String _supportPhone = '+8801329718450';
+  static const String _supportEmail = AppValues.supportEmail;
+  static const String _supportPhone = AppValues.supportPhone;
 
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<bool> _showScrollTop = ValueNotifier<bool>(false);

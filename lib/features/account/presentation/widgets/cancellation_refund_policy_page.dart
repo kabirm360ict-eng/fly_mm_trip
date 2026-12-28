@@ -6,6 +6,7 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/constant/app_images.dart';
+import '../../../../core/constant/app_values.dart';
 import '../../../../core/utilities/app_url_launcher.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 
@@ -17,8 +18,8 @@ class CancellationRefundPolicyPage extends StatefulWidget {
 }
 
 class _CancellationRefundPolicyPageState extends State<CancellationRefundPolicyPage> {
-  static const String _supportEmail = 'info@flymmtrip.com';
-  static const String _supportPhone = '+8801329718450';
+  static const String _supportEmail = AppValues.supportEmail;
+  static const String _supportPhone = AppValues.supportPhone;
 
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<bool> _showScrollTop = ValueNotifier<bool>(false);
@@ -128,7 +129,7 @@ class _CancellationRefundPolicyPageState extends State<CancellationRefundPolicyP
               title: 'Cancellation & Refund Guidelines',
               paragraphs: const [
                 'All ticket cancellations and refunds are strictly subject to individual airline rules, fare conditions and applicable statutory penalties. Airline cancellation charges and administrative handling fees will be deducted from the final refund amount.',
-                'To initiate a cancellation, date change or reissue, submit a request via our support portal or email us at info@flymmtrip.com. No ticket modifications will be executed without formal customer authorization.',
+                'To initiate a cancellation, date change or reissue, submit a request via our support portal or email us at ${AppValues.supportEmail}. No ticket modifications will be executed without formal customer authorization.',
               ],
             ),
             SizedBox(height: 10.h),
