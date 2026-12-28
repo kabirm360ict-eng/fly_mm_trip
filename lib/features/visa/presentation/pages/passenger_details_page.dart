@@ -10,6 +10,7 @@ import 'package:fly_mm_trip/core/widgets/custom_app_bar.dart';
 
 import '../../../flight/presentation/widgets/country_search_bottom_sheet.dart';
 import '../../../flight/domain/entities/get_country_entities.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../domain/entities/get_city_response_entities.dart';
 import '../bloc/visa_bloc.dart';
 import '../widgets/city_search_bottom_sheet.dart';
@@ -279,6 +280,39 @@ class VisaPassengerFormState extends State<VisaPassengerForm> {
   void initState() {
     super.initState();
     selectedTitleNotifier = ValueNotifier<String?>(widget.isAdult ? 'MR' : 'MASTER');
+    _prefillContactFromProfile();
+  }
+
+  String _cleanProfileValue(dynamic val) {
+    if (val == null) return '';
+    final s = val.toString().trim();
+    final lower = s.toLowerCase();
+    return (lower == 'null' || lower == 'undefined' || lower == '--') ? '' : s;
+  }
+
+  void _applyProfileContact(ProfileSuccessState state) {
+    final data = state.profileEntities.data;
+    if (data == null) return;
+
+    final profileEmail = _cleanProfileValue(data.email);
+    final profilePhone = _cleanProfileValue(data.phoneNumber);
+
+    if (emailController.text.trim().isEmpty && profileEmail.isNotEmpty) {
+      emailController.text = profileEmail;
+    }
+    if (phoneController.text.trim().isEmpty && profilePhone.isNotEmpty) {
+      phoneController.text = profilePhone;
+    }
+  }
+
+  void _prefillContactFromProfile() {
+    final profileBloc = context.read<ProfileBloc>();
+    final profileState = profileBloc.state;
+    if (profileState is ProfileSuccessState) {
+      _applyProfileContact(profileState);
+    } else if (profileState is! ProfileLoadingState) {
+      profileBloc.add(GetProfileEvent());
+    }
   }
 
   @override
@@ -686,42 +720,49 @@ class VisaPassengerFormState extends State<VisaPassengerForm> {
   }
 
   Widget _buildContactDetails() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 24.h),
-        Divider(color: Colors.grey.shade200, height: 1),
-        SizedBox(height: 20.h),
-        Text(
-          "Contact Details",
-          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.black87),
-        ),
-        SizedBox(height: 6.h),
-        Row(
-          children: [
-            Icon(Icons.info_outline, size: 14.sp, color: Colors.grey.shade600),
-            SizedBox(width: 4.w),
-            Text(
-              "Receive booking confirmation & updates",
-              style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
-            ),
-          ],
-        ),
-        SizedBox(height: 16.h),
-        Row(
-          children: [
-            Expanded(
-              child: _buildTextField("Contact Email *", "Email address", controller: emailController, type: TextInputType.emailAddress),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: _buildTextField("Contact Number *", "Phone number", controller: phoneController, type: TextInputType.phone),
-            ),
-          ],
-        ),
-        SizedBox(height: 16.h),
-        _buildTextField("Whatsapp number (optional)", "Whatsapp number", controller: whatsAppController, type: TextInputType.phone),
-      ],
+    return BlocListener<ProfileBloc, ProfileState>(
+      listener: (context, state) {
+        if (state is ProfileSuccessState) {
+          _applyProfileContact(state);
+        }
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: 24.h),
+          Divider(color: Colors.grey.shade200, height: 1),
+          SizedBox(height: 20.h),
+          Text(
+            "Contact Details",
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+          ),
+          SizedBox(height: 6.h),
+          Row(
+            children: [
+              Icon(Icons.info_outline, size: 14.sp, color: Colors.grey.shade600),
+              SizedBox(width: 4.w),
+              Text(
+                "Receive booking confirmation & updates",
+                style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
+              ),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          Row(
+            children: [
+              Expanded(
+                child: _buildTextField("Contact Email *", "Email address", controller: emailController, type: TextInputType.emailAddress),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: _buildTextField("Contact Number *", "Phone number", controller: phoneController, type: TextInputType.phone),
+              ),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          _buildTextField("Whatsapp number (optional)", "Whatsapp number", controller: whatsAppController, type: TextInputType.phone),
+        ],
+      ),
     );
   }
 
