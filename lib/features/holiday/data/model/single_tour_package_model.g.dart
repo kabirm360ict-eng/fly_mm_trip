@@ -35,6 +35,7 @@ SingleTourPackageDataModel _$SingleTourPackageDataModelFromJson(
   details: json['details'],
   tourType: json['tour_type'],
   duration: json['duration'],
+  durationNight: json['duration_night'],
   isFeatured: json['is_featured'] as bool?,
   validTillDate: json['valid_till_date'] == null
       ? null
@@ -83,6 +84,7 @@ Map<String, dynamic> _$SingleTourPackageDataModelToJson(
   'details': ?instance.details,
   'tour_type': ?instance.tourType,
   'duration': ?instance.duration,
+  'duration_night': ?instance.durationNight,
   'is_featured': ?instance.isFeatured,
   'valid_till_date': ?instance.validTillDate?.toIso8601String(),
   'group_size': ?instance.groupSize,

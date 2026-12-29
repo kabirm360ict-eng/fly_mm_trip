@@ -18,6 +18,7 @@ class SingleTourPackageDataEntities extends Equatable {
   final dynamic details;
   final dynamic tourType;
   final dynamic duration;
+  final dynamic durationNight;
   final bool? isFeatured;
   final DateTime? validTillDate;
   final dynamic groupSize;
@@ -53,6 +54,7 @@ class SingleTourPackageDataEntities extends Equatable {
     this.details,
     this.tourType,
     this.duration,
+    this.durationNight,
     this.isFeatured,
     this.validTillDate,
     this.groupSize,
@@ -90,6 +92,7 @@ class SingleTourPackageDataEntities extends Equatable {
     details,
     tourType,
     duration,
+    durationNight,
     isFeatured,
     validTillDate,
     groupSize,

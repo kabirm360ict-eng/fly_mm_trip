@@ -27,6 +27,8 @@ class SingleTourPackageDataModel {
   @JsonKey(name: 'tour_type')
   final dynamic tourType;
   final dynamic duration;
+  @JsonKey(name: 'duration_night')
+  final dynamic durationNight;
   @JsonKey(name: 'is_featured')
   final bool? isFeatured;
   @JsonKey(name: 'valid_till_date')
@@ -83,6 +85,7 @@ class SingleTourPackageDataModel {
     this.details,
     this.tourType,
     this.duration,
+    this.durationNight,
     this.isFeatured,
     this.validTillDate,
     this.groupSize,
@@ -123,6 +126,7 @@ class SingleTourPackageDataModel {
       details: details,
       tourType: tourType,
       duration: duration,
+      durationNight: durationNight,
       isFeatured: isFeatured,
       validTillDate: validTillDate,
       groupSize: groupSize,

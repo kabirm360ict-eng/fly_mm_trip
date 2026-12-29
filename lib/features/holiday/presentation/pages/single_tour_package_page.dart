@@ -246,6 +246,10 @@ class _SingleTourPackagePageState extends State<SingleTourPackagePage> {
             // Main Details & Highlights Header Card
             _buildHeaderInfo(data),
 
+            // Pricing Breakdown Card (shown right after header for instant visibility)
+            SizedBox(height: 14.h),
+            _buildPricingCard(data),
+
             // Package Overview Section
             if (hasDetails) ...[SizedBox(height: 14.h), _buildAboutSection(data)],
 
@@ -257,10 +261,6 @@ class _SingleTourPackagePageState extends State<SingleTourPackagePage> {
 
             // Policies & Terms Section
             if (hasPolicies) ...[SizedBox(height: 14.h), _buildPoliciesSection(data)],
-
-            // Pricing Breakdown Card
-            SizedBox(height: 14.h),
-            _buildPricingCard(data),
 
             SizedBox(height: 30.h),
           ],
@@ -413,7 +413,20 @@ class _SingleTourPackagePageState extends State<SingleTourPackagePage> {
     final countryName = _isValid(data.countryName) ? data.countryName.toString().trim() : '';
     final location = [if (cityName.isNotEmpty) cityName, if (countryName.isNotEmpty) countryName].join(', ');
 
-    final duration = _isValid(data.duration) ? data.duration.toString().trim() : '';
+    final durationDays = _isValid(data.duration) ? data.duration.toString().trim() : '';
+    final durationNights = _isValid(data.durationNight) ? data.durationNight.toString().trim() : '';
+    final String durationLabel;
+    if (durationDays.isNotEmpty && durationNights.isNotEmpty) {
+      final dUnit = durationDays == '1' ? 'Day' : 'Days';
+      final nUnit = durationNights == '1' ? 'Night' : 'Nights';
+      durationLabel = '$durationDays $dUnit / $durationNights $nUnit';
+    } else if (durationDays.isNotEmpty) {
+      durationLabel = '$durationDays ${durationDays == '1' ? 'Day' : 'Days'}';
+    } else if (durationNights.isNotEmpty) {
+      durationLabel = '$durationNights ${durationNights == '1' ? 'Night' : 'Nights'}';
+    } else {
+      durationLabel = 'Flexible';
+    }
     final tourType = _isValid(data.tourType)
         ? data.tourType.toString().trim()
         : (_isValid(data.type) ? data.type.toString().trim() : '');
@@ -532,7 +545,7 @@ class _SingleTourPackagePageState extends State<SingleTourPackagePage> {
                 child: _buildHighlightTile(
                   icon: HugeIcons.strokeRoundedClock01,
                   label: "Duration",
-                  value: duration.isNotEmpty ? '$duration Nights' : 'Flexible',
+                  value: durationLabel,
                   iconColor: Colors.blue.shade700,
                   bgColor: Colors.blue.shade50.withValues(alpha: 0.6),
                 ),
@@ -684,57 +697,85 @@ class _SingleTourPackagePageState extends State<SingleTourPackagePage> {
   Widget _buildItinerarySection(SingleTourPackageDataEntities data) {
     if (!AppHtmlHelper.hasContent(data.itinerary)) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionHeader('Tour Itinerary', HugeIcons.strokeRoundedRoute01, subtitle: "Detailed schedule & travel guideline"),
-        SizedBox(height: 10.h),
-        Container(
+    return ValueListenableBuilder<bool>(
+      valueListenable: _isItineraryExpandedNotifier,
+      builder: (context, isExpanded, _) {
+        return Container(
           padding: EdgeInsets.all(16.w),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
+            borderRadius: BorderRadius.circular(18.r),
             border: Border.all(color: Colors.grey.shade200),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3))],
           ),
-          child: ValueListenableBuilder<bool>(
-            valueListenable: _isItineraryExpandedNotifier,
-            builder: (context, isExpanded, _) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header + View Full / Show Less pill inside the card
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 300),
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: isExpanded ? const BoxConstraints() : BoxConstraints(maxHeight: 150.h),
-                      child: SingleChildScrollView(
-                        physics: const NeverScrollableScrollPhysics(),
-                        child: AppHtmlView(data: data.itinerary, fontSize: 13.sp, textColor: Colors.grey.shade800),
+                  Expanded(
+                    child: _buildSectionHeader(
+                      'Tour Itinerary',
+                      HugeIcons.strokeRoundedRoute01,
+                      subtitle: "Detailed schedule & travel guideline",
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Material(
+                    color: AppColors.seedLightest,
+                    borderRadius: BorderRadius.circular(20.r),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20.r),
+                      onTap: () => _isItineraryExpandedNotifier.value = !isExpanded,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              isExpanded ? 'Show Less' : 'View Full',
+                              style: TextStyle(
+                                color: AppColors.seed,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11.sp,
+                              ),
+                            ),
+                            SizedBox(width: 2.w),
+                            Icon(
+                              isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                              color: AppColors.seed,
+                              size: 16.sp,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  SizedBox(height: 10.h),
-                  GestureDetector(
-                    onTap: () => _isItineraryExpandedNotifier.value = !_isItineraryExpandedNotifier.value,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          isExpanded ? 'Show Less' : 'View Full Itinerary',
-                          style: TextStyle(color: AppColors.seed, fontWeight: FontWeight.bold, fontSize: 12.5.sp),
-                        ),
-                        SizedBox(width: 4.w),
-                        Icon(isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: AppColors.seed, size: 18.sp),
-                      ],
-                    ),
-                  ),
                 ],
-              );
-            },
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 12.h),
+                child: Divider(height: 1, color: AppColors.borderLight),
+              ),
+              // Itinerary HTML Content
+              AnimatedSize(
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: isExpanded ? const BoxConstraints() : BoxConstraints(maxHeight: 150.h),
+                  child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: AppHtmlView(data: data.itinerary, fontSize: 13.sp, textColor: Colors.grey.shade800),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -1014,7 +1055,20 @@ class _SingleTourPackagePageState extends State<SingleTourPackagePage> {
   }
 
   Widget _buildPricingCard(SingleTourPackageDataEntities data) {
-    final duration = _isValid(data.duration) ? data.duration.toString().trim() : '';
+    final durationDays = _isValid(data.duration) ? data.duration.toString().trim() : '';
+    final durationNights = _isValid(data.durationNight) ? data.durationNight.toString().trim() : '';
+    final String durationLabel;
+    if (durationDays.isNotEmpty && durationNights.isNotEmpty) {
+      final dUnit = durationDays == '1' ? 'Day' : 'Days';
+      final nUnit = durationNights == '1' ? 'Night' : 'Nights';
+      durationLabel = '$durationDays $dUnit / $durationNights $nUnit';
+    } else if (durationDays.isNotEmpty) {
+      durationLabel = '$durationDays ${durationDays == '1' ? 'Day' : 'Days'}';
+    } else if (durationNights.isNotEmpty) {
+      durationLabel = '$durationNights ${durationNights == '1' ? 'Night' : 'Nights'}';
+    } else {
+      durationLabel = 'Flexible';
+    }
     final double adultPrice = double.tryParse(data.b2CAdultPrice?.toString() ?? data.b2BAdultPrice?.toString() ?? '0') ?? 0.0;
     final double childPrice = double.tryParse(data.b2CChildPrice?.toString() ?? data.b2BChildPrice?.toString() ?? '0') ?? 0.0;
     final double discount = double.tryParse(data.b2CDiscount?.toString() ?? '0') ?? 0.0;
@@ -1081,7 +1135,7 @@ class _SingleTourPackagePageState extends State<SingleTourPackagePage> {
           SizedBox(height: 16.h),
 
           // Duration Row
-          if (duration.isNotEmpty) ...[
+          if (durationDays.isNotEmpty || durationNights.isNotEmpty) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -1096,7 +1150,7 @@ class _SingleTourPackagePageState extends State<SingleTourPackagePage> {
                   ],
                 ),
                 Text(
-                  '$duration Nights',
+                  durationLabel,
                   style: TextStyle(color: Colors.black87, fontSize: 13.5.sp, fontWeight: FontWeight.w600),
                 ),
               ],
