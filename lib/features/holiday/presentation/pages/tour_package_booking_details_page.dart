@@ -118,7 +118,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppColors.scaffoldBg,
       appBar: const CustomAppBar(title: 'Booking Details'),
       body: SafeArea(
         child: BlocBuilder<HolidayBloc, HolidayState>(
@@ -174,7 +174,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
     final rawBookingRef = data.bookingRef?.toString().trim();
     final bool hasValidBookingRef = rawBookingRef != null &&
         rawBookingRef.isNotEmpty &&
-        rawBookingRef != 'AT-T-00NaN' &&
+        !rawBookingRef.toUpperCase().contains('NAN') &&
         rawBookingRef.toLowerCase() != 'null' &&
         rawBookingRef.toLowerCase() != 'undefined';
     final bookingRefStr = hasValidBookingRef ? rawBookingRef : null;
@@ -189,7 +189,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
         : (hasValidBookingId ? '#$rawBookingId' : '');
 
     return RefreshIndicator(
-      color: const Color(0xFFFA7B1E),
+      color: AppColors.seed,
       onRefresh: () async {
         if (_bookingId != null && _bookingId!.isNotEmpty) {
           context.read<HolidayBloc>().add(GetTourPackageBookingDetailsEvent(id: _bookingId!));
@@ -273,8 +273,8 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
             children: [
               Container(
                 padding: EdgeInsets.all(12.w),
-                decoration: BoxDecoration(color: const Color(0xFFFA7B1E).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14.r)),
-                child: HugeIcon(icon: HugeIcons.strokeRoundedBeach02, color: const Color(0xFFFA7B1E), size: 26.sp),
+                decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14.r)),
+                child: HugeIcon(icon: HugeIcons.strokeRoundedBeach02, color: AppColors.seed, size: 26.sp),
               ),
               SizedBox(width: 14.w),
               Expanded(
@@ -295,12 +295,12 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
                           Container(
                             padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFA7B1E).withValues(alpha: 0.10),
+                              color: AppColors.seed.withValues(alpha: 0.10),
                               borderRadius: BorderRadius.circular(6.r),
                             ),
                             child: Text(
                               tourType,
-                              style: TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w600, color: const Color(0xFFFA7B1E)),
+                              style: TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w600, color: AppColors.seed),
                             ),
                           ),
                         if (destination.isNotEmpty)
@@ -380,26 +380,26 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
           Container(
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFFA7B1E).withValues(alpha: 0.08),
+              color: AppColors.seed.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: const Color(0xFFFA7B1E).withValues(alpha: 0.2)),
+              border: Border.all(color: AppColors.seed.withValues(alpha: 0.2)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(
                   children: [
-                    Icon(Icons.payments_outlined, size: 18.sp, color: const Color(0xFFFA7B1E)),
+                    Icon(Icons.payments_outlined, size: 18.sp, color: AppColors.seed),
                     SizedBox(width: 8.w),
                     Text(
                       'Total Payable',
-                      style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: const Color(0xFFFA7B1E)),
+                      style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: AppColors.seed),
                     ),
                   ],
                 ),
                 Text(
                   '৳ ${amountFormatter(payable)}',
-                  style: GoogleFonts.montserrat(fontSize: 15.sp, fontWeight: FontWeight.w800, color: const Color(0xFFFA7B1E)),
+                  style: GoogleFonts.montserrat(fontSize: 15.sp, fontWeight: FontWeight.w800, color: AppColors.seed),
                 ),
               ],
             ),
@@ -425,7 +425,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
         children: [
           Row(
             children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedImage01, color: const Color(0xFFFA7B1E), size: 20.sp),
+              HugeIcon(icon: HugeIcons.strokeRoundedImage01, color: AppColors.seed, size: 20.sp),
               SizedBox(width: 10.w),
               Text(
                 'Tour Gallery',
@@ -465,7 +465,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
                                       height: 250.h,
                                       color: Colors.black26,
                                       child: const Center(
-                                        child: CircularProgressIndicator(color: Color(0xFFFA7B1E)),
+                                        child: CircularProgressIndicator(color: AppColors.seed),
                                       ),
                                     ),
                                     errorWidget: (context, url, error) => Container(
@@ -508,7 +508,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
                       placeholder: (context, url) => Container(
                         width: 150.w,
                         color: Colors.grey.shade200,
-                        child: const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFFA7B1E))),
+                        child: const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.seed)),
                       ),
                       errorWidget: (context, url, error) => Container(
                         width: 150.w,
@@ -542,7 +542,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
         children: [
           Row(
             children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedDocumentAttachment, color: const Color(0xFFFA7B1E), size: 20.sp),
+              HugeIcon(icon: HugeIcons.strokeRoundedDocumentAttachment, color: AppColors.seed, size: 20.sp),
               SizedBox(width: 10.w),
               Text(
                 'Tour Details & Requirements',
@@ -612,7 +612,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
         children: [
           Row(
             children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedInvoice03, color: const Color(0xFFFA7B1E), size: 20.sp),
+              HugeIcon(icon: HugeIcons.strokeRoundedInvoice03, color: AppColors.seed, size: 20.sp),
               SizedBox(width: 10.w),
               Text(
                 'Price Summary',
@@ -644,7 +644,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
               ),
               Text(
                 '৳ ${amountFormatter(finalTotal)}',
-                style: GoogleFonts.montserrat(fontSize: 16.sp, fontWeight: FontWeight.w800, color: const Color(0xFFFA7B1E)),
+                style: GoogleFonts.montserrat(fontSize: 16.sp, fontWeight: FontWeight.w800, color: AppColors.seed),
               ),
             ],
           ),
@@ -675,7 +675,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
         children: [
           Row(
             children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedUserCheck01, color: const Color(0xFFFA7B1E), size: 20.sp),
+              HugeIcon(icon: HugeIcons.strokeRoundedUserCheck01, color: AppColors.seed, size: 20.sp),
               SizedBox(width: 10.w),
               Text(
                 'Contact Details',
@@ -703,9 +703,9 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
               width: double.infinity,
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFFA7B1E).withValues(alpha: 0.05),
+                color: AppColors.seed.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(color: const Color(0xFFFA7B1E).withValues(alpha: 0.15)),
+                border: Border.all(color: AppColors.seed.withValues(alpha: 0.15)),
               ),
               child: Text(
                 note!,
@@ -738,7 +738,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
         children: [
           Row(
             children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedCheckList, color: const Color(0xFFFA7B1E), size: 20.sp),
+              HugeIcon(icon: HugeIcons.strokeRoundedCheckList, color: AppColors.seed, size: 20.sp),
               SizedBox(width: 10.w),
               Text(
                 'Services & Amenities',
@@ -752,7 +752,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
           if (highlights.isNotEmpty) ...[
             Text(
               'Highlights',
-              style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: const Color(0xFFFA7B1E)),
+              style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: AppColors.seed),
             ),
             SizedBox(height: 8.h),
             Wrap(
@@ -762,13 +762,13 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
                 return Container(
                   padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFA7B1E).withValues(alpha: 0.08),
+                    color: AppColors.seed.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(color: const Color(0xFFFA7B1E).withValues(alpha: 0.25)),
+                    border: Border.all(color: AppColors.seed.withValues(alpha: 0.25)),
                   ),
                   child: Text(
                     h.toString(),
-                    style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w600, color: const Color(0xFFFA7B1E)),
+                    style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w600, color: AppColors.seed),
                   ),
                 );
               }).toList(),
@@ -848,8 +848,8 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
         children: [
           Container(
             padding: EdgeInsets.all(10.w),
-            decoration: BoxDecoration(color: const Color(0xFFFA7B1E).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12.r)),
-            child: Icon(Icons.support_agent_rounded, color: const Color(0xFFFA7B1E), size: 24.sp),
+            decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12.r)),
+            child: Icon(Icons.support_agent_rounded, color: AppColors.seed, size: 24.sp),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -874,7 +874,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
               Navigator.pushNamed(context, AppRoutes.supportCenterPage);
             },
             style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFFA7B1E),
+              foregroundColor: AppColors.seed,
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
             ),
             child: Text(
@@ -994,7 +994,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFA7B1E),
+                backgroundColor: AppColors.seed,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
               ),
@@ -1030,7 +1030,7 @@ class _TourPackageBookingDetailsPageState extends State<TourPackageBookingDetail
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFA7B1E),
+                backgroundColor: AppColors.seed,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
               ),

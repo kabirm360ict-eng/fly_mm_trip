@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class TourBookingStatusChip extends StatelessWidget {
   final String? status;
@@ -15,44 +16,65 @@ class TourBookingStatusChip extends StatelessWidget {
 
     Color bgColor;
     Color textColor;
-    Color borderColor;
+    Color dotColor;
     String displayStatus = upper.replaceAll('_', ' ');
 
-    if (upper.contains('CONFIRM') || upper.contains('APPROV') || upper.contains('SUCCESS') || upper.contains('COMPLET') || upper.contains('PAID')) {
-      bgColor = const Color(0xFFE8F8F0);
-      textColor = const Color(0xFF00A86B);
-      borderColor = const Color(0xFFB7EAD0);
+    if (upper.contains('CONFIRM') ||
+        upper.contains('APPROV') ||
+        upper.contains('SUCCESS') ||
+        upper.contains('COMPLET') ||
+        upper.contains('PAID')) {
+      bgColor = const Color(0xFFECFDF5);
+      textColor = const Color(0xFF047857);
+      dotColor = const Color(0xFF10B981);
       if (upper == 'CONFIRMED') displayStatus = 'Confirmed';
       if (upper == 'APPROVED') displayStatus = 'Approved';
     } else if (upper.contains('PROCESS') || upper.contains('REVIEW') || upper.contains('BOOKED')) {
-      bgColor = const Color(0xFFEBF5FF);
-      textColor = const Color(0xFF2684FF);
-      borderColor = const Color(0xFFBBDCFF);
+      bgColor = const Color(0xFFEFF6FF);
+      textColor = const Color(0xFF1D4ED8);
+      dotColor = const Color(0xFF3B82F6);
       if (upper == 'PROCESSING') displayStatus = 'Processing';
-    } else if (upper.contains('CANCEL') || upper.contains('REJECT') || upper.contains('DECLIN') || upper.contains('FAILED')) {
-      bgColor = const Color(0xFFFEECEB);
-      textColor = const Color(0xFFE52020);
-      borderColor = const Color(0xFFF9B8B5);
+    } else if (upper.contains('CANCEL') ||
+        upper.contains('REJECT') ||
+        upper.contains('DECLIN') ||
+        upper.contains('FAILED')) {
+      bgColor = const Color(0xFFFEF2F2);
+      textColor = const Color(0xFFB91C1C);
+      dotColor = const Color(0xFFEF4444);
       if (upper == 'CANCELLED') displayStatus = 'Cancelled';
       if (upper == 'REJECTED') displayStatus = 'Rejected';
     } else {
-      // Default / Pending / Hold
-      bgColor = const Color(0xFFFFF7EB);
-      textColor = const Color(0xFFFA7B1E);
-      borderColor = const Color(0xFFFFDAB3);
+      bgColor = const Color(0xFFFFFBEB);
+      textColor = const Color(0xFFB45309);
+      dotColor = const Color(0xFFF59E0B);
       if (upper == 'PENDING') displayStatus = 'Pending';
     }
 
     return Container(
-      padding: padding ?? EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+      padding: padding ?? EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: borderColor, width: 1.0),
       ),
-      child: Text(
-        displayStatus,
-        style: TextStyle(fontSize: fontSize ?? 11.sp, fontWeight: FontWeight.w700, color: textColor, letterSpacing: 0.3),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6.r,
+            height: 6.r,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          SizedBox(width: 5.w),
+          Text(
+            displayStatus.toUpperCase(),
+            style: GoogleFonts.montserrat(
+              fontSize: fontSize ?? 9.5.sp,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ],
       ),
     );
   }

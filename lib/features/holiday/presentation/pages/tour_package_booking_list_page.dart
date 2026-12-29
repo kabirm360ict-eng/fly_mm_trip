@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -72,12 +73,10 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
     final cleanFilter = filter.toUpperCase().trim();
 
     return bookings.where((item) {
-      // 1. Status Filter
       if (cleanFilter != 'ALL') {
         final status = (item.status?.toString() ?? '').toUpperCase();
         if (cleanFilter == 'CONFIRMED') {
-          final isConfirmed =
-              status.contains('CONFIRM') ||
+          final isConfirmed = status.contains('CONFIRM') ||
               status.contains('APPROV') ||
               status.contains('PAID') ||
               status.contains('SUCCESS') ||
@@ -97,7 +96,6 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
         }
       }
 
-      // 2. Search Query Filter
       if (cleanQuery.isNotEmpty) {
         final title = item.title?.toString().toLowerCase() ?? '';
         final tourType = item.tourType?.toString().toLowerCase() ?? '';
@@ -106,15 +104,12 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
         final name = item.contactName?.toString().toLowerCase() ?? '';
         final email = item.contactEmail?.toString().toLowerCase() ?? '';
 
-        final matches =
-            title.contains(cleanQuery) ||
+        return title.contains(cleanQuery) ||
             tourType.contains(cleanQuery) ||
             bookingRef.contains(cleanQuery) ||
             id.contains(cleanQuery) ||
             name.contains(cleanQuery) ||
             email.contains(cleanQuery);
-
-        if (!matches) return false;
       }
 
       return true;
@@ -123,132 +118,150 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      appBar: const CustomAppBar(title: 'Tour Bookings'),
-      body: SafeArea(
-        child: BlocBuilder<HolidayBloc, HolidayState>(
-          buildWhen: (previous, current) =>
-              current is TourPackageBookingListLoadingState ||
-              current is TourPackageBookingListSuccessState ||
-              current is TourPackageBookingListFailureState,
-          builder: (context, state) {
-            if (state is TourPackageBookingListLoadingState) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBg,
+        appBar: const CustomAppBar(title: 'Tour Bookings'),
+        body: SafeArea(
+          top: false,
+          child: BlocBuilder<HolidayBloc, HolidayState>(
+            buildWhen: (previous, current) =>
+                current is TourPackageBookingListLoadingState ||
+                current is TourPackageBookingListSuccessState ||
+                current is TourPackageBookingListFailureState,
+            builder: (context, state) {
+              if (state is TourPackageBookingListLoadingState) {
+                return Column(
+                  children: [
+                    _buildSearchAndFiltersHeader(enabled: false),
+                    const Expanded(
+                      child: SingleChildScrollView(
+                        physics: NeverScrollableScrollPhysics(),
+                        child: TourPackageBookingListShimmer(),
+                      ),
+                    ),
+                  ],
+                );
+              } else if (state is TourPackageBookingListFailureState) {
+                return _buildErrorState(context, state.message);
+              } else if (state is TourPackageBookingListSuccessState) {
+                final rawBookings = state.response.data ?? [];
+                final allBookings = _sortBookings(rawBookings);
+
+                if (allBookings.isEmpty) {
+                  return _buildEmptyState(context);
+                }
+
+                return ValueListenableBuilder<String>(
+                  valueListenable: _searchQueryNotifier,
+                  builder: (context, searchQuery, _) {
+                    return ValueListenableBuilder<String>(
+                      valueListenable: _selectedFilterNotifier,
+                      builder: (context, selectedFilter, _) {
+                        final filteredList = _filterBookings(allBookings, searchQuery, selectedFilter);
+
+                        return Column(
+                          children: [
+                            _buildSearchAndFiltersHeader(
+                              enabled: true,
+                              totalCount: allBookings.length,
+                              filteredCount: filteredList.length,
+                            ),
+                            Expanded(
+                              child: RefreshIndicator(
+                                color: AppColors.seed,
+                                onRefresh: () async {
+                                  context.read<HolidayBloc>().add(const GetTourPackageBookingListEvent());
+                                },
+                                child: CustomScrollView(
+                                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                                  slivers: [
+                                    if (filteredList.isEmpty)
+                                      SliverFillRemaining(hasScrollBody: false, child: _buildNoSearchResults(context))
+                                    else
+                                      SliverPadding(
+                                        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 28.h),
+                                        sliver: SliverList.separated(
+                                          itemCount: filteredList.length,
+                                          separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                                          itemBuilder: (context, index) =>
+                                              TourPackageBookingCard(booking: filteredList[index]),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                );
+              }
+
               return Column(
                 children: [
                   _buildSearchAndFiltersHeader(enabled: false),
                   const Expanded(
-                    child: SingleChildScrollView(physics: NeverScrollableScrollPhysics(), child: TourPackageBookingListShimmer()),
+                    child: SingleChildScrollView(
+                      physics: NeverScrollableScrollPhysics(),
+                      child: TourPackageBookingListShimmer(),
+                    ),
                   ),
                 ],
               );
-            } else if (state is TourPackageBookingListFailureState) {
-              return _buildErrorState(context, state.message);
-            } else if (state is TourPackageBookingListSuccessState) {
-              final rawBookings = state.response.data ?? [];
-              final allBookings = _sortBookings(rawBookings);
-
-              if (allBookings.isEmpty) {
-                return _buildEmptyState(context);
-              }
-
-              return ValueListenableBuilder<String>(
-                valueListenable: _searchQueryNotifier,
-                builder: (context, searchQuery, _) {
-                  return ValueListenableBuilder<String>(
-                    valueListenable: _selectedFilterNotifier,
-                    builder: (context, selectedFilter, _) {
-                      final filteredList = _filterBookings(allBookings, searchQuery, selectedFilter);
-
-                      return Column(
-                        children: [
-                          _buildSearchAndFiltersHeader(enabled: true, totalCount: allBookings.length, filteredCount: filteredList.length),
-                          Expanded(
-                            child: RefreshIndicator(
-                              color: const Color(0xFFFA7B1E),
-                              onRefresh: () async {
-                                context.read<HolidayBloc>().add(const GetTourPackageBookingListEvent());
-                              },
-                              child: CustomScrollView(
-                                physics: const AlwaysScrollableScrollPhysics(),
-                                slivers: [
-                                  if (filteredList.isEmpty)
-                                    SliverFillRemaining(hasScrollBody: false, child: _buildNoSearchResults(context))
-                                  else
-                                    SliverPadding(
-                                      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
-                                      sliver: SliverList(
-                                        delegate: SliverChildBuilderDelegate((context, index) {
-                                          return Padding(
-                                            padding: EdgeInsets.only(bottom: 14.h),
-                                            child: TourPackageBookingCard(booking: filteredList[index]),
-                                          );
-                                        }, childCount: filteredList.length),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
-              );
-            }
-
-            return Column(
-              children: [
-                _buildSearchAndFiltersHeader(enabled: false),
-                const Expanded(
-                  child: SingleChildScrollView(physics: NeverScrollableScrollPhysics(), child: TourPackageBookingListShimmer()),
-                ),
-              ],
-            );
-          },
+            },
+          ),
         ),
       ),
     );
   }
 
-  // -------------------------------------------------------------
-  // SEARCH & FILTER HEADER
-  // -------------------------------------------------------------
   Widget _buildSearchAndFiltersHeader({required bool enabled, int? totalCount, int? filteredCount}) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))],
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 1)),
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border.withValues(alpha: 0.7), width: 1)),
       ),
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Search Input
           Container(
             height: 44.h,
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+              color: AppColors.scaffoldBg,
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: AppColors.border.withValues(alpha: 0.85), width: 1),
             ),
             child: TextField(
               controller: _searchController,
               enabled: enabled,
               onChanged: (val) => _searchQueryNotifier.value = val,
-              style: GoogleFonts.montserrat(fontSize: 13.sp, color: const Color(0xFF1E293B), fontWeight: FontWeight.w500),
+              style: GoogleFonts.montserrat(
+                fontSize: 13.sp,
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
               decoration: InputDecoration(
                 hintText: 'Search by title, reference, contact...',
-                hintStyle: GoogleFonts.montserrat(fontSize: 12.5.sp, color: const Color(0xFF94A3B8), fontWeight: FontWeight.w400),
-                prefixIcon: Icon(Icons.search_rounded, color: enabled ? const Color(0xFFFA7B1E) : const Color(0xFF94A3B8), size: 20.sp),
+                hintStyle: GoogleFonts.montserrat(
+                  fontSize: 12.5.sp,
+                  color: AppColors.textSecondary.withValues(alpha: 0.7),
+                ),
+                prefixIcon: Icon(Icons.search_rounded, color: AppColors.textSecondary, size: 20.sp),
                 suffixIcon: ValueListenableBuilder<String>(
                   valueListenable: _searchQueryNotifier,
                   builder: (context, query, _) {
                     if (query.isEmpty) return const SizedBox.shrink();
                     return IconButton(
-                      icon: Icon(Icons.close_rounded, size: 18.sp, color: Colors.grey.shade600),
+                      icon: Icon(Icons.close_rounded, size: 18.sp, color: AppColors.textSecondary),
                       onPressed: () {
                         _searchController.clear();
                         _searchQueryNotifier.value = '';
@@ -261,10 +274,9 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
               ),
             ),
           ),
-
           SizedBox(height: 10.h),
 
-          // Filter chips row
+          // Brand-consistent filter chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -279,6 +291,7 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
                       child: GestureDetector(
                         onTap: enabled
                             ? () {
+                                HapticFeedback.selectionClick();
                                 _selectedFilterNotifier.value = filter;
                               }
                             : null,
@@ -286,19 +299,20 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
                           duration: const Duration(milliseconds: 200),
                           padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
                           decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFFFA7B1E) : const Color(0xFFF8FAFC),
+                            color: isSelected ? AppColors.seed : AppColors.scaffoldBg,
                             borderRadius: BorderRadius.circular(20.r),
-                            border: Border.all(color: isSelected ? const Color(0xFFFA7B1E) : const Color(0xFFE2E8F0), width: 1),
-                            boxShadow: isSelected
-                                ? [BoxShadow(color: const Color(0xFFFA7B1E).withValues(alpha: 0.30), blurRadius: 6, offset: const Offset(0, 2))]
-                                : null,
+                            border: Border.all(
+                              color: isSelected ? AppColors.seed : AppColors.border,
+                              width: 1,
+                            ),
                           ),
                           child: Text(
                             filter,
                             style: GoogleFonts.montserrat(
-                              fontSize: 11.5.sp,
+                              fontSize: 11.sp,
                               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                              color: isSelected ? Colors.white : const Color(0xFF64748B),
+                              color: isSelected ? AppColors.surface : AppColors.textSecondary,
+                              letterSpacing: 0.3,
                             ),
                           ),
                         ),
@@ -312,26 +326,16 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
 
           if (totalCount != null) ...[
             SizedBox(height: 10.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Bookings History',
-                  style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w700, color: const Color(0xFF334155)),
-                ),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.h),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFA7B1E).withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: const Color(0xFFFA7B1E).withValues(alpha: 0.20), width: 0.8),
-                  ),
-                  child: Text(
-                    filteredCount != null && filteredCount != totalCount ? '$filteredCount of $totalCount found' : '$totalCount bookings',
-                    style: GoogleFonts.montserrat(fontSize: 11.sp, fontWeight: FontWeight.w700, color: const Color(0xFFFA7B1E)),
-                  ),
-                ),
-              ],
+            Text(
+              filteredCount != null && filteredCount != totalCount
+                  ? '$filteredCount of $totalCount Bookings'
+                  : '$totalCount ${totalCount == 1 ? 'Booking' : 'Bookings'}',
+              style: GoogleFonts.montserrat(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+                letterSpacing: 0.3,
+              ),
             ),
           ],
         ],
@@ -339,9 +343,6 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
     );
   }
 
-  // -------------------------------------------------------------
-  // EMPTY STATE
-  // -------------------------------------------------------------
   Widget _buildEmptyState(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
@@ -350,37 +351,49 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: EdgeInsets.all(24.w),
-              decoration: BoxDecoration(color: const Color(0xFFFA7B1E).withValues(alpha: 0.08), shape: BoxShape.circle),
-              child: HugeIcon(icon: HugeIcons.strokeRoundedBeach02, color: const Color(0xFFFA7B1E), size: 64.sp),
+              width: 76.w,
+              height: 76.w,
+              decoration: const BoxDecoration(color: AppColors.seedLightest, shape: BoxShape.circle),
+              child: Center(
+                child: HugeIcon(icon: HugeIcons.strokeRoundedBeach02, color: AppColors.seed, size: 36.sp),
+              ),
             ),
-            SizedBox(height: 20.h),
+            SizedBox(height: 18.h),
             Text(
-              'No Tour Bookings Yet',
-              style: GoogleFonts.montserrat(fontSize: 18.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B)),
+              'No tour bookings yet',
+              style: GoogleFonts.montserrat(
+                fontSize: 17.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 8.h),
+            SizedBox(height: 6.h),
             Text(
-              'You have not booked any tour packages yet. Discover tailor-made holiday destinations and unforgettable experiences!',
-              style: TextStyle(fontSize: 13.sp, color: const Color(0xFF64748B), height: 1.45),
+              'Discover curated holiday destinations and book your next trip with ease.',
+              style: GoogleFonts.montserrat(
+                fontSize: 13.sp,
+                color: AppColors.textSecondary,
+                height: 1.45,
+              ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 28.h),
+            SizedBox(height: 24.h),
             SizedBox(
               width: double.infinity,
               height: 48.h,
               child: ElevatedButton.icon(
                 onPressed: () {
+                  HapticFeedback.lightImpact();
                   Navigator.pushNamed(context, AppRoutes.holidaySearchFormPage);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFA7B1E),
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.seed,
+                  foregroundColor: AppColors.surface,
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.r)),
                 ),
-                icon: const Icon(Icons.travel_explore_rounded, color: Colors.white),
+                icon: Icon(Icons.travel_explore_rounded, size: 19.sp),
                 label: Text(
                   'Explore Tour Packages',
                   style: GoogleFonts.montserrat(fontSize: 14.sp, fontWeight: FontWeight.w700),
@@ -393,9 +406,6 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
     );
   }
 
-  // -------------------------------------------------------------
-  // NO SEARCH RESULTS
-  // -------------------------------------------------------------
   Widget _buildNoSearchResults(BuildContext context) {
     return Center(
       child: Padding(
@@ -403,31 +413,41 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.search_off_rounded, size: 56.sp, color: Colors.grey.shade400),
-            SizedBox(height: 12.h),
+            Container(
+              width: 68.w,
+              height: 68.w,
+              decoration: const BoxDecoration(color: AppColors.borderLight, shape: BoxShape.circle),
+              child: Icon(Icons.search_off_rounded, size: 32.sp, color: AppColors.textSecondary),
+            ),
+            SizedBox(height: 14.h),
             Text(
               'No matching bookings',
-              style: GoogleFonts.montserrat(fontSize: 16.sp, fontWeight: FontWeight.w600, color: const Color(0xFF334155)),
+              style: GoogleFonts.montserrat(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
             SizedBox(height: 6.h),
             Text(
               'Try adjusting your keywords or clearing selected filters.',
-              style: TextStyle(fontSize: 12.5.sp, color: Colors.grey.shade600),
+              style: GoogleFonts.montserrat(fontSize: 12.5.sp, color: AppColors.textSecondary),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 18.h),
-            OutlinedButton.icon(
+            SizedBox(height: 16.h),
+            TextButton(
               onPressed: () {
                 _searchController.clear();
                 _searchQueryNotifier.value = '';
                 _selectedFilterNotifier.value = 'ALL';
               },
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('Reset Filters'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFFA7B1E),
-                side: const BorderSide(color: Color(0xFFFA7B1E)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+              child: Text(
+                'Reset Filters',
+                style: GoogleFonts.montserrat(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.seed,
+                ),
               ),
             ),
           ],
@@ -436,44 +456,48 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
     );
   }
 
-  // -------------------------------------------------------------
-  // ERROR STATE
-  // -------------------------------------------------------------
   Widget _buildErrorState(BuildContext context, String message) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 24.h),
+        padding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 24.h),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: EdgeInsets.all(16.w),
-              decoration: BoxDecoration(color: AppColors.seed.withValues(alpha: 0.1), shape: BoxShape.circle),
-              child: Icon(Icons.error_outline_rounded, color: AppColors.seed, size: 48.sp),
+              width: 64.w,
+              height: 64.w,
+              decoration: const BoxDecoration(color: AppColors.seedLightest, shape: BoxShape.circle),
+              child: Icon(Icons.error_outline_rounded, color: AppColors.seed, size: 32.sp),
             ),
             SizedBox(height: 16.h),
             Text(
-              'Failed to load bookings',
-              style: GoogleFonts.montserrat(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.black87),
+              'Unable to load bookings',
+              style: GoogleFonts.montserrat(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
             SizedBox(height: 6.h),
             Text(
               message,
-              style: TextStyle(fontSize: 12.5.sp, color: Colors.grey.shade600),
+              style: GoogleFonts.montserrat(fontSize: 13.sp, color: AppColors.textSecondary, height: 1.4),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 20.h),
-            ElevatedButton.icon(
-              onPressed: () {
-                context.read<HolidayBloc>().add(const GetTourPackageBookingListEvent());
-              },
+            SizedBox(height: 22.h),
+            ElevatedButton(
+              onPressed: () => context.read<HolidayBloc>().add(const GetTourPackageBookingListEvent()),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFA7B1E),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+                backgroundColor: AppColors.seed,
+                foregroundColor: AppColors.surface,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 28.w, vertical: 12.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
               ),
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try Again'),
+              child: Text(
+                'Try Again',
+                style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),

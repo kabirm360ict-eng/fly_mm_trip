@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/routes/app_routes.dart';
+import '../../../../core/constant/app_colors.dart';
 import '../../../../core/utilities/amount_formatter.dart';
 import '../../../flight_booking_history/presentation/widgets/copy_button.dart';
 import '../../domain/entities/tour_package_booking_list_response_entities.dart';
@@ -58,7 +60,8 @@ class TourPackageBookingCard extends StatelessWidget {
     if (finalTotal < 0) finalTotal = 0;
 
     final rawBookingRef = booking.bookingRef?.toString().trim();
-    final bool hasValidBookingRef = _isValid(rawBookingRef) && rawBookingRef != 'AT-T-00NaN';
+    // Filter out malformed backend refs like 'AT-T-00NaN' / 'MM-T-00NaN'
+    final bool hasValidBookingRef = _isValid(rawBookingRef) && !rawBookingRef!.toUpperCase().contains('NAN');
     final bookingRefStr = hasValidBookingRef ? rawBookingRef : null;
 
     final rawBookingId = booking.bookingId?.toString().trim() ?? '';
@@ -71,21 +74,30 @@ class TourPackageBookingCard extends StatelessWidget {
 
     final title = _isValid(booking.title) ? booking.title.toString().trim() : 'Holiday Tour Package';
     final tourType = _isValid(booking.tourType) ? booking.tourType.toString().trim() : '';
+    final travelDateStr = _formatDate(booking.travelDate);
+    final rawContact = booking.contactName?.toString().trim() ?? '';
+    final hasValidContact = _isValid(rawContact);
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.grey.shade200, width: 1.0),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.035), blurRadius: 10, offset: const Offset(0, 3))],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75), width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16.r),
-          onTap:
-              onTap ??
+          onTap: onTap ??
               () {
+                HapticFeedback.selectionClick();
                 final targetId = booking.bookingId?.toString() ?? booking.tourId?.toString() ?? '';
                 if (targetId.isNotEmpty) {
                   Navigator.pushNamed(context, AppRoutes.tourPackageBookingDetailsPage, arguments: targetId);
@@ -94,20 +106,30 @@ class TourPackageBookingCard extends StatelessWidget {
                 }
               },
           child: Padding(
-            padding: EdgeInsets.all(16.w),
+            padding: EdgeInsets.all(15.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Header Row
+                // 1. Header
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: EdgeInsets.all(10.w),
-                      decoration: BoxDecoration(color: const Color(0xFFFA7B1E).withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12.r)),
-                      child: HugeIcon(icon: HugeIcons.strokeRoundedBeach02, color: const Color(0xFFFA7B1E), size: 22.sp),
+                      width: 40.w,
+                      height: 40.w,
+                      decoration: BoxDecoration(
+                        color: AppColors.seedLightest,
+                        borderRadius: BorderRadius.circular(11.r),
+                      ),
+                      child: Center(
+                        child: HugeIcon(
+                          icon: HugeIcons.strokeRoundedBeach02,
+                          color: AppColors.seed,
+                          size: 20.sp,
+                        ),
+                      ),
                     ),
-                    SizedBox(width: 12.w),
+                    SizedBox(width: 11.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,36 +137,46 @@ class TourPackageBookingCard extends StatelessWidget {
                           Text(
                             title,
                             style: GoogleFonts.montserrat(
-                              fontSize: 14.5.sp,
+                              fontSize: 13.5.sp,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1E293B),
+                              color: AppColors.textPrimary,
+                              letterSpacing: -0.2,
                               height: 1.25,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          SizedBox(height: 4.h),
+                          SizedBox(height: 5.h),
                           Wrap(
-                            spacing: 8.w,
+                            spacing: 6.w,
                             runSpacing: 4.h,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               if (tourType.isNotEmpty)
                                 Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+                                  padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.5.h),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFA7B1E).withValues(alpha: 0.10),
+                                    color: AppColors.borderLight,
                                     borderRadius: BorderRadius.circular(6.r),
                                   ),
                                   child: Text(
-                                    tourType,
-                                    style: TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w600, color: const Color(0xFFFA7B1E)),
+                                    tourType.toUpperCase(),
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 9.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textSecondary,
+                                      letterSpacing: 0.3,
+                                    ),
                                   ),
                                 ),
-                              if (_formatDate(booking.travelDate).isNotEmpty)
+                              if (travelDateStr.isNotEmpty)
                                 Text(
-                                  'Travel: ${_formatDate(booking.travelDate)}',
-                                  style: TextStyle(fontSize: 11.5.sp, color: const Color(0xFF64748B), fontWeight: FontWeight.w500),
+                                  'Travel: $travelDateStr',
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 11.sp,
+                                    color: AppColors.textSecondary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                             ],
                           ),
@@ -158,48 +190,71 @@ class TourPackageBookingCard extends StatelessWidget {
 
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 12.h),
-                  child: Divider(height: 1, thickness: 1, color: Colors.grey.shade100),
+                  child: Divider(height: 1, thickness: 1, color: AppColors.borderLight),
                 ),
 
-                // Details Grid: Reference & Date, Contact & Travelers
+                // 2. Meta Info Grid
                 Row(
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Booking Ref',
-                            style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
-                          ),
-                          SizedBox(height: 3.h),
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  displayRef,
-                                  style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Colors.black87),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                    if (displayRef.isNotEmpty)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              hasValidBookingRef ? 'BOOKING REF' : 'BOOKING ID',
+                              style: GoogleFonts.montserrat(
+                                fontSize: 9.5.sp,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                                letterSpacing: 0.5,
                               ),
-                              if (bookingRefStr != null && bookingRefStr.isNotEmpty) ...[SizedBox(width: 4.w), CopyButton(textToCopy: bookingRefStr)],
-                            ],
-                          ),
-                        ],
+                            ),
+                            SizedBox(height: 3.h),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    displayRef,
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (bookingRefStr != null && bookingRefStr.isNotEmpty) ...[
+                                  SizedBox(width: 4.w),
+                                  CopyButton(textToCopy: bookingRefStr),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Travelers',
-                            style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
+                            'TRAVELERS',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 9.5.sp,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textSecondary,
+                              letterSpacing: 0.5,
+                            ),
                           ),
                           SizedBox(height: 3.h),
                           Text(
-                            '$totalTravelers Person${totalTravelers > 1 ? 's' : ''} ($adults Adult${children > 0 ? ', $children Child' : ''})',
-                            style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: Colors.black87),
+                            '$totalTravelers ${totalTravelers > 1 ? 'Persons' : 'Person'} ($adults Adult${children > 0 ? ', $children Child' : ''})',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 11.5.sp,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
@@ -207,77 +262,64 @@ class TourPackageBookingCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                SizedBox(height: 12.h),
 
-                SizedBox(height: 10.h),
-
-                Builder(
-                  builder: (context) {
-                    final rawContact = booking.contactName?.toString().trim() ?? '';
-                    final bool hasValidContact = rawContact.isNotEmpty &&
-                        rawContact.toLowerCase() != 'null' &&
-                        rawContact.toLowerCase() != 'undefined';
-                    final String travelDateStr = _formatDate(booking.travelDate);
-                    final bool hasValidTravelDate = travelDateStr.isNotEmpty;
-                    final bool hasLeftCol = hasValidContact || hasValidTravelDate;
-
-                    return Row(
-                      children: [
-                        if (hasLeftCol)
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  hasValidContact ? 'Contact Person' : 'Travel Date',
-                                  style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
-                                ),
-                                SizedBox(height: 3.h),
-                                Text(
-                                  hasValidContact ? rawContact : travelDateStr,
-                                  style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: Colors.black87),
+                // 3. Footer Strip: Contact Person & Total Price + Chevron
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                  decoration: BoxDecoration(
+                    color: AppColors.scaffoldBg,
+                    borderRadius: BorderRadius.circular(11.r),
+                    border: Border.all(color: AppColors.borderLight),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (hasValidContact)
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Icon(Icons.person_outline_rounded, size: 15.sp, color: AppColors.textSecondary),
+                              SizedBox(width: 5.w),
+                              Flexible(
+                                child: Text(
+                                  rawContact,
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textSecondary,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                              ],
-                            ),
-                          ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: hasLeftCol ? CrossAxisAlignment.start : CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                'Total Price',
-                                style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
-                              ),
-                              SizedBox(height: 3.h),
-                              Text(
-                                '৳ ${amountFormatter(finalTotal)}',
-                                style: GoogleFonts.montserrat(fontSize: 14.sp, fontWeight: FontWeight.w700, color: const Color(0xFFFA7B1E)),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10.h),
-                  child: Divider(height: 1, thickness: 1, color: Colors.grey.shade100),
-                ),
-
-                // Footer action button
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Text(
-                      'View Booking Details',
-                      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: const Color(0xFFFA7B1E)),
-                    ),
-                    SizedBox(width: 4.w),
-                    Icon(Icons.arrow_forward_ios_rounded, size: 12.sp, color: const Color(0xFFFA7B1E)),
-                  ],
+                        )
+                      else
+                        const Spacer(),
+                      SizedBox(width: 8.w),
+                      Row(
+                        children: [
+                          Text(
+                            '৳${amountFormatter(finalTotal)}',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 15.5.sp,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.seed,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          SizedBox(width: 4.w),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18.sp,
+                            color: AppColors.textSecondary.withValues(alpha: 0.55),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
