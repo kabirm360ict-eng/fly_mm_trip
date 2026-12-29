@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fly_mm_trip/core/constant/app_colors.dart';
@@ -93,13 +94,14 @@ class _VisaDetailsPageState extends State<VisaDetailsPage> {
         builder: (context, state) {
           if (state is SingleVisaSuccessState && state.singleVisaResponseEntities.data != null) {
             final visa = state.singleVisaResponseEntities.data!;
+            final int totalTravelers = _totalTravelers;
             final double visaFee = double.tryParse(visa.visaFee?.toString() ?? '0') ?? 0;
             final double processingFee = double.tryParse(visa.processingFee?.toString() ?? '0') ?? 0;
-            final double totalFee = visaFee + processingFee;
+            final double grandTotal = (visaFee + processingFee) * totalTravelers;
 
             return CustomBottomBookingBar(
-              title: "Total Payable",
-              price: "BDT ${amountFormatter(totalFee)}",
+              title: "Total ($totalTravelers Pax)",
+              price: "BDT ${amountFormatter(grandTotal)}",
               buttonText: "Add Passenger",
               onButtonPressed: () {
                 final String targetCountry = (widget.args.countryName.isNotEmpty && widget.args.countryName != "All Country")
@@ -145,10 +147,14 @@ class _VisaDetailsPageState extends State<VisaDetailsPage> {
     return _isValid(visa.maxValidity) || _isValid(visa.stayValidity) || _isValid(visa.processingType) || _isValid(visa.type);
   }
 
+  int get _totalTravelers {
+    final sum = widget.args.adultsCount + widget.args.childrenCount + widget.args.infantsCount;
+    return sum > 0 ? sum : 1;
+  }
+
   Widget _buildContent(SingleVisaListResponseDataEntities visa) {
     final double visaFee = double.tryParse(visa.visaFee?.toString() ?? '0') ?? 0;
     final double processingFee = double.tryParse(visa.processingFee?.toString() ?? '0') ?? 0;
-    final double totalFee = visaFee + processingFee;
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
@@ -158,7 +164,7 @@ class _VisaDetailsPageState extends State<VisaDetailsPage> {
           _buildHeroHeader(visa),
           if (_hasHighlights(visa)) ...[SizedBox(height: 16.h), _buildHighlightsGrid(visa)],
           SizedBox(height: 16.h),
-          _buildPriceBreakdownCard(visaFee, processingFee, totalFee),
+          _buildPriceBreakdownCard(visaFee, processingFee, _totalTravelers),
           SizedBox(height: 16.h),
           _buildDisclaimerBanner(),
           if (_isValid(visa.description)) ...[
@@ -432,68 +438,216 @@ class _VisaDetailsPageState extends State<VisaDetailsPage> {
     );
   }
 
-  Widget _buildPriceBreakdownCard(double visaFee, double processingFee, double totalFee) {
+  Widget _buildPriceBreakdownCard(double unitVisaFee, double unitProcessingFee, int totalTravelers) {
+    final double totalVisaFee = unitVisaFee * totalTravelers;
+    final double totalProcessingFee = unitProcessingFee * totalTravelers;
+    final double perTravelerTotal = unitVisaFee + unitProcessingFee;
+    final double grandTotal = totalVisaFee + totalProcessingFee;
+
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2))],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedInvoice01, color: AppColors.seed, size: 18.sp),
-              SizedBox(width: 8.w),
-              Text(
-                "Fee Breakdown",
-                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold, color: Colors.black87),
-              ),
-            ],
+          Text(
+            'Price Calculation',
+            style: GoogleFonts.montserrat(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColors.heroDarkStart,
+              letterSpacing: -0.2,
+            ),
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 12.h),
-            child: Divider(color: Colors.grey.shade200, height: 1),
-          ),
-          _buildPriceRow("Embassy Visa Fee", "BDT ${amountFormatter(visaFee)}"),
-          SizedBox(height: 8.h),
-          _buildPriceRow("Processing & Service Fee", "BDT ${amountFormatter(processingFee)}"),
           Padding(
             padding: EdgeInsets.symmetric(vertical: 10.h),
-            child: Divider(color: Colors.grey.shade200, height: 1),
+            child: Divider(color: AppColors.borderLight, height: 1),
           ),
+
+          // Total Travelers pill row
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+            decoration: BoxDecoration(
+              color: AppColors.scaffoldBg,
+              borderRadius: BorderRadius.circular(10.r),
+              border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.person_outline_rounded, size: 15.sp, color: AppColors.textSecondary),
+                    SizedBox(width: 7.w),
+                    Text(
+                      'Total Travelers',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  '$totalTravelers Pax',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.heroDarkStart,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 12.h),
+
+          // Visa Fee breakdown
+          _buildPriceRow(
+            label: 'Visa Fee',
+            amount: 'BDT ${amountFormatter(totalVisaFee)}',
+            subLabel: '$totalTravelers × BDT ${amountFormatter(unitVisaFee)}',
+          ),
+          SizedBox(height: 10.h),
+
+          // Processing Fee breakdown
+          _buildPriceRow(
+            label: 'Processing Fee',
+            amount: 'BDT ${amountFormatter(totalProcessingFee)}',
+            subLabel: '$totalTravelers × BDT ${amountFormatter(unitProcessingFee)}',
+          ),
+
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.h),
+            child: Divider(color: AppColors.borderLight, height: 1),
+          ),
+
+          // Subtotal
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "Total Amount",
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                'Subtotal',
+                style: GoogleFonts.montserrat(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
               ),
               Text(
-                "BDT ${amountFormatter(totalFee)}",
-                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: AppColors.seed),
+                'BDT ${amountFormatter(grandTotal)}',
+                style: GoogleFonts.montserrat(
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ],
+          ),
+          SizedBox(height: 12.h),
+
+          // Highlighted Total Amount Banner
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.seed, Color(0xFFD61F2C)],
+              ),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TOTAL AMOUNT',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 9.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.surface.withValues(alpha: 0.88),
+                    letterSpacing: 0.7,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  'BDT ${amountFormatter(grandTotal)}',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.surface,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 8.h),
+
+          // Per Traveler caption
+          Center(
+            child: Text(
+              'BDT ${amountFormatter(perTravelerTotal)} PER TRAVELER',
+              style: GoogleFonts.montserrat(
+                fontSize: 9.5.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+                letterSpacing: 0.6,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPriceRow(String label, String amount) {
+  Widget _buildPriceRow({required String label, required String amount, String? subLabel}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 13.sp, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+          style: GoogleFonts.montserrat(
+            fontSize: 12.sp,
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
         ),
-        Text(
-          amount,
-          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.black87),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              amount,
+              style: GoogleFonts.montserrat(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            if (subLabel != null && subLabel.isNotEmpty) ...[
+              SizedBox(height: 1.5.h),
+              Text(
+                subLabel,
+                style: GoogleFonts.montserrat(
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary.withValues(alpha: 0.85),
+                ),
+              ),
+            ],
+          ],
         ),
       ],
     );
