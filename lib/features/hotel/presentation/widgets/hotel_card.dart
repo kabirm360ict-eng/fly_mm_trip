@@ -1,7 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:hugeicons/hugeicons.dart';
+
 import 'package:fly_mm_trip/core/constant/app_colors.dart';
 import 'package:fly_mm_trip/core/utilities/amount_formatter.dart';
 import '../../domain/entities/hotel_search_response_entities.dart';
@@ -56,255 +58,337 @@ class HotelCard extends StatelessWidget {
       }
     }
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: EdgeInsets.only(bottom: 16.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 15, offset: const Offset(0, 8))],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Image Section
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
-                  child: CachedNetworkImage(
-                    imageUrl: imageUrl.isNotEmpty ? imageUrl : 'https://via.placeholder.com/400x200?text=No+Image',
-                    height: 180.h,
+    final roomBoarding = roomDetail?.boardingDetails;
+    final detailsBoarding = hotel.details?.boardingDetails;
+    final boardingDetails = (roomBoarding != null && roomBoarding.isNotEmpty)
+        ? roomBoarding
+        : (detailsBoarding != null && detailsBoarding.isNotEmpty ? detailsBoarding : null);
+    String mealPlan = '';
+    if (boardingDetails != null && boardingDetails.isNotEmpty) {
+      final bText = boardingDetails.first.toString().trim();
+      if (bText.isNotEmpty && bText.toLowerCase() != 'null' && bText.toLowerCase() != 'undefined') {
+        mealPlan = bText;
+      }
+    }
+
+    final facilitiesList = _getFacilitiesList();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75), width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.035),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Image Header with Rating & Refundable Badges
+              Stack(
+                children: [
+                  SizedBox(
+                    height: 170.h,
                     width: double.infinity,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => Container(color: Colors.grey.shade100),
-                    errorWidget: (context, url, error) => Container(
-                      color: Colors.grey.shade100,
-                      child: Icon(Icons.broken_image_rounded, color: Colors.grey.shade300, size: 40.sp),
-                    ),
+                    child: imageUrl.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: imageUrl,
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => Container(
+                              color: AppColors.borderLight,
+                              child: const Center(
+                                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.seed),
+                              ),
+                            ),
+                            errorWidget: (context, url, error) => _buildPlaceholder(),
+                          )
+                        : _buildPlaceholder(),
                   ),
-                ),
-                if (rating > 0)
-                  Positioned(
-                    top: 12.h,
-                    right: 12.w,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.7),
-                        borderRadius: BorderRadius.circular(20.r),
-                        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))],
+                  if (rating > 0)
+                    Positioned(
+                      top: 10.h,
+                      right: 10.w,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.heroDarkStart.withValues(alpha: 0.82),
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.star_rounded, color: const Color(0xFFFBBF24), size: 14.sp),
+                            SizedBox(width: 3.w),
+                            Text(
+                              rating == rating.roundToDouble()
+                                  ? rating.toInt().toString()
+                                  : rating.toStringAsFixed(1),
+                              style: GoogleFonts.montserrat(
+                                color: AppColors.surface,
+                                fontSize: 11.5.sp,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    ),
+                  if (isRefundable != null)
+                    Positioned(
+                      top: 10.h,
+                      left: 10.w,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 5.h),
+                        decoration: BoxDecoration(
+                          color: isRefundable
+                              ? const Color(0xFFECFDF5).withValues(alpha: 0.96)
+                              : const Color(0xFFFEF2F2).withValues(alpha: 0.96),
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6.r,
+                              height: 6.r,
+                              decoration: BoxDecoration(
+                                color: isRefundable ? AppColors.success : AppColors.seed,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            SizedBox(width: 5.w),
+                            Text(
+                              isRefundable ? 'Refundable' : 'Non-Refundable',
+                              style: GoogleFonts.montserrat(
+                                color: isRefundable ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+
+              // 2. Details Body
+              Padding(
+                padding: EdgeInsets.all(14.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 15.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                        letterSpacing: -0.2,
+                        height: 1.25,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (hasValidAddress) ...[
+                      SizedBox(height: 5.h),
+                      Row(
                         children: [
-                          Icon(Icons.star_rounded, color: Colors.amber, size: 16.sp),
+                          HugeIcon(
+                            icon: HugeIcons.strokeRoundedLocation01,
+                            color: AppColors.textSecondary,
+                            size: 13.sp,
+                          ),
                           SizedBox(width: 4.w),
-                          Text(
-                            rating.toString(),
-                            style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold),
+                          Expanded(
+                            child: Text(
+                              address,
+                              style: GoogleFonts.montserrat(
+                                fontSize: 11.5.sp,
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
-              ],
-            ),
-
-            // Details Section
-            Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.black87),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (isRefundable != null) ...[
-                        SizedBox(width: 8.w),
-                        Container(
-                          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: isRefundable ? Colors.green : Colors.red, width: 1),
-                            borderRadius: BorderRadius.circular(4.r),
-                          ),
-                          child: Text(
-                            isRefundable ? 'Refundable' : 'Non-Refundable',
-                            style: TextStyle(color: isRefundable ? Colors.green : Colors.red, fontSize: 10.sp, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
-                  if (hasValidAddress) ...[
-                    SizedBox(height: 8.h),
+
+                    if (mealPlan.isNotEmpty || facilitiesList.isNotEmpty) ...[
+                      SizedBox(height: 10.h),
+                      Wrap(
+                        spacing: 6.w,
+                        runSpacing: 6.h,
+                        children: [
+                          if (mealPlan.isNotEmpty)
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFFBEB),
+                                borderRadius: BorderRadius.circular(8.r),
+                                border: Border.all(color: const Color(0xFFFDE68A)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  HugeIcon(
+                                    icon: HugeIcons.strokeRoundedRestaurant01,
+                                    color: const Color(0xFFB45309),
+                                    size: 12.sp,
+                                  ),
+                                  SizedBox(width: 4.w),
+                                  Text(
+                                    mealPlan,
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 10.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFFB45309),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ...facilitiesList.take(3).map(_buildFacilityChip),
+                          if (facilitiesList.length > 3)
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                              decoration: BoxDecoration(
+                                color: AppColors.borderLight,
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
+                              child: Text(
+                                '+${facilitiesList.length - 3}',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 10.sp,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      child: Divider(color: AppColors.borderLight, height: 1, thickness: 1),
+                    ),
+
+                    // 3. Price & CTA Row
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        HugeIcon(icon: HugeIcons.strokeRoundedLocation01, color: Colors.grey.shade500, size: 14.sp),
-                        SizedBox(width: 4.w),
                         Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'TOTAL PRICE ($noOfNights ${noOfNights == 1 ? 'NIGHT' : 'NIGHTS'})',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 9.5.sp,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                              SizedBox(height: 2.h),
+                              Text(
+                                '$currency ${amountFormatter(price.toStringAsFixed(0))}',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.seed,
+                                  letterSpacing: -0.3,
+                                  height: 1.1,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (tax > 0) ...[
+                                SizedBox(height: 2.h),
+                                Text(
+                                  '+ $currency ${tax.toStringAsFixed(0)} tax',
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 10.sp,
+                                    color: AppColors.textSecondary.withValues(alpha: 0.8),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: 10.w),
+                        ElevatedButton(
+                          onPressed: onTap,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.seed,
+                            foregroundColor: AppColors.surface,
+                            elevation: 0,
+                            padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 11.h),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+                          ),
                           child: Text(
-                            address,
-                            style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            'View Details',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ],
-                  SizedBox(height: 12.h),
-
-                  // Meal Plan
-                  Builder(
-                    builder: (context) {
-                      final roomBoarding = roomDetail?.boardingDetails;
-                      final detailsBoarding = hotel.details?.boardingDetails;
-                      final boardingDetails = (roomBoarding != null && roomBoarding.isNotEmpty)
-                          ? roomBoarding
-                          : (detailsBoarding != null && detailsBoarding.isNotEmpty ? detailsBoarding : null);
-
-                      if (boardingDetails != null && boardingDetails.isNotEmpty) {
-                        final bText = boardingDetails.first.toString().trim();
-                        if (bText.isEmpty || bText.toLowerCase() == 'null' || bText.toLowerCase() == 'undefined') {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: EdgeInsets.only(bottom: 12.h),
-                          child: Row(
-                            children: [
-                              HugeIcon(icon: HugeIcons.strokeRoundedRestaurant01, color: Colors.grey.shade700, size: 16.sp),
-                              SizedBox(width: 8.w),
-                              Text(
-                                'Meal Plan: ',
-                                style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade700),
-                              ),
-                              Container(
-                                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                                decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(4.r)),
-                                child: Text(
-                                  bText,
-                                  style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.bold, color: Colors.black),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-                      return const SizedBox.shrink();
-                    },
-                  ),
-
-                  // Facilities
-                  if (_getFacilitiesList().isNotEmpty)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 12.h),
-                      child: Wrap(
-                        spacing: 8.w,
-                        runSpacing: 8.h,
-                        children: [
-                          ..._getFacilitiesList().take(3).map((f) => _buildFacilityChip(Icons.check, f)),
-                          if (_getFacilitiesList().length > 3)
-                            Container(
-                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                              decoration: BoxDecoration(color: Colors.grey.shade700, borderRadius: BorderRadius.circular(12.r)),
-                              child: Text(
-                                '+${_getFacilitiesList().length - 3} more',
-                                style: TextStyle(fontSize: 11.sp, color: Colors.white, fontWeight: FontWeight.w500),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-
-                  SizedBox(height: 16.h),
-                  Divider(color: Colors.grey.shade200, height: 1, thickness: 1),
-                  SizedBox(height: 16.h),
-
-                  // Bottom Price and Button Row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      // Price on Bottom Left
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Total Price',
-                              style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500, fontWeight: FontWeight.w500),
-                            ),
-                            SizedBox(height: 2.h),
-                            Text(
-                              '$currency ${amountFormatter(price.toStringAsFixed(0))}',
-                              style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.w900, color: AppColors.seed, height: 1),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            SizedBox(height: 4.h),
-                            Text(
-                              'for $noOfNights Night${noOfNights > 1 ? 's' : ''}, per room',
-                              style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade600),
-                            ),
-                            if (tax > 0)
-                              Text(
-                                '+ $currency ${tax.toStringAsFixed(0)} tax',
-                                style: TextStyle(fontSize: 10.sp, color: Colors.grey.shade400),
-                              ),
-                          ],
-                        ),
-                      ),
-
-                      SizedBox(width: 12.w),
-                      // View Details on Bottom Right
-                      ElevatedButton(
-                        onPressed: onTap,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.seed,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                        ),
-                        child: Text(
-                          'View Details',
-                          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildFacilityChip(IconData icon, String label) {
+  Widget _buildPlaceholder() {
+    return Container(
+      color: AppColors.borderLight,
+      child: Center(
+        child: Icon(Icons.hotel_outlined, color: AppColors.textSecondary.withValues(alpha: 0.45), size: 42.sp),
+      ),
+    );
+  }
+
+  Widget _buildFacilityChip(String label) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-      decoration: BoxDecoration(color: Colors.cyan.shade50, borderRadius: BorderRadius.circular(12.r)),
+      decoration: BoxDecoration(
+        color: AppColors.scaffoldBg,
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: AppColors.borderLight),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12.sp, color: Colors.teal),
-          SizedBox(width: 4.w),
+          Icon(Icons.check_rounded, size: 11.sp, color: AppColors.textSecondary),
+          SizedBox(width: 3.w),
           Text(
             label,
-            style: TextStyle(fontSize: 11.sp, color: Colors.teal.shade700, fontWeight: FontWeight.w500),
+            style: GoogleFonts.montserrat(
+              fontSize: 10.sp,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

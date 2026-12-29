@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/utilities/age_picker.dart';
 import '../../domain/entities/hotel_room_form_helper_entity.dart';
@@ -31,6 +33,7 @@ class HotelGuestRoomBottomSheet extends StatefulWidget {
 
 class _HotelGuestRoomBottomSheetState extends State<HotelGuestRoomBottomSheet> {
   late final ValueNotifier<List<HotelRoomFormHelper>> _roomsNotifier;
+  final ValueNotifier<bool> _showValidationError = ValueNotifier<bool>(false);
 
   @override
   void initState() {
@@ -41,7 +44,20 @@ class _HotelGuestRoomBottomSheetState extends State<HotelGuestRoomBottomSheet> {
   @override
   void dispose() {
     _roomsNotifier.dispose();
+    _showValidationError.dispose();
     super.dispose();
+  }
+
+  List<int> _roomsMissingChildAges(List<HotelRoomFormHelper> rooms) {
+    final missing = <int>[];
+    for (int i = 0; i < rooms.length; i++) {
+      final room = rooms[i];
+      if (room.children > 0 &&
+          (room.childAges.length < room.children || room.childAges.take(room.children).contains(null))) {
+        missing.add(i + 1);
+      }
+    }
+    return missing;
   }
 
   @override
@@ -51,9 +67,14 @@ class _HotelGuestRoomBottomSheetState extends State<HotelGuestRoomBottomSheet> {
       child: SafeArea(
         top: false,
         bottom: true,
-        child: ValueListenableBuilder<List<HotelRoomFormHelper>>(
-          valueListenable: _roomsNotifier,
-          builder: (context, currentRooms, _) {
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_roomsNotifier, _showValidationError]),
+          builder: (context, _) {
+            final currentRooms = _roomsNotifier.value;
+            final showError = _showValidationError.value;
+            final missingRooms = _roomsMissingChildAges(currentRooms);
+            final hasError = showError && missingRooms.isNotEmpty;
+
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -94,15 +115,22 @@ class _HotelGuestRoomBottomSheetState extends State<HotelGuestRoomBottomSheet> {
                               key: ValueKey('room_$index'),
                               roomIndex: index + 1,
                               room: currentRooms[index],
+                              showAgeError: showError,
                               onUpdate: (updatedRoom) {
                                 final updated = List<HotelRoomFormHelper>.from(currentRooms);
                                 updated[index] = updatedRoom;
                                 _roomsNotifier.value = updated;
+                                if (_showValidationError.value && _roomsMissingChildAges(updated).isEmpty) {
+                                  _showValidationError.value = false;
+                                }
                               },
                               onRemove: currentRooms.length > 1
                                   ? () {
                                       final updated = List<HotelRoomFormHelper>.from(currentRooms)..removeAt(index);
                                       _roomsNotifier.value = updated;
+                                      if (_showValidationError.value && _roomsMissingChildAges(updated).isEmpty) {
+                                        _showValidationError.value = false;
+                                      }
                                     }
                                   : null,
                             );
@@ -128,65 +156,82 @@ class _HotelGuestRoomBottomSheetState extends State<HotelGuestRoomBottomSheet> {
                               ),
                             ),
                           ),
-                        SizedBox(height: 24.h),
+                        SizedBox(height: 16.h),
                       ],
                     ),
                   ),
                 ),
 
                 Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        final rooms = _roomsNotifier.value;
-                        bool hasUnselectedAge = false;
-                        for (final room in rooms) {
-                          if (room.childAges.contains(null)) {
-                            hasUnselectedAge = true;
-                            break;
-                          }
-                        }
+                  padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        child: hasError
+                            ? Container(
+                                margin: EdgeInsets.only(bottom: 10.h),
+                                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF2F2),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(color: const Color(0xFFFECACA)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.error_outline_rounded, color: const Color(0xFFB91C1C), size: 17.sp),
+                                    SizedBox(width: 8.w),
+                                    Expanded(
+                                      child: Text(
+                                        'Please select age for all children (${missingRooms.map((r) => 'Room $r').join(', ')})',
+                                        style: GoogleFonts.montserrat(
+                                          color: const Color(0xFFB91C1C),
+                                          fontSize: 11.5.sp,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            final rooms = _roomsNotifier.value;
+                            final missing = _roomsMissingChildAges(rooms);
 
-                        if (hasUnselectedAge) {
-                          ScaffoldMessenger.of(context).clearSnackBars();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Row(
-                                children: [
-                                  Icon(Icons.error_outline, color: Colors.white, size: 20.sp),
-                                  SizedBox(width: 10.w),
-                                  Text(
-                                    "Select children age",
-                                    style: TextStyle(color: Colors.white, fontSize: 14.sp),
-                                  ),
-                                ],
-                              ),
-                              behavior: SnackBarBehavior.floating,
-                              margin: EdgeInsets.only(bottom: MediaQuery.of(context).size.height - 120.h, left: 20.w, right: 20.w),
-                              backgroundColor: Colors.red.shade600,
-                              duration: const Duration(seconds: 3),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                            if (missing.isNotEmpty) {
+                              HapticFeedback.lightImpact();
+                              _showValidationError.value = true;
+                              return;
+                            }
+
+                            widget.onConfirm(rooms);
+                            Navigator.pop(context);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: Size(double.infinity, 46.h),
+                            backgroundColor: AppColors.seed,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            'Confirm',
+                            style: GoogleFonts.montserrat(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
                             ),
-                          );
-                          return;
-                        }
-
-                        widget.onConfirm(rooms);
-                        Navigator.pop(context);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: Size(double.infinity, 44.h),
-                        backgroundColor: AppColors.seed,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
-                        elevation: 0,
+                          ),
+                        ),
                       ),
-                      child: Text(
-                        'Confirm',
-                        style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold, color: Colors.white),
-                      ),
-                    ),
+                    ],
                   ),
                 ),
               ],
@@ -201,10 +246,18 @@ class _HotelGuestRoomBottomSheetState extends State<HotelGuestRoomBottomSheet> {
 class _RoomCard extends StatefulWidget {
   final int roomIndex;
   final HotelRoomFormHelper room;
+  final bool showAgeError;
   final Function(HotelRoomFormHelper) onUpdate;
   final VoidCallback? onRemove;
 
-  const _RoomCard({super.key, required this.roomIndex, required this.room, required this.onUpdate, required this.onRemove});
+  const _RoomCard({
+    super.key,
+    required this.roomIndex,
+    required this.room,
+    this.showAgeError = false,
+    required this.onUpdate,
+    required this.onRemove,
+  });
 
   @override
   State<_RoomCard> createState() => _RoomCardState();
@@ -360,6 +413,7 @@ class _RoomCardState extends State<_RoomCard> {
                             return _ChildAgeChip(
                               index: i,
                               selectedAge: age,
+                              isError: widget.showAgeError && age == null,
                               childAgesNotifier: childAgesNotifier,
                               onAgeSelected: () {
                                 _notifyUpdate();
@@ -399,34 +453,56 @@ class _RoomCardState extends State<_RoomCard> {
 class _ChildAgeChip extends StatelessWidget {
   final int index;
   final int? selectedAge;
+  final bool isError;
   final ValueNotifier<List<int?>> childAgesNotifier;
   final VoidCallback onAgeSelected;
 
-  const _ChildAgeChip({required this.index, required this.selectedAge, required this.childAgesNotifier, required this.onAgeSelected});
+  const _ChildAgeChip({
+    required this.index,
+    required this.selectedAge,
+    this.isError = false,
+    required this.childAgesNotifier,
+    required this.onAgeSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
     final hasAge = selectedAge != null;
+    final bgColor = isError
+        ? const Color(0xFFFEF2F2)
+        : (hasAge ? AppColors.seed.withValues(alpha: 0.1) : Colors.grey.shade50);
+    final borderColor = isError
+        ? const Color(0xFFEF4444)
+        : (hasAge ? AppColors.seed.withValues(alpha: 0.4) : Colors.grey.shade300);
+    final fgColor = isError
+        ? const Color(0xFFB91C1C)
+        : (hasAge ? AppColors.seed : Colors.grey.shade600);
+
     return GestureDetector(
       onTap: () {
         AgePicker.show(context, index, childAgesNotifier, maxAge: 11, onDone: () => onAgeSelected());
       },
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
         decoration: BoxDecoration(
-          color: hasAge ? AppColors.seed.withValues(alpha: 0.1) : Colors.grey.shade50,
+          color: bgColor,
           borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: hasAge ? AppColors.seed.withValues(alpha: 0.4) : Colors.grey.shade300),
+          border: Border.all(color: borderColor, width: isError ? 1.3 : 1.0),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (isError) ...[
+              Icon(Icons.error_outline_rounded, size: 13.sp, color: fgColor),
+              SizedBox(width: 4.w),
+            ],
             Text(
               hasAge ? 'Child ${index + 1}: ${selectedAge}yr' : 'Child ${index + 1} age',
-              style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: hasAge ? AppColors.seed : Colors.grey.shade600),
+              style: GoogleFonts.montserrat(fontSize: 11.5.sp, fontWeight: FontWeight.w600, color: fgColor),
             ),
             SizedBox(width: 4.w),
-            Icon(Icons.keyboard_arrow_down, size: 16.sp, color: hasAge ? AppColors.seed : Colors.grey.shade500),
+            Icon(Icons.keyboard_arrow_down, size: 16.sp, color: fgColor),
           ],
         ),
       ),

@@ -446,60 +446,65 @@ class _HotelDetailsPageState extends State<HotelDetailsPage> {
     final desc = widget.hotel.description?.toString() ?? '';
     if (desc.isEmpty) return const SizedBox();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle('About This Hotel', HugeIcons.strokeRoundedInformationCircle),
-        SizedBox(height: 12.h),
-        ValueListenableBuilder<bool>(
-          valueListenable: _isAboutExpandedNotifier,
-          builder: (context, isAboutExpanded, _) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return ValueListenableBuilder<bool>(
+      valueListenable: _isAboutExpandedNotifier,
+      builder: (context, isAboutExpanded, _) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 300),
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: isAboutExpanded ? const BoxConstraints() : BoxConstraints(maxHeight: 100.h),
-                    child: ClipRect(
-                      child: Html(
-                        data: desc,
-                        style: {
-                          "body": Style(
-                            margin: Margins.zero,
-                            padding: HtmlPaddings.zero,
-                            fontSize: FontSize(13.sp),
-                            color: Colors.grey.shade700,
-                            lineHeight: LineHeight.em(1.5),
-                          ),
-                          "p": Style(margin: Margins.only(bottom: 8.h)),
-                        },
-                      ),
-                    ),
-                  ),
+                Expanded(
+                  child: _buildSectionTitle('About This Hotel', HugeIcons.strokeRoundedInformationCircle),
                 ),
                 GestureDetector(
                   onTap: () => _isAboutExpandedNotifier.value = !_isAboutExpandedNotifier.value,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 8.h),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          isAboutExpanded ? 'Read Less' : 'Read More',
-                          style: TextStyle(color: AppColors.seed, fontWeight: FontWeight.bold, fontSize: 13.sp),
-                        ),
-                        Icon(isAboutExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: AppColors.seed, size: 18.sp),
-                      ],
-                    ),
+                  behavior: HitTestBehavior.opaque,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isAboutExpanded ? 'Read Less' : 'Read More',
+                        style: TextStyle(color: AppColors.seed, fontWeight: FontWeight.bold, fontSize: 13.sp),
+                      ),
+                      Icon(
+                        isAboutExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                        color: AppColors.seed,
+                        size: 18.sp,
+                      ),
+                    ],
                   ),
                 ),
               ],
-            );
-          },
-        ),
-      ],
+            ),
+            SizedBox(height: 12.h),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: isAboutExpanded ? const BoxConstraints() : BoxConstraints(maxHeight: 100.h),
+                child: ClipRect(
+                  child: Html(
+                    data: desc,
+                    style: {
+                      "body": Style(
+                        margin: Margins.zero,
+                        padding: HtmlPaddings.zero,
+                        fontSize: FontSize(13.sp),
+                        color: Colors.grey.shade700,
+                        lineHeight: LineHeight.em(1.5),
+                      ),
+                      "p": Style(margin: Margins.only(bottom: 8.h)),
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
