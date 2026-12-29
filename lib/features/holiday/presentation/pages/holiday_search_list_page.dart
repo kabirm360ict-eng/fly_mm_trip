@@ -22,13 +22,19 @@ class HolidaySearchListPage extends StatefulWidget {
 class _HolidaySearchListPageState extends State<HolidaySearchListPage> {
   final ValueNotifier<Map<String, dynamic>?> _appliedFiltersNotifier = ValueNotifier(null);
   String? _destinationName;
+  dynamic _destinationId;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-    if (args != null && args.containsKey('destinationName')) {
-      _destinationName = args['destinationName'] as String?;
+    if (args != null) {
+      if (args.containsKey('destinationName')) {
+        _destinationName = args['destinationName'] as String?;
+      }
+      if (args.containsKey('destinationId')) {
+        _destinationId = args['destinationId'];
+      }
     }
   }
 
@@ -40,8 +46,8 @@ class _HolidaySearchListPageState extends State<HolidaySearchListPage> {
 
   Future<void> _onRefresh() async {
     final Map<String, dynamic> queryParams = {};
-    if (_destinationName != null && _destinationName != 'All Destinations' && _destinationName!.isNotEmpty) {
-      queryParams['country_name'] = _destinationName;
+    if (_destinationName != 'All Destinations' && _destinationId != null) {
+      queryParams['country_id'] = _destinationId;
     }
     context.read<HolidayBloc>().add(GetTourPackageListEvent(queryParams: queryParams.isNotEmpty ? queryParams : null));
   }

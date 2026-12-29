@@ -32,8 +32,8 @@ class _HolidaySearchFormPageState extends State<HolidaySearchFormPage> {
   void _performSearch() {
     HapticFeedback.lightImpact();
     final Map<String, dynamic> queryParams = {};
-    if (destinationName.value != "All Destinations" && destinationName.value.isNotEmpty) {
-      queryParams['country_name'] = destinationName.value;
+    if (destinationName.value != "All Destinations" && destinationId.value != null) {
+      queryParams['country_id'] = destinationId.value;
     }
 
     context.read<HolidayBloc>().add(
@@ -42,7 +42,10 @@ class _HolidaySearchFormPageState extends State<HolidaySearchFormPage> {
     Navigator.pushNamed(
       context,
       AppRoutes.holidaySearchListPage,
-      arguments: {'destinationName': destinationName.value},
+      arguments: {
+        'destinationName': destinationName.value,
+        'destinationId': destinationId.value,
+      },
     );
   }
 
