@@ -128,14 +128,26 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
             title: 'Application Details',
             actions: [
               if (currentData != null)
-                IconButton(
-                  tooltip: 'Download PDF Summary',
-                  icon: const Icon(Icons.picture_as_pdf_outlined, color: Color(0xFF00A86B)),
-                  onPressed: () {
-                    Navigator.pushNamed(context, AppRoutes.visaApplicationPdfPreview, arguments: currentData);
-                  },
+                Padding(
+                  padding: EdgeInsets.only(right: 12.w),
+                  child: Material(
+                    color: AppColors.surface.withValues(alpha: 0.14),
+                    shape: CircleBorder(
+                      side: BorderSide(color: AppColors.surface.withValues(alpha: 0.24), width: 1.0),
+                    ),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () {
+                        Navigator.pushNamed(context, AppRoutes.visaApplicationPdfPreview, arguments: currentData);
+                      },
+                      child: SizedBox(
+                        width: 36.w,
+                        height: 36.w,
+                        child: Icon(Icons.picture_as_pdf_outlined, color: AppColors.surface, size: 18.sp),
+                      ),
+                    ),
+                  ),
                 ),
-              SizedBox(width: 8.w),
             ],
           ),
           body: SafeArea(
@@ -180,7 +192,7 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
     final displayRef = hasValidBookingRef ? bookingRefStr! : (hasValidAppId ? '#$rawAppId' : '');
 
     return RefreshIndicator(
-      color: const Color(0xFF00A86B),
+      color: AppColors.seed,
       onRefresh: () async {
         if (_applicationId != null && _applicationId!.isNotEmpty) {
           context.read<VisaBloc>().add(VisaApplicationDetailsEvent(id: _applicationId!));
@@ -195,24 +207,19 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
             // 1. Hero Card: Country, Visa Type, Status & Ref
             _buildHeroCard(data, displayRef, bookingRefStr, payable),
 
-            SizedBox(height: 14.h),
+            SizedBox(height: 16.h),
 
-            // Download PDF Summary Action Button
-            _buildDownloadPdfButton(data),
+            // 2. Price Calculation Card
+            _buildPricingCard(visaFee, processingFee, payable, data),
 
-            // 2. Application Tracking Timeline (Show only if trackingData exists from API)
+            // 3. Application Tracking Timeline (Show only if trackingData exists from API)
             if (data.trackingData != null && data.trackingData!.isNotEmpty) ...[
               SizedBox(height: 16.h),
               _buildTrackingTimelineCard(data.trackingData!),
             ],
 
-            // 3. Visa Specification Card (Show only if specifications exist from API)
+            // 4. Visa Specification Card (Show only if specifications exist from API)
             if (_hasVisaSpecs(data)) ...[SizedBox(height: 16.h), _buildVisaSpecificationsCard(data)],
-
-            SizedBox(height: 16.h),
-
-            // 4. Payment Breakdown Card
-            _buildPricingCard(visaFee, processingFee, payable, data),
 
             // 5. Contact Information Card (Show only if contact details exist from API)
             if (_hasContactInfo(data)) ...[SizedBox(height: 16.h), _buildContactInfoCard(data)],
@@ -247,25 +254,37 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
     }
 
     return Container(
-      padding: EdgeInsets.all(18.w),
+      padding: EdgeInsets.all(15.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4))],
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                padding: EdgeInsets.all(12.w),
-                decoration: BoxDecoration(color: const Color(0xFF00A86B).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14.r)),
-                child: HugeIcon(icon: HugeIcons.strokeRoundedPassport, color: const Color(0xFF00A86B), size: 26.sp),
+                width: 42.w,
+                height: 42.w,
+                decoration: BoxDecoration(
+                  color: AppColors.seedLightest,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Center(
+                  child: HugeIcon(icon: HugeIcons.strokeRoundedPassport, color: AppColors.seed, size: 22.sp),
+                ),
               ),
-              SizedBox(width: 14.w),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,41 +294,58 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
                         Flexible(
                           child: Text(
                             countryDisplay,
-                            style: GoogleFonts.montserrat(fontSize: 17.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B)),
+                            style: GoogleFonts.montserrat(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                              letterSpacing: -0.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (countryIso.isNotEmpty) ...[
                           SizedBox(width: 6.w),
                           Container(
                             padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-                            decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(6.r)),
+                            decoration: BoxDecoration(
+                              color: AppColors.borderLight,
+                              borderRadius: BorderRadius.circular(6.r),
+                            ),
                             child: Text(
                               countryIso.toUpperCase(),
-                              style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w700, color: Colors.grey.shade700),
+                              style: GoogleFonts.montserrat(
+                                fontSize: 9.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ),
                         ],
                       ],
                     ),
-                    SizedBox(height: 4.h),
+                    SizedBox(height: 2.h),
                     Text(
                       validity.isNotEmpty ? '$visaType • $validity' : visaType,
-                      style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w500, color: const Color(0xFF64748B)),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
               ),
+              SizedBox(width: 8.w),
               VisaApplicationStatusChip(status: latestStatus),
             ],
           ),
 
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 14.h),
-            child: Divider(height: 1, thickness: 1, color: Colors.grey.shade100),
-          ),
-
-          // Reference & Date Row
-          if (displayRef.isNotEmpty || _formatDate(data.applicationDate).isNotEmpty)
+          if (displayRef.isNotEmpty || _formatDate(data.applicationDate).isNotEmpty) ...[
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 12.h),
+              child: Divider(height: 1, thickness: 1, color: AppColors.borderLight),
+            ),
             Row(
               children: [
                 if (displayRef.isNotEmpty)
@@ -318,16 +354,25 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Booking Reference',
-                          style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
+                          'APPLICATION REF',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 9.5.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
+                            letterSpacing: 0.5,
+                          ),
                         ),
-                        SizedBox(height: 4.h),
+                        SizedBox(height: 3.h),
                         Row(
                           children: [
                             Flexible(
                               child: Text(
                                 displayRef,
-                                style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700, color: Colors.black87),
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -346,50 +391,29 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
                       crossAxisAlignment: displayRef.isNotEmpty ? CrossAxisAlignment.start : CrossAxisAlignment.end,
                       children: [
                         Text(
-                          'Application Date',
-                          style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
+                          'APPLIED ON',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 9.5.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
+                            letterSpacing: 0.5,
+                          ),
                         ),
-                        SizedBox(height: 4.h),
+                        SizedBox(height: 3.h),
                         Text(
                           _formatDate(data.applicationDate),
-                          style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w600, color: Colors.black87),
+                          style: GoogleFonts.montserrat(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ],
                     ),
                   ),
               ],
             ),
-
-          SizedBox(height: 12.h),
-
-          // Total Payable Row
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-            decoration: BoxDecoration(
-              color: const Color(0xFF00A86B).withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: const Color(0xFF00A86B).withValues(alpha: 0.2)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.payments_outlined, size: 18.sp, color: const Color(0xFF00A86B)),
-                    SizedBox(width: 8.w),
-                    Text(
-                      'Total Payable',
-                      style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: const Color(0xFF00A86B)),
-                    ),
-                  ],
-                ),
-                Text(
-                  '৳ ${amountFormatter(payable)}',
-                  style: GoogleFonts.montserrat(fontSize: 15.sp, fontWeight: FontWeight.w800, color: const Color(0xFF00A86B)),
-                ),
-              ],
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -413,7 +437,7 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
         children: [
           Row(
             children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedRoute01, color: const Color(0xFF00A86B), size: 20.sp),
+              HugeIcon(icon: HugeIcons.strokeRoundedRoute01, color: AppColors.seed, size: 20.sp),
               SizedBox(width: 10.w),
               Text(
                 'Application Status & Tracking',
@@ -461,10 +485,10 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
                 width: 22.w,
                 height: 22.w,
                 decoration: BoxDecoration(
-                  color: isCompleted ? const Color(0xFF00A86B) : Colors.grey.shade300,
+                  color: isCompleted ? AppColors.seed : Colors.grey.shade300,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: [BoxShadow(color: (isCompleted ? const Color(0xFF00A86B) : Colors.grey).withValues(alpha: 0.3), blurRadius: 6)],
+                  boxShadow: [BoxShadow(color: (isCompleted ? AppColors.seed : Colors.grey).withValues(alpha: 0.3), blurRadius: 6)],
                 ),
                 child: const Icon(Icons.check, size: 12, color: Colors.white),
               ),
@@ -473,7 +497,7 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
                   child: Container(
                     width: 2.w,
                     margin: EdgeInsets.symmetric(vertical: 4.h),
-                    color: isCompleted ? const Color(0xFF00A86B).withValues(alpha: 0.5) : Colors.grey.shade300,
+                    color: isCompleted ? AppColors.seed.withValues(alpha: 0.5) : Colors.grey.shade300,
                   ),
                 ),
             ],
@@ -543,7 +567,7 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
         children: [
           Row(
             children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedDocumentAttachment, color: const Color(0xFF00A86B), size: 20.sp),
+              HugeIcon(icon: HugeIcons.strokeRoundedDocumentAttachment, color: AppColors.seed, size: 20.sp),
               SizedBox(width: 10.w),
               Text(
                 'Visa Details',
@@ -593,7 +617,7 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
                   "h2": Style(
                     fontSize: FontSize(13.sp),
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF00A86B),
+                    color: AppColors.seed,
                     margin: Margins.only(top: 8.h, bottom: 4.h),
                   ),
                   "h3": Style(
@@ -632,61 +656,208 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
   // -------------------------------------------------------------
   // 4. PRICING & PAYMENT BREAKDOWN CARD
   // -------------------------------------------------------------
-  Widget _buildPricingCard(double visaFee, double processingFee, double payable, VisaApplicationDetailsResponseDataEntities data) {
+  Widget _buildPricingCard(double rawVisaFee, double rawProcessingFee, double payable, VisaApplicationDetailsResponseDataEntities data) {
+    final int travelerListCount = data.travelerData?.length ?? 0;
+    final int totalTravelers = travelerListCount > 0
+        ? travelerListCount
+        : ((int.tryParse(data.traveler?.toString() ?? '1') ?? 1) > 0 ? (int.tryParse(data.traveler?.toString() ?? '1') ?? 1) : 1);
+
+    final double rawSum = rawVisaFee + rawProcessingFee;
+    final bool apiIsPerPerson =
+        totalTravelers > 1 && payable > 0 && ((rawSum * totalTravelers) - payable).abs() < (rawSum - payable).abs();
+
+    final double totalVisaFee = apiIsPerPerson ? (rawVisaFee * totalTravelers) : rawVisaFee;
+    final double totalProcessingFee = apiIsPerPerson ? (rawProcessingFee * totalTravelers) : rawProcessingFee;
+    final double unitVisaFee = apiIsPerPerson ? rawVisaFee : (totalTravelers > 0 ? (rawVisaFee / totalTravelers) : rawVisaFee);
+    final double unitProcessingFee =
+        apiIsPerPerson ? rawProcessingFee : (totalTravelers > 0 ? (rawProcessingFee / totalTravelers) : rawProcessingFee);
+    final double grandTotal = payable > 0 ? payable : (totalVisaFee + totalProcessingFee);
+    final double perTravelerTotal = totalTravelers > 0 ? (grandTotal / totalTravelers) : grandTotal;
+
     return Container(
-      padding: EdgeInsets.all(18.w),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedInvoice03, color: const Color(0xFF00A86B), size: 20.sp),
-              SizedBox(width: 10.w),
-              Text(
-                'Payment Summary',
-                style: GoogleFonts.montserrat(fontSize: 15.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B)),
-              ),
-            ],
+          Text(
+            'Price Calculation',
+            style: GoogleFonts.montserrat(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColors.heroDarkStart,
+              letterSpacing: -0.2,
+            ),
           ),
-          SizedBox(height: 14.h),
-          _buildPriceRow('Visa Embassy Fee', '৳ ${amountFormatter(visaFee)}'),
-          _buildPriceRow('Service & Processing Fee', '৳ ${amountFormatter(processingFee)}'),
           Padding(
             padding: EdgeInsets.symmetric(vertical: 10.h),
-            child: Divider(height: 1, thickness: 1, color: Colors.grey.shade200),
+            child: Divider(color: AppColors.borderLight, height: 1),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Total Payable',
-                style: GoogleFonts.montserrat(fontSize: 14.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B)),
+
+          // Total Travelers pill row
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+            decoration: BoxDecoration(
+              color: AppColors.scaffoldBg,
+              borderRadius: BorderRadius.circular(10.r),
+              border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.person_outline_rounded, size: 15.sp, color: AppColors.textSecondary),
+                    SizedBox(width: 7.w),
+                    Text(
+                      'Total Travelers',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  '$totalTravelers Pax',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.heroDarkStart,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 12.h),
+
+          // Visa Fee breakdown (only shown when > 0)
+          if (totalVisaFee > 0) ...[
+            _buildBreakdownPriceRow(
+              label: 'Visa Fee',
+              amount: 'BDT ${amountFormatter(totalVisaFee)}',
+              subLabel: '$totalTravelers × BDT ${amountFormatter(unitVisaFee)}',
+            ),
+            if (totalProcessingFee > 0) SizedBox(height: 10.h),
+          ],
+
+          // Processing Fee breakdown (only shown when > 0)
+          if (totalProcessingFee > 0)
+            _buildBreakdownPriceRow(
+              label: 'Processing Fee',
+              amount: 'BDT ${amountFormatter(totalProcessingFee)}',
+              subLabel: '$totalTravelers × BDT ${amountFormatter(unitProcessingFee)}',
+            ),
+
+          if (totalVisaFee > 0 || totalProcessingFee > 0) ...[
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 10.h),
+              child: Divider(color: AppColors.borderLight, height: 1),
+            ),
+
+            // Subtotal (only shown when line items are present)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Subtotal',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                Text(
+                  'BDT ${amountFormatter(grandTotal)}',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          SizedBox(height: 12.h),
+
+          // Highlighted Total Amount Banner (Deep Navy to avoid stacked red blocks)
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.heroDarkStart, AppColors.heroDarkEnd],
               ),
-              Text(
-                '৳ ${amountFormatter(payable)}',
-                style: GoogleFonts.montserrat(fontSize: 16.sp, fontWeight: FontWeight.w800, color: const Color(0xFF00A86B)),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TOTAL AMOUNT',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 9.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.surface.withValues(alpha: 0.88),
+                    letterSpacing: 0.7,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  'BDT ${amountFormatter(grandTotal)}',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.surface,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 8.h),
+
+          // Per Traveler caption
+          Center(
+            child: Text(
+              'BDT ${amountFormatter(perTravelerTotal)} PER TRAVELER',
+              style: GoogleFonts.montserrat(
+                fontSize: 9.5.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+                letterSpacing: 0.6,
               ),
-            ],
+            ),
           ),
           SizedBox(height: 14.h),
+
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF00A86B),
-                side: const BorderSide(color: Color(0xFF00A86B), width: 1.2),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-                padding: EdgeInsets.symmetric(vertical: 10.h),
+            height: 46.h,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.seed,
+                foregroundColor: AppColors.surface,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
               ),
               onPressed: () {
                 Navigator.pushNamed(context, AppRoutes.visaApplicationPdfPreview, arguments: data);
               },
-              icon: Icon(Icons.picture_as_pdf_outlined, size: 18.sp),
+              icon: Icon(Icons.download_rounded, size: 18.sp),
               label: Text(
                 'Download PDF Summary',
                 style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w700),
@@ -698,42 +869,83 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
     );
   }
 
+  Widget _buildBreakdownPriceRow({required String label, required String amount, String? subLabel}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.montserrat(
+            fontSize: 12.sp,
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              amount,
+              style: GoogleFonts.montserrat(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            if (subLabel != null && subLabel.isNotEmpty) ...[
+              SizedBox(height: 1.5.h),
+              Text(
+                subLabel,
+                style: GoogleFonts.montserrat(
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary.withValues(alpha: 0.85),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
   // -------------------------------------------------------------
   // DOWNLOAD PDF SUMMARY BUTTON
   // -------------------------------------------------------------
-  Widget _buildDownloadPdfButton(VisaApplicationDetailsResponseDataEntities data) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFF00A86B),
-        borderRadius: BorderRadius.circular(12.r),
-        boxShadow: [BoxShadow(color: const Color(0xFF00A86B).withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 3))],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12.r),
-          onTap: () {
-            Navigator.pushNamed(context, AppRoutes.visaApplicationPdfPreview, arguments: data);
-          },
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.download_rounded, color: Colors.white, size: 20.sp),
-                SizedBox(width: 8.w),
-                Text(
-                  'Download PDF Summary',
-                  style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 0.2),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  // Widget _buildDownloadPdfButton(VisaApplicationDetailsResponseDataEntities data) {
+  //   return Container(
+  //     width: double.infinity,
+  //     decoration: BoxDecoration(
+  //       color: AppColors.seed,
+  //       borderRadius: BorderRadius.circular(12.r),
+  //       boxShadow: [BoxShadow(color: AppColors.seed.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 3))],
+  //     ),
+  //     child: Material(
+  //       color: Colors.transparent,
+  //       child: InkWell(
+  //         borderRadius: BorderRadius.circular(12.r),
+  //         onTap: () {
+  //           Navigator.pushNamed(context, AppRoutes.visaApplicationPdfPreview, arguments: data);
+  //         },
+  //         child: Padding(
+  //           padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
+  //           child: Row(
+  //             mainAxisAlignment: MainAxisAlignment.center,
+  //             children: [
+  //               Icon(Icons.download_rounded, color: Colors.white, size: 20.sp),
+  //               SizedBox(width: 8.w),
+  //               Text(
+  //                 'Download PDF Summary',
+  //                 style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: 0.2),
+  //               ),
+  //             ],
+  //           ),
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   // -------------------------------------------------------------
   // 5. CONTACT INFORMATION CARD
@@ -759,7 +971,7 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
         children: [
           Row(
             children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedUserCheck01, color: const Color(0xFF00A86B), size: 20.sp),
+              HugeIcon(icon: HugeIcons.strokeRoundedUserCheck01, color: AppColors.seed, size: 20.sp),
               SizedBox(width: 10.w),
               Text(
                 'Contact Information',
@@ -793,7 +1005,7 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
         children: [
           Row(
             children: [
-              HugeIcon(icon: HugeIcons.strokeRoundedUserGroup, color: const Color(0xFF00A86B), size: 20.sp),
+              HugeIcon(icon: HugeIcons.strokeRoundedUserGroup, color: AppColors.seed, size: 20.sp),
               SizedBox(width: 10.w),
               Text(
                 'Travelers (${travelers.length})',
@@ -847,10 +1059,10 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
               children: [
                 CircleAvatar(
                   radius: 12.r,
-                  backgroundColor: const Color(0xFF00A86B).withValues(alpha: 0.12),
+                  backgroundColor: AppColors.seed.withValues(alpha: 0.12),
                   child: Text(
                     '$index',
-                    style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: const Color(0xFF00A86B)),
+                    style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: AppColors.seed),
                   ),
                 ),
                 SizedBox(width: 8.w),
@@ -940,18 +1152,18 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: const Color(0xFF00A86B).withValues(alpha: 0.08),
+        color: AppColors.seed.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(6.r),
-        border: Border.all(color: const Color(0xFF00A86B).withValues(alpha: 0.2)),
+        border: Border.all(color: AppColors.seed.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12.sp, color: const Color(0xFF00A86B)),
+          Icon(icon, size: 12.sp, color: AppColors.seed),
           SizedBox(width: 4.w),
           Text(
             label,
-            style: TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w600, color: const Color(0xFF00A86B)),
+            style: TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w600, color: AppColors.seed),
           ),
         ],
       ),
@@ -1055,25 +1267,6 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
     );
   }
 
-  Widget _buildPriceRow(String label, String price) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 6.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: TextStyle(fontSize: 12.5.sp, color: Colors.grey.shade600),
-          ),
-          Text(
-            price,
-            style: GoogleFonts.montserrat(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.black87),
-          ),
-        ],
-      ),
-    );
-  }
-
   // -------------------------------------------------------------
   // SHIMMER LOADING STATE
   // -------------------------------------------------------------
@@ -1136,7 +1329,7 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00A86B),
+                backgroundColor: AppColors.seed,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
               ),
@@ -1172,7 +1365,7 @@ class _VisaApplicationDetailsPageState extends State<VisaApplicationDetailsPage>
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00A86B),
+                backgroundColor: AppColors.seed,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
               ),

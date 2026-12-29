@@ -83,12 +83,18 @@ class VisaApplicationPdfPreviewPage extends StatelessWidget {
     final int travelerCount = travelers.isNotEmpty ? travelers.length : (int.tryParse(data.traveler?.toString() ?? '1') ?? 1);
 
     // Amounts
-    final double visaFee = double.tryParse(data.visaFee?.toString() ?? '0') ?? 0.0;
-    final double processingFee = double.tryParse(data.processingFee?.toString() ?? '0') ?? 0.0;
-    final double payable = double.tryParse(data.payable?.toString() ?? '${visaFee + processingFee}') ?? (visaFee + processingFee);
+    final double rawVisaFee = double.tryParse(data.visaFee?.toString() ?? '0') ?? 0.0;
+    final double rawProcessingFee = double.tryParse(data.processingFee?.toString() ?? '0') ?? 0.0;
+    final double rawSum = rawVisaFee + rawProcessingFee;
+    final double payable = double.tryParse(data.payable?.toString() ?? '$rawSum') ?? rawSum;
 
-    final double ratePerPersonVisa = travelerCount > 0 ? (visaFee / travelerCount) : visaFee;
-    final double ratePerPersonProcessing = travelerCount > 0 ? (processingFee / travelerCount) : processingFee;
+    // Detect whether API returned per-person fees or already-multiplied totals
+    final bool apiIsPerPerson = travelerCount > 1 && payable > 0 && ((rawSum * travelerCount) - payable).abs() < (rawSum - payable).abs();
+    final double visaFee = apiIsPerPerson ? (rawVisaFee * travelerCount) : rawVisaFee;
+    final double processingFee = apiIsPerPerson ? (rawProcessingFee * travelerCount) : rawProcessingFee;
+    final double ratePerPersonVisa = apiIsPerPerson ? rawVisaFee : (travelerCount > 0 ? (rawVisaFee / travelerCount) : rawVisaFee);
+    final double ratePerPersonProcessing =
+        apiIsPerPerson ? rawProcessingFee : (travelerCount > 0 ? (rawProcessingFee / travelerCount) : rawProcessingFee);
 
     // Contact info
     final nameParts = [if (_isValid(data.firstName)) data.firstName.toString().trim(), if (_isValid(data.lastName)) data.lastName.toString().trim()];
