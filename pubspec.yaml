@@ -45,6 +45,7 @@ dependencies:
   google_fonts: ^8.1.0
   cloudflare_turnstile: ^3.8.1
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

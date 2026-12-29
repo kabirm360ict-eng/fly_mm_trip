@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fly_mm_trip/core/constant/app_colors.dart';
@@ -47,19 +48,26 @@ class _HolidaySearchListPageState extends State<HolidaySearchListPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.seed, AppColors.seedLightest, Colors.grey.shade50, Colors.grey.shade50],
-            stops: const [0.0, 0.25, 0.4, 1.0],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.scaffoldBg,
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppColors.heroDarkStart, AppColors.heroDarkEnd, AppColors.scaffoldBg, AppColors.scaffoldBg],
+              stops: [0.0, 0.16, 0.16, 1.0],
+            ),
           ),
-        ),
-        child: SafeArea(
-          bottom: true,
-          child: BlocListener<HolidayBloc, HolidayState>(
+          child: SafeArea(
+            bottom: true,
+            child: BlocListener<HolidayBloc, HolidayState>(
             listener: (context, state) {
               if (state is TourPackageListSuccessState) {
                 BookingCountdownService.instance.resetAndRestart(
@@ -248,6 +256,7 @@ class _HolidaySearchListPageState extends State<HolidaySearchListPage> {
           ),
         ),
       ),
+    ),
     );
   }
 
