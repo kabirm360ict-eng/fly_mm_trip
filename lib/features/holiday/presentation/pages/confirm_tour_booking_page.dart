@@ -59,20 +59,41 @@ class _ConfirmTourBookingPageState extends State<ConfirmTourBookingPage> {
     }
   }
 
+  String _cleanProfileValue(dynamic val) {
+    if (val == null) return '';
+    final s = val.toString().trim();
+    final lower = s.toLowerCase();
+    return (lower == 'null' || lower == 'undefined' || lower == '--') ? '' : s;
+  }
+
+  void _applyProfileData(ProfileSuccessState profileState) {
+    final p = profileState.profileEntities.data;
+    if (p == null) return;
+
+    final firstName = _cleanProfileValue(p.firstName);
+    final lastName = _cleanProfileValue(p.lastName);
+    final fullName = [if (firstName.isNotEmpty) firstName, if (lastName.isNotEmpty) lastName].join(' ').trim();
+    final phone = _cleanProfileValue(p.phoneNumber);
+    final email = _cleanProfileValue(p.email);
+
+    if (fullName.isNotEmpty && _nameController.text.trim().isEmpty) {
+      _nameController.text = fullName;
+    }
+    if (phone.isNotEmpty && _phoneController.text.trim().isEmpty) {
+      _phoneController.text = phone;
+    }
+    if (email.isNotEmpty && _emailController.text.trim().isEmpty) {
+      _emailController.text = email;
+    }
+  }
+
   void _prefillProfileData() {
-    final profileState = context.read<ProfileBloc>().state;
-    if (profileState is ProfileSuccessState && profileState.profileEntities.data != null) {
-      final p = profileState.profileEntities.data!;
-      final fullName = [p.firstName?.toString() ?? '', p.lastName?.toString() ?? ''].join(' ').trim();
-      if (fullName.isNotEmpty && _nameController.text.isEmpty) {
-        _nameController.text = fullName;
-      }
-      if ((p.phoneNumber?.toString() ?? '').isNotEmpty && _phoneController.text.isEmpty) {
-        _phoneController.text = p.phoneNumber.toString();
-      }
-      if ((p.email?.toString() ?? '').isNotEmpty && _emailController.text.isEmpty) {
-        _emailController.text = p.email.toString();
-      }
+    final profileBloc = context.read<ProfileBloc>();
+    final profileState = profileBloc.state;
+    if (profileState is ProfileSuccessState) {
+      _applyProfileData(profileState);
+    } else if (profileState is! ProfileLoadingState) {
+      profileBloc.add(GetProfileEvent());
     }
   }
 
@@ -149,12 +170,29 @@ class _ConfirmTourBookingPageState extends State<ConfirmTourBookingPage> {
   Widget build(BuildContext context) {
     final package = _packageData ?? widget.packageData;
     final String title = package?.title?.toString() ?? 'Tour Package';
-    final String duration = package?.duration?.toString() ?? '';
+    final String durationDays = _cleanProfileValue(package?.duration);
+    final String durationNights = _cleanProfileValue(package?.durationNight);
+    final String durationLabel;
+    if (durationDays.isNotEmpty && durationNights.isNotEmpty) {
+      durationLabel = '$durationDays ${durationDays == '1' ? 'Day' : 'Days'} / $durationNights ${durationNights == '1' ? 'Night' : 'Nights'}';
+    } else if (durationDays.isNotEmpty) {
+      durationLabel = '$durationDays ${durationDays == '1' ? 'Day' : 'Days'}';
+    } else if (durationNights.isNotEmpty) {
+      durationLabel = '$durationNights ${durationNights == '1' ? 'Night' : 'Nights'}';
+    } else {
+      durationLabel = '';
+    }
     final String tourType = package?.tourType?.toString() ?? package?.type?.toString() ?? '';
     final double adultPrice = double.tryParse(package?.b2CAdultPrice?.toString() ?? package?.b2BAdultPrice?.toString() ?? '0') ?? 0.0;
     final double childPrice = double.tryParse(package?.b2CChildPrice?.toString() ?? package?.b2BChildPrice?.toString() ?? '0') ?? 0.0;
 
-    return BlocListener<HolidayBloc, HolidayState>(
+    return BlocListener<ProfileBloc, ProfileState>(
+      listener: (context, profileState) {
+        if (profileState is ProfileSuccessState) {
+          _applyProfileData(profileState);
+        }
+      },
+      child: BlocListener<HolidayBloc, HolidayState>(
       listenWhen: (previous, current) => current is HolidayBookingSuccessState || current is HolidayBookingFailureState,
       listener: (context, state) {
         if (state is HolidayBookingSuccessState) {
@@ -201,7 +239,11 @@ class _ConfirmTourBookingPageState extends State<ConfirmTourBookingPage> {
                     child: ElevatedButton(
                       onPressed: () {
                         Navigator.pop(ctx); // Close dialog
-                        Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
+                        Navigator.pushNamedAndRemoveUntil(
+                          context,
+                          AppRoutes.tourPackageBookingListPage,
+                          (route) => route.settings.name == AppRoutes.home,
+                        );
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.seed,
@@ -228,7 +270,7 @@ class _ConfirmTourBookingPageState extends State<ConfirmTourBookingPage> {
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
             children: [
               // Package mini summary header
-              _buildPackageSummary(title, duration, tourType),
+              _buildPackageSummary(title, durationLabel, tourType),
               SizedBox(height: 16.h),
 
               // Contact Info Section
@@ -257,6 +299,7 @@ class _ConfirmTourBookingPageState extends State<ConfirmTourBookingPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -293,7 +336,7 @@ class _ConfirmTourBookingPageState extends State<ConfirmTourBookingPage> {
                   children: [
                     if (duration.isNotEmpty) ...[
                       Text(
-                        "$duration Nights",
+                        duration,
                         style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
                       ),
                       if (tourType.isNotEmpty) ...[
@@ -379,7 +422,7 @@ class _ConfirmTourBookingPageState extends State<ConfirmTourBookingPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCardHeader("Your Travel Date", HugeIcons.strokeRoundedCalendar01),
+          _buildCardHeader("Your Travel Date *", HugeIcons.strokeRoundedCalendar01),
           SizedBox(height: 14.h),
 
           ValueListenableBuilder<DateTime?>(
