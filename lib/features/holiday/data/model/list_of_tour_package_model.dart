@@ -28,6 +28,8 @@ class ListOfTourPackageDataModel {
   @JsonKey(name: "tour_type")
   final dynamic tourType;
   final dynamic duration;
+  @JsonKey(name: "duration_night")
+  final dynamic durationNight;
   final dynamic details;
   @JsonKey(name: "valid_till_date")
   final DateTime? validTillDate;
@@ -64,6 +66,7 @@ class ListOfTourPackageDataModel {
     this.type,
     this.tourType,
     this.duration,
+    this.durationNight,
     this.details,
     this.validTillDate,
     this.createdAt,
@@ -92,6 +95,7 @@ class ListOfTourPackageDataModel {
       type: type,
       tourType: tourType,
       duration: duration,
+      durationNight: durationNight,
       details: details,
       validTillDate: validTillDate,
       createdAt: createdAt,

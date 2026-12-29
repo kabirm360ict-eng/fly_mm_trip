@@ -36,6 +36,7 @@ ListOfTourPackageDataModel _$ListOfTourPackageDataModelFromJson(
   type: json['type'],
   tourType: json['tour_type'],
   duration: json['duration'],
+  durationNight: json['duration_night'],
   details: json['details'],
   validTillDate: json['valid_till_date'] == null
       ? null
@@ -66,6 +67,7 @@ Map<String, dynamic> _$ListOfTourPackageDataModelToJson(
   'type': ?instance.type,
   'tour_type': ?instance.tourType,
   'duration': ?instance.duration,
+  'duration_night': ?instance.durationNight,
   'details': ?instance.details,
   'valid_till_date': ?instance.validTillDate?.toIso8601String(),
   'created_at': ?instance.createdAt?.toIso8601String(),

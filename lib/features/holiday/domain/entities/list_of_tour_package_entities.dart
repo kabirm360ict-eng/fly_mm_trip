@@ -18,6 +18,7 @@ class ListOfTourPackageDataEntities extends Equatable {
   final dynamic type;
   final dynamic tourType;
   final dynamic duration;
+  final dynamic durationNight;
   final dynamic details;
   final DateTime? validTillDate;
   final DateTime? createdAt;
@@ -41,6 +42,7 @@ class ListOfTourPackageDataEntities extends Equatable {
     this.type,
     this.tourType,
     this.duration,
+    this.durationNight,
     this.details,
     this.validTillDate,
     this.createdAt,
@@ -66,6 +68,7 @@ class ListOfTourPackageDataEntities extends Equatable {
     type,
     tourType,
     duration,
+    durationNight,
     details,
     validTillDate,
     createdAt,

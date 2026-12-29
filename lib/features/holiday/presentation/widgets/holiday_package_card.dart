@@ -24,7 +24,18 @@ class HolidayPackageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String title = _isValid(package.title) ? package.title.toString().trim() : 'Holiday Package';
-    final String duration = _isValid(package.duration) ? package.duration.toString().trim() : '';
+    final int? days = int.tryParse(package.duration?.toString().trim() ?? '');
+    final int? nights = int.tryParse(package.durationNight?.toString().trim() ?? '');
+    final String durationLabel;
+    if (days != null && days > 0 && nights != null && nights > 0) {
+      durationLabel = '${days}D / ${nights}N';
+    } else if (days != null && days > 0) {
+      durationLabel = '$days ${days == 1 ? 'Day' : 'Days'}';
+    } else if (nights != null && nights > 0) {
+      durationLabel = '$nights ${nights == 1 ? 'Night' : 'Nights'}';
+    } else {
+      durationLabel = '';
+    }
     final String tourType = _isValid(package.tourType)
         ? package.tourType.toString().trim()
         : (_isValid(package.type) ? package.type.toString().trim() : '');
@@ -121,7 +132,7 @@ class HolidayPackageCard extends StatelessWidget {
                     ),
 
                     // Duration Badge (Bottom-left of image)
-                    if (duration.isNotEmpty)
+                    if (durationLabel.isNotEmpty)
                       Positioned(
                         bottom: 6.h,
                         left: 6.w,
@@ -137,7 +148,7 @@ class HolidayPackageCard extends StatelessWidget {
                               HugeIcon(icon: HugeIcons.strokeRoundedClock01, color: Colors.white, size: 10.sp),
                               SizedBox(width: 3.w),
                               Text(
-                                '$duration Nights',
+                                durationLabel,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 9.5.sp,
