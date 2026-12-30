@@ -9,10 +9,14 @@ class AuthService {
     try {
       final authDb = getIt<AuthLocalDB>();
       final token = await authDb.getToken();
+      final refreshToken = await authDb.getRefreshToken();
+      // Ensure expiry cache is warm
+      await authDb.getExpiresAt();
 
       if (token != null && token.isNotEmpty) {
-        if (_isTokenExpired(token)) {
-          // টোকেনের মেয়াদ শেষ হয়ে থাকলে স্টোরেজ থেকে মুছে ফেলা হবে
+        final hasRefreshToken = refreshToken != null && refreshToken.isNotEmpty;
+        if (_isTokenExpired(token) && !hasRefreshToken) {
+          // No refresh token available and access token is expired
           await authDb.removeAll();
           _isAuthenticated = false;
         } else {
@@ -34,15 +38,19 @@ class AuthService {
   static bool get isLoggedIn {
     if (!_isAuthenticated) return false;
 
-    // রানটাইমে টোকেন এক্সপায়ার হয়েছে কিনা তা রিয়েল-টাইম চেক
     try {
       final token = AuthLocalDB.tokenInstance;
+      final refreshToken = AuthLocalDB.refreshTokenInstance;
+      final hasRefreshToken = refreshToken != null && refreshToken.isNotEmpty;
+
       if (token == null || token.isEmpty) {
+        if (hasRefreshToken) return true;
         _isAuthenticated = false;
         return false;
       }
 
-      if (_isTokenExpired(token)) {
+      // Only log out on expired access token if there is NO refresh token
+      if (_isTokenExpired(token) && !hasRefreshToken) {
         _isAuthenticated = false;
         getIt<AuthLocalDB>().removeAll();
         return false;
@@ -52,8 +60,16 @@ class AuthService {
     return true;
   }
 
-  static Future<void> saveLoginSession(String token) async {
-    await getIt<AuthLocalDB>().setToken(token);
+  static Future<void> saveLoginSession(
+    String token, {
+    String? refreshToken,
+    int? expiresIn,
+  }) async {
+    await getIt<AuthLocalDB>().saveSession(
+      accessToken: token,
+      refreshToken: refreshToken,
+      expiresIn: expiresIn,
+    );
   }
 
   static Future<void> logout() async {

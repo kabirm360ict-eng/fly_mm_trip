@@ -1,27 +1,49 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../app/app.dart';
 import '../../app/routes/app_routes.dart';
 import '../constant/app_urls.dart';
 import '../local_db/auth_db.dart';
-import 'package:flutter/material.dart';
 import '../widgets/app_show_message.dart';
 
 @LazySingleton()
 class ApiClient {
   final Dio _dio;
+  final AuthLocalDB _authDb = AuthLocalDB();
+
+  Completer<String?>? _refreshCompleter;
+  bool _isRedirectingToSignIn = false;
+
+  static const Set<String> _authExemptPaths = {
+    AppUrls.signIn,
+    AppUrls.refreshToken,
+    AppUrls.signUp,
+    AppUrls.verifyOtp,
+    AppUrls.forgotPassword,
+    AppUrls.matchOtp,
+    AppUrls.changePassword,
+  };
 
   ApiClient(this._dio) {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          final isExternal = options.path.startsWith('http://') || options.path.startsWith('https://');
-          final isInternalApi = !isExternal || options.path.startsWith(AppUrls.baseUrl);
+          final isInternal = _isInternalApi(options.path);
+          final isAuthExempt = _isAuthExemptPath(options.path);
 
-          if (isInternalApi && !options.headers.containsKey('Authorization')) {
-            final authDb = AuthLocalDB();
-            final token = await authDb.getToken();
+          if (isInternal && !isAuthExempt) {
+            final refreshToken = await _authDb.getRefreshToken();
+            final isExpiring = await _authDb.isAccessTokenExpiredOrNearExpiry();
+
+            // Proactively refresh if access token is expired or about to expire
+            if (isExpiring && refreshToken != null && refreshToken.isNotEmpty) {
+              await _refreshAccessToken();
+            }
+
+            final token = await _authDb.getToken();
             if (token != null && token.isNotEmpty) {
               options.headers['Authorization'] = 'Bearer $token';
             }
@@ -29,26 +51,145 @@ class ApiClient {
           return handler.next(options);
         },
         onError: (DioException e, handler) async {
-          final isExternal = e.requestOptions.path.startsWith('http://') || e.requestOptions.path.startsWith('https://');
-          final isInternalApi = !isExternal || e.requestOptions.path.startsWith(AppUrls.baseUrl);
+          final requestOptions = e.requestOptions;
+          final isInternal = _isInternalApi(requestOptions.path);
+          final isAuthExempt = _isAuthExemptPath(requestOptions.path);
+          final isRetry = requestOptions.extra['isRetry'] == true;
 
-          if (isInternalApi && e.response?.statusCode == 401) {
-            final authDb = AuthLocalDB();
-            final token = await authDb.getToken();
+          if (isInternal && !isAuthExempt && e.response?.statusCode == 401 && !isRetry) {
+            final refreshToken = await _authDb.getRefreshToken();
 
-            if (token != null && token.isNotEmpty) {
-              await authDb.removeAll();
-              final context = MyApp.navigatorKey.currentContext;
-              if (context != null && context.mounted) {
-                AppShowMessage.snackbar(context, "Session expired. Please log in again.", isError: true);
-                Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (route) => false);
+            if (refreshToken != null && refreshToken.isNotEmpty) {
+              final result = await _refreshAccessToken();
+
+              if (result.token != null && result.token!.isNotEmpty) {
+                try {
+                  final retryOptions = requestOptions.copyWith(
+                    headers: {
+                      ...requestOptions.headers,
+                      'Authorization': 'Bearer ${result.token}',
+                    },
+                    extra: {
+                      ...requestOptions.extra,
+                      'isRetry': true,
+                    },
+                  );
+                  final retryResponse = await _dio.fetch(retryOptions);
+                  return handler.resolve(retryResponse);
+                } on DioException catch (retryError) {
+                  return handler.next(retryError);
+                }
               }
+
+              // Only force logout when refresh token is rejected by server
+              if (result.shouldLogout) {
+                await _forceLogout();
+              }
+              return handler.next(e);
+            }
+
+            // No refresh token stored — fall back to logout if access token existed
+            final token = await _authDb.getToken();
+            if (token != null && token.isNotEmpty) {
+              await _forceLogout();
             }
           }
           return handler.next(e);
         },
       ),
     );
+  }
+
+  bool _isInternalApi(String path) {
+    final isExternal = path.startsWith('http://') || path.startsWith('https://');
+    return !isExternal || path.startsWith(AppUrls.baseUrl);
+  }
+
+  bool _isAuthExemptPath(String path) {
+    return _authExemptPaths.any((exempt) => path.endsWith(exempt) || path.contains(exempt));
+  }
+
+  Future<_RefreshResult> _refreshAccessToken() async {
+    // Wait for an in-flight refresh so concurrent 401s only trigger one API call
+    if (_refreshCompleter != null) {
+      final token = await _refreshCompleter!.future;
+      return _RefreshResult(token: token, shouldLogout: token == null);
+    }
+
+    final completer = Completer<String?>();
+    _refreshCompleter = completer;
+
+    try {
+      final currentRefreshToken = await _authDb.getRefreshToken();
+      if (currentRefreshToken == null || currentRefreshToken.isEmpty) {
+        completer.complete(null);
+        return const _RefreshResult(token: null, shouldLogout: true);
+      }
+
+      // Use a bare Dio instance so this call bypasses interceptors
+      final refreshDio = Dio(
+        BaseOptions(
+          baseUrl: AppUrls.baseUrl,
+          connectTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 30),
+          sendTimeout: const Duration(seconds: 30),
+          headers: {'Content-Type': 'application/json'},
+        ),
+      );
+
+      final response = await refreshDio.post(
+        AppUrls.refreshToken,
+        data: {'refresh_token': currentRefreshToken},
+      );
+
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['success'] == true) {
+        final newAccessToken = (data['access_token'] ?? data['token'])?.toString();
+        final newRefreshToken = data['refresh_token']?.toString();
+        final newExpiresIn = (data['expires_in'] as num?)?.toInt();
+
+        if (newAccessToken != null && newAccessToken.isNotEmpty) {
+          await _authDb.saveSession(
+            accessToken: newAccessToken,
+            refreshToken: newRefreshToken ?? currentRefreshToken,
+            expiresIn: newExpiresIn,
+          );
+          _isRedirectingToSignIn = false;
+          completer.complete(newAccessToken);
+          return _RefreshResult(token: newAccessToken, shouldLogout: false);
+        }
+      }
+
+      completer.complete(null);
+      return const _RefreshResult(token: null, shouldLogout: true);
+    } on DioException catch (e) {
+      final statusCode = e.response?.statusCode;
+      final isAuthRejection = statusCode == 401 || statusCode == 403 || statusCode == 400;
+      debugPrint("Token refresh failed (${statusCode ?? 'network'}): ${e.message}");
+      completer.complete(null);
+      return _RefreshResult(token: null, shouldLogout: isAuthRejection);
+    } catch (e) {
+      debugPrint("Token refresh unexpected error: $e");
+      completer.complete(null);
+      return const _RefreshResult(token: null, shouldLogout: false);
+    } finally {
+      _refreshCompleter = null;
+    }
+  }
+
+  Future<void> _forceLogout() async {
+    await _authDb.removeAll();
+    if (_isRedirectingToSignIn) return;
+    _isRedirectingToSignIn = true;
+
+    final context = MyApp.navigatorKey.currentContext;
+    if (context != null && context.mounted) {
+      AppShowMessage.snackbar(context, "Session expired. Please log in again.", isError: true);
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.signIn, (route) => false);
+    }
+    Future.delayed(const Duration(seconds: 2), () {
+      _isRedirectingToSignIn = false;
+    });
   }
 
   //for get
@@ -139,4 +280,11 @@ class ApiClient {
       },
     );
   }
+}
+
+class _RefreshResult {
+  final String? token;
+  final bool shouldLogout;
+
+  const _RefreshResult({required this.token, required this.shouldLogout});
 }

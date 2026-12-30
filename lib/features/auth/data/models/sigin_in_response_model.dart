@@ -8,12 +8,21 @@ class SiginInResponseModel {
   final dynamic message;
   final SiginInResponseDataModel? data;
   final dynamic token;
+  @JsonKey(name: 'access_token')
+  final dynamic accessToken;
+  @JsonKey(name: 'refresh_token')
+  final dynamic refreshToken;
+  @JsonKey(name: 'expires_in')
+  final int? expiresIn;
 
   const SiginInResponseModel({
     this.success,
     this.message,
     this.data,
     this.token,
+    this.accessToken,
+    this.refreshToken,
+    this.expiresIn,
   });
   factory SiginInResponseModel.fromJson(Map<String, dynamic> json) =>
       _$SiginInResponseModelFromJson(json);
@@ -25,6 +34,9 @@ class SiginInResponseModel {
       message: message,
       data: data?.toEntities(),
       token: token,
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      expiresIn: expiresIn,
     );
   }
 }

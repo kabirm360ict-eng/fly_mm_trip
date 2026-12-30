@@ -15,6 +15,9 @@ SiginInResponseModel _$SiginInResponseModelFromJson(
       ? null
       : SiginInResponseDataModel.fromJson(json['data'] as Map<String, dynamic>),
   token: json['token'],
+  accessToken: json['access_token'],
+  refreshToken: json['refresh_token'],
+  expiresIn: (json['expires_in'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$SiginInResponseModelToJson(
@@ -24,6 +27,9 @@ Map<String, dynamic> _$SiginInResponseModelToJson(
   'message': ?instance.message,
   'data': ?instance.data?.toJson(),
   'token': ?instance.token,
+  'access_token': ?instance.accessToken,
+  'refresh_token': ?instance.refreshToken,
+  'expires_in': ?instance.expiresIn,
 };
 
 SiginInResponseDataModel _$SiginInResponseDataModelFromJson(

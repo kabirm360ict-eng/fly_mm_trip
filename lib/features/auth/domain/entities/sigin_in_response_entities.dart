@@ -5,16 +5,30 @@ class SignInResponseEntities extends Equatable {
   final dynamic message;
   final SignInResponseDataEntities? data;
   final dynamic token;
+  final dynamic accessToken;
+  final dynamic refreshToken;
+  final int? expiresIn;
 
   const SignInResponseEntities({
     this.success,
     this.message,
     this.data,
     this.token,
+    this.accessToken,
+    this.refreshToken,
+    this.expiresIn,
   });
 
   @override
-  List<Object?> get props => [success, message, data, token];
+  List<Object?> get props => [
+    success,
+    message,
+    data,
+    token,
+    accessToken,
+    refreshToken,
+    expiresIn,
+  ];
 }
 
 class SignInResponseDataEntities extends Equatable {

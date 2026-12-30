@@ -11,6 +11,7 @@ class AppUrls {
 
   // auth
   static const String signIn = '/auth/user/login';
+  static const String refreshToken = '/auth/user/refresh-token';
   static const String signUp = '/auth/user/registration';
   static const String verifyOtp = '/auth/user/registration-verify';
   static const String forgotPassword = '/public/email-otp/send';

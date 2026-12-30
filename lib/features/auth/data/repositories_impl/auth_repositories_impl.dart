@@ -42,8 +42,16 @@ class AuthRepositoriesImpl implements AuthRepositories {
       if (user == null) {
         throw ServerException(message: 'User not found.');
       }
-      final token = response.token;
-      if (token != null) await _authLocalDB.setToken(token);
+      final accessToken = (response.accessToken ?? response.token)?.toString();
+      final refreshToken = response.refreshToken?.toString();
+      final expiresIn = response.expiresIn;
+      if (accessToken != null && accessToken.isNotEmpty) {
+        await _authLocalDB.saveSession(
+          accessToken: accessToken,
+          refreshToken: refreshToken,
+          expiresIn: expiresIn,
+        );
+      }
       return Right(response.toEntities());
     } on ServerException catch (e, stackTrace) {
       return Left(handleException(e, stackTrace));
