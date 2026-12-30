@@ -58,8 +58,10 @@ class HotelRoomRecheckPage extends StatelessWidget {
         final searchId = args.searchId ?? args.hotel?.searchId;
         final roomOffer = args.selectedRoomOffer;
 
-        // Force reset the countdown timer for the new recheck session
-        BookingCountdownService.instance.resetAndRestart();
+        // Force reset the countdown timer after the current frame to avoid setState during build
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          BookingCountdownService.instance.resetAndRestart();
+        });
 
         if (searchId != null && roomOffer != null) {
           bloc.add(

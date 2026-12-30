@@ -328,7 +328,7 @@ class _HotelAvailableRoomViewState extends State<_HotelAvailableRoomView> {
                   children: [
                     _buildInfoBadge(
                       Icons.people_outline,
-                      '$adults Adult${adults > 1 ? 's' : ''}${children > 0 ? ', $children Child' : ''}',
+                      '$adults Adult${adults > 1 ? 's' : ''}${children > 0 ? ', $children ${children > 1 ? 'Children' : 'Child'}' : ''}',
                     ),
                     _buildInfoBadge(Icons.meeting_room_outlined, '$noOfRooms Room${noOfRooms > 1 ? 's' : ''}'),
                     _buildInfoBadge(
