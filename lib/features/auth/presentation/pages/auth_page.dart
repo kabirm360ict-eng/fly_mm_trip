@@ -59,6 +59,7 @@ class _AuthPageState extends State<AuthPage> {
   final TextEditingController _signUpEmailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _signUpPasswordController = TextEditingController();
+  final TextEditingController _signUpConfirmPasswordController = TextEditingController();
   final ValueNotifier<String?> _genderNotifier = ValueNotifier<String?>(null);
   final ValueNotifier<bool> _termsAcceptedNotifier = ValueNotifier<bool>(false);
   late final TapGestureRecognizer _termsRecognizer;
@@ -86,6 +87,7 @@ class _AuthPageState extends State<AuthPage> {
     _signUpEmailController.dispose();
     _phoneController.dispose();
     _signUpPasswordController.dispose();
+    _signUpConfirmPasswordController.dispose();
     _genderNotifier.dispose();
     _termsAcceptedNotifier.dispose();
     _termsRecognizer.dispose();
@@ -478,7 +480,7 @@ class _AuthPageState extends State<AuthPage> {
               label: 'Password',
               controller: _signInPasswordController,
               autovalidateMode: AutovalidateMode.onUserInteraction,
-              validator: FormValidators.validatePassword,
+              validator: FormValidators.validateLoginPassword,
               placeholder: 'Enter your password',
               isPassword: true,
               prefixIcon: Icon(
@@ -770,6 +772,22 @@ class _AuthPageState extends State<AuthPage> {
               autovalidateMode: AutovalidateMode.onUserInteraction,
               validator: FormValidators.validatePassword,
               placeholder: 'Create a password',
+              isPassword: true,
+              prefixIcon: Icon(
+                Icons.lock_outline_rounded,
+                size: 19.sp,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            SizedBox(height: 14.h),
+
+            // Confirm Password
+            AppTextFormField(
+              label: 'Confirm Password',
+              controller: _signUpConfirmPasswordController,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              validator: (val) => FormValidators.validateConfirmPassword(val, _signUpPasswordController.text),
+              placeholder: 'Re-enter your password',
               isPassword: true,
               prefixIcon: Icon(
                 Icons.lock_outline_rounded,

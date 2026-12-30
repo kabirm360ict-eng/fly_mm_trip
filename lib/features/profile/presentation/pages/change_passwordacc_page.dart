@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/widgets/app_text_form_field.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
+import '../../../auth/presentation/widgets/form_validator.dart';
 import '../../domain/entities/change_password_request_entities.dart';
 import '../bloc/profile_bloc.dart';
 
@@ -21,11 +22,13 @@ class _ChangePasswordaccPageState extends State<ChangePasswordaccPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _oldPasswordController = TextEditingController();
   final TextEditingController _newPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController = TextEditingController();
 
   @override
   void dispose() {
     _oldPasswordController.dispose();
     _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -166,7 +169,7 @@ class _ChangePasswordaccPageState extends State<ChangePasswordaccPage> {
                                   ),
                                   SizedBox(height: 3.h),
                                   Text(
-                                    'Choose a strong password with at least 6 characters.',
+                                    'Use 8+ characters with uppercase, lowercase, number, and a symbol.',
                                     style: GoogleFonts.montserrat(
                                       fontSize: 11.5.sp,
                                       height: 1.4,
@@ -239,11 +242,21 @@ class _ChangePasswordaccPageState extends State<ChangePasswordaccPage> {
                                 size: 18.sp,
                                 color: AppColors.textSecondary,
                               ),
-                              validator: (val) {
-                                if (val == null || val.isEmpty) return 'New password is required';
-                                if (val.length < 6) return 'Password must be at least 6 characters';
-                                return null;
-                              },
+                              validator: FormValidators.validatePassword,
+                            ),
+                            SizedBox(height: 16.h),
+                            AppTextFormField(
+                              label: 'Confirm New Password',
+                              controller: _confirmPasswordController,
+                              placeholder: 'Re-enter new password',
+                              isPassword: true,
+                              autovalidateMode: AutovalidateMode.onUserInteraction,
+                              prefixIcon: Icon(
+                                Icons.lock_outline_rounded,
+                                size: 18.sp,
+                                color: AppColors.textSecondary,
+                              ),
+                              validator: (val) => FormValidators.validateConfirmPassword(val, _newPasswordController.text),
                             ),
                           ],
                         ),

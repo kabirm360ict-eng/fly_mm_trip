@@ -32,12 +32,14 @@ class ChangePasswordPage extends StatefulWidget {
 class _ChangePasswordPageState extends State<ChangePasswordPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController = TextEditingController();
   final TurnstileController _turnstileController = TurnstileController();
   final ValueNotifier<String?> _captchaTokenNotifier = ValueNotifier<String?>(null);
 
   @override
   void dispose() {
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     _captchaTokenNotifier.dispose();
     _turnstileController.dispose();
     super.dispose();
@@ -185,6 +187,20 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                     autovalidateMode: AutovalidateMode.onUserInteraction,
                                     validator: FormValidators.validatePassword,
                                     placeholder: 'Enter new password',
+                                    isPassword: true,
+                                    prefixIcon: Icon(
+                                      Icons.lock_outline_rounded,
+                                      size: 19.sp,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  SizedBox(height: 16.h),
+                                  AppTextFormField(
+                                    label: 'Confirm New Password',
+                                    controller: _confirmPasswordController,
+                                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                                    validator: (val) => FormValidators.validateConfirmPassword(val, _passwordController.text),
+                                    placeholder: 'Re-enter new password',
                                     isPassword: true,
                                     prefixIcon: Icon(
                                       Icons.lock_outline_rounded,
