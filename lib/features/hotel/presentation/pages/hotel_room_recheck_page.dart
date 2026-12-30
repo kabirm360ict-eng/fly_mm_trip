@@ -150,7 +150,6 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _commentsController = TextEditingController();
-  bool _contactPrefilled = false;
 
   // Guest Information form controllers
   final _formKey = GlobalKey<FormState>();
@@ -207,13 +206,47 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
             roomNumber: config.roomIndex,
             guestNumber: guestNum,
             isAdult: false,
-            title: 'Master',
+            title: 'Mstr.',
           ),
         );
         guestNum++;
       }
       _roomGuests[config.roomIndex] = guests;
       _leadGuestPerRoom[config.roomIndex] = ValueNotifier<int>(0); // Default first adult is lead
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfileIfNeeded();
+  }
+
+  Future<void> _loadProfileIfNeeded() async {
+    final profileBloc = context.read<ProfileBloc>();
+    final state = profileBloc.state;
+    if (state is ProfileSuccessState) {
+      _fillContactFromProfile(state);
+      return;
+    }
+    final token = await getIt<AuthLocalDB>().getToken();
+    if (token != null && token.isNotEmpty && mounted) {
+      profileBloc.add(GetProfileEvent());
+    }
+  }
+
+  void _fillContactFromProfile(ProfileSuccessState state) {
+    final p = state.profileEntities.data;
+    if (p == null) return;
+
+    final email = p.email?.toString().trim() ?? '';
+    if (_emailController.text.isEmpty && email.isNotEmpty && email.toLowerCase() != 'null') {
+      _emailController.text = email;
+    }
+
+    final phone = p.phoneNumber?.toString().trim() ?? '';
+    if (_phoneController.text.isEmpty && phone.isNotEmpty && phone.toLowerCase() != 'null') {
+      _phoneController.text = phone;
     }
   }
 
@@ -253,25 +286,16 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
     final int diffNights = checkOut.difference(checkIn).inDays;
     final int noOfNights = diffNights > 0 ? diffNights : fallbackNights;
 
-    if (!_contactPrefilled) {
-      _contactPrefilled = true;
-      final profileState = context.read<ProfileBloc>().state;
-      if (profileState is ProfileSuccessState) {
-        final p = profileState.profileEntities.data;
-        if (p?.email != null && p!.email.toString().trim().isNotEmpty && p.email.toString().toLowerCase() != 'null') {
-          _emailController.text = p.email.toString().trim();
-        }
-        if (p?.phoneNumber != null &&
-            p!.phoneNumber.toString().trim().isNotEmpty &&
-            p.phoneNumber.toString().toLowerCase() != 'null') {
-          _phoneController.text = p.phoneNumber.toString().trim();
-        }
-      }
-    }
     final String checkInFormatted = DateFormat('EEE, dd MMM, yyyy').format(checkIn);
     final String checkOutFormatted = DateFormat('EEE, dd MMM, yyyy').format(checkOut);
 
-    return Scaffold(
+    return BlocListener<ProfileBloc, ProfileState>(
+      listener: (context, profileState) {
+        if (profileState is ProfileSuccessState) {
+          _fillContactFromProfile(profileState);
+        }
+      },
+      child: Scaffold(
       appBar: CustomAppBar(
         title: 'Review Booking',
         subtitle: '$hotelName • $noOfNights Night${noOfNights > 1 ? 's' : ''}',
@@ -311,6 +335,7 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -955,7 +980,7 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
           builder: (context, currentTitle, _) {
             return DropdownButtonFormField<String>(
               initialValue: currentTitle,
-              items: (guest.isAdult ? ['Mr.', 'Mrs.', 'Ms.'] : ['Master', 'Miss']).map((title) {
+              items: (guest.isAdult ? ['Mr.', 'Ms.', 'Mrs.'] : ['Mstr.', 'Ms.']).map((title) {
                 return DropdownMenuItem(
                   value: title,
                   child: Text(title, style: TextStyle(fontSize: 13.sp)),
