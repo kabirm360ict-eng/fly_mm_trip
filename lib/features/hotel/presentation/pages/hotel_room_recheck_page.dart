@@ -1,23 +1,34 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../../../core/constant/app_colors.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/local_db/auth_db.dart';
 import '../../../../core/utilities/amount_formatter.dart';
 import '../../../../core/widgets/booking_countdown_service.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../flight/presentation/widgets/flight_countdown_timer.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
+import '../../domain/entities/hotel_booking_request_entities.dart';
 import '../../domain/entities/hotel_recheck_request_entities.dart';
 import '../../domain/entities/hotel_recheck_response_entities.dart';
 import '../../domain/entities/hotel_rooms_response_entitites.dart';
 import '../../domain/entities/hotel_search_response_entities.dart';
+import '../../domain/repositories/hotel_repositories.dart';
+import '../../domain/usecases/create_hotel_booking_usecase.dart';
+import '../bloc/hotel_booking/hotel_booking_bloc.dart';
+import '../bloc/hotel_booking/hotel_booking_event.dart';
+import '../bloc/hotel_booking/hotel_booking_state.dart';
 import '../bloc/hotel_recheck/hotel_recheck_bloc.dart';
 import '../bloc/hotel_recheck/hotel_recheck_event.dart';
 import '../bloc/hotel_recheck/hotel_recheck_state.dart';
+import '../bloc/hotel_search/hotel_search_bloc.dart';
 
 class HotelRoomRecheckPageArgs {
   final dynamic searchId;
@@ -52,30 +63,37 @@ class HotelRoomRecheckPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) {
-        final bloc = getIt<HotelRecheckBloc>();
-        final searchId = args.searchId ?? args.hotel?.searchId;
-        final roomOffer = args.selectedRoomOffer;
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) {
+            final bloc = getIt<HotelRecheckBloc>();
+            final searchId = args.searchId ?? args.hotel?.searchId;
+            final roomOffer = args.selectedRoomOffer;
 
-        // Force reset the countdown timer after the current frame to avoid setState during build
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          BookingCountdownService.instance.resetAndRestart();
-        });
+            // Force reset the countdown timer after the current frame to avoid setState during build
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              BookingCountdownService.instance.resetAndRestart();
+            });
 
-        if (searchId != null && roomOffer != null) {
-          bloc.add(
-            GetHotelRecheckEvent(
-              HotelRecheckRequestEntities(
-                searchId: searchId,
-                nights: args.noOfNights,
-                rooms: [RoomRecheckEntitites(rateKey: roomOffer.rateKey, groupCode: roomOffer.groupCode)],
-              ),
-            ),
-          );
-        }
-        return bloc;
-      },
+            if (searchId != null && roomOffer != null) {
+              bloc.add(
+                GetHotelRecheckEvent(
+                  HotelRecheckRequestEntities(
+                    searchId: searchId,
+                    nights: args.noOfNights,
+                    rooms: [RoomRecheckEntitites(rateKey: roomOffer.rateKey, groupCode: roomOffer.groupCode)],
+                  ),
+                ),
+              );
+            }
+            return bloc;
+          },
+        ),
+        BlocProvider(
+          create: (_) => HotelBookingBloc(CreateHotelBookingUsecase(getIt<HotelRepositories>())),
+        ),
+      ],
       child: _HotelRoomRecheckView(args: args),
     );
   }
@@ -127,6 +145,12 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
 
   // Terms and condition confirmation
   final ValueNotifier<bool> _agreeToTermsNotifier = ValueNotifier<bool>(false);
+
+  // Contact Details controllers (prefilled from ProfileBloc if available)
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _commentsController = TextEditingController();
+  bool _contactPrefilled = false;
 
   // Guest Information form controllers
   final _formKey = GlobalKey<FormState>();
@@ -197,6 +221,9 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
   void dispose() {
     _isRoomExpandedNotifier.dispose();
     _agreeToTermsNotifier.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _commentsController.dispose();
     for (final notifier in _leadGuestPerRoom.values) {
       notifier.dispose();
     }
@@ -215,11 +242,32 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
   @override
   Widget build(BuildContext context) {
     final hotelName = widget.args.hotel?.name?.toString() ?? widget.args.hotelName ?? 'Hotel Sea Queen';
-    final noOfNights = widget.args.noOfNights > 0 ? widget.args.noOfNights : 1;
+    // Checkin/Checkout dates from args, falling back to last search request
+    final lastSearchRequest = context.read<HotelSearchBloc>().lastRequest;
+    final DateTime? searchedCheckIn = DateTime.tryParse(lastSearchRequest?.checkin ?? '');
+    final DateTime? searchedCheckOut = DateTime.tryParse(lastSearchRequest?.checkout ?? '');
 
-    // Checkin/Checkout dates
-    final DateTime checkIn = widget.args.checkInDate ?? DateTime.now();
-    final DateTime checkOut = widget.args.checkOutDate ?? checkIn.add(Duration(days: noOfNights));
+    final DateTime checkIn = widget.args.checkInDate ?? searchedCheckIn ?? DateTime.now();
+    final int fallbackNights = widget.args.noOfNights > 0 ? widget.args.noOfNights : 1;
+    final DateTime checkOut = widget.args.checkOutDate ?? searchedCheckOut ?? checkIn.add(Duration(days: fallbackNights));
+    final int diffNights = checkOut.difference(checkIn).inDays;
+    final int noOfNights = diffNights > 0 ? diffNights : fallbackNights;
+
+    if (!_contactPrefilled) {
+      _contactPrefilled = true;
+      final profileState = context.read<ProfileBloc>().state;
+      if (profileState is ProfileSuccessState) {
+        final p = profileState.profileEntities.data;
+        if (p?.email != null && p!.email.toString().trim().isNotEmpty && p.email.toString().toLowerCase() != 'null') {
+          _emailController.text = p.email.toString().trim();
+        }
+        if (p?.phoneNumber != null &&
+            p!.phoneNumber.toString().trim().isNotEmpty &&
+            p.phoneNumber.toString().toLowerCase() != 'null') {
+          _phoneController.text = p.phoneNumber.toString().trim();
+        }
+      }
+    }
     final String checkInFormatted = DateFormat('EEE, dd MMM, yyyy').format(checkIn);
     final String checkOutFormatted = DateFormat('EEE, dd MMM, yyyy').format(checkOut);
 
@@ -252,6 +300,8 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
                   final recheckData = (state is HotelRecheckSuccessState) ? state.response.data : null;
                   return _buildRecheckContent(
                     recheckData: recheckData,
+                    checkIn: checkIn,
+                    checkOut: checkOut,
                     checkInFormatted: checkInFormatted,
                     checkOutFormatted: checkOutFormatted,
                     noOfNights: noOfNights,
@@ -267,6 +317,8 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
 
   Widget _buildRecheckContent({
     HotelRecheckResponseDataEntities? recheckData,
+    required DateTime checkIn,
+    required DateTime checkOut,
     required String checkInFormatted,
     required String checkOutFormatted,
     required int noOfNights,
@@ -423,6 +475,10 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
           _buildGuestInformationCard(roomConfigs: roomConfigs),
           SizedBox(height: 14.h),
 
+          // 4b. Contact Details Card (matches Web)
+          _buildContactDetailsCard(),
+          SizedBox(height: 14.h),
+
           // 5. Notes Card
           _buildNotesCard(),
           SizedBox(height: 14.h),
@@ -441,7 +497,16 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
           SizedBox(height: 14.h),
 
           // 7. Terms Confirmation & Book Now Button Card
-          _buildTermsAndBookingCard(totalPrice: totalPrice, currency: currency),
+          _buildTermsAndBookingCard(
+            recheckData: recheckData,
+            rate: rate,
+            roomConfigs: roomConfigs,
+            checkIn: checkIn,
+            checkOut: checkOut,
+            noOfNights: noOfNights,
+            totalPrice: totalPrice,
+            currency: currency,
+          ),
           SizedBox(height: 30.h),
         ],
       ),
@@ -1214,89 +1279,484 @@ class _HotelRoomRecheckViewState extends State<_HotelRoomRecheckView> {
     );
   }
 
-  // 7. Terms Confirmation & Book Now Button Card
-  Widget _buildTermsAndBookingCard({required double totalPrice, required String currency}) {
+  // Contact Details Card
+  Widget _buildContactDetailsCard() {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75)),
+        boxShadow: [
+          BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.025), blurRadius: 10, offset: const Offset(0, 2)),
+        ],
       ),
-      child: ValueListenableBuilder<bool>(
-        valueListenable: _agreeToTermsNotifier,
-        builder: (context, agreeToTerms, _) {
-          return Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 22.w,
-                    height: 22.w,
-                    child: Checkbox(
-                      value: agreeToTerms,
-                      onChanged: (val) => _agreeToTermsNotifier.value = val ?? false,
-                      activeColor: AppColors.seed,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.r)),
-                    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Contact Details',
+            style: GoogleFonts.montserrat(
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Email *',
+            style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          ),
+          SizedBox(height: 6.h),
+          TextFormField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            style: GoogleFonts.montserrat(fontSize: 13.5.sp, color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: 'Enter email address',
+              hintStyle: GoogleFonts.montserrat(fontSize: 13.sp, color: AppColors.textSecondary.withValues(alpha: 0.65)),
+              prefixIcon: Icon(Icons.email_outlined, size: 18.sp, color: AppColors.textSecondary),
+              contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: const BorderSide(color: AppColors.seed, width: 1.3),
+              ),
+            ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Email is required';
+              if (!val.contains('@')) return 'Enter a valid email';
+              return null;
+            },
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Phone Number *',
+            style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          ),
+          SizedBox(height: 6.h),
+          TextFormField(
+            controller: _phoneController,
+            keyboardType: TextInputType.phone,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            style: GoogleFonts.montserrat(fontSize: 13.5.sp, color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: '+8801XXXXXXXXX',
+              hintStyle: GoogleFonts.montserrat(fontSize: 13.sp, color: AppColors.textSecondary.withValues(alpha: 0.65)),
+              prefixIcon: Icon(Icons.phone_outlined, size: 18.sp, color: AppColors.textSecondary),
+              contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: const BorderSide(color: AppColors.seed, width: 1.3),
+              ),
+            ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Phone number is required';
+              return null;
+            },
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Special Request / Comments (optional)',
+            style: GoogleFonts.montserrat(fontSize: 12.sp, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          ),
+          SizedBox(height: 6.h),
+          TextFormField(
+            controller: _commentsController,
+            maxLines: 3,
+            style: GoogleFonts.montserrat(fontSize: 13.sp, color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              hintText: 'Any special request for the hotel...',
+              hintStyle: GoogleFonts.montserrat(fontSize: 12.5.sp, color: AppColors.textSecondary.withValues(alpha: 0.65)),
+              contentPadding: EdgeInsets.all(14.w),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.r),
+                borderSide: const BorderSide(color: AppColors.seed, width: 1.3),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 7. Terms Confirmation & Book Now Button Card
+  Widget _buildTermsAndBookingCard({
+    HotelRecheckResponseDataEntities? recheckData,
+    RateEntities? rate,
+    required List<_RoomGuestConfig> roomConfigs,
+    required DateTime checkIn,
+    required DateTime checkOut,
+    required int noOfNights,
+    required double totalPrice,
+    required String currency,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: AppColors.border.withValues(alpha: 0.75)),
+        boxShadow: [BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 3))],
+      ),
+      child: BlocConsumer<HotelBookingBloc, HotelBookingState>(
+        listener: (context, bookingState) {
+          if (bookingState is HotelBookingFailureState) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Row(
+                    children: [
+                      Icon(Icons.error_outline_rounded, color: AppColors.surface, size: 18.sp),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          bookingState.message,
+                          style: GoogleFonts.montserrat(fontSize: 12.5.sp, color: AppColors.surface),
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => _agreeToTermsNotifier.value = !_agreeToTermsNotifier.value,
+                  backgroundColor: AppColors.seed,
+                  behavior: SnackBarBehavior.floating,
+                  margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                ),
+              );
+          } else if (bookingState is HotelBookingSuccessState) {
+            BookingCountdownService.instance.stop();
+            final bookingData = bookingState.response.data;
+            final message = bookingState.response.message ?? 'Your hotel booking request has been submitted successfully!';
+            final bookingRef = bookingData?.bookingRef;
+            final invoiceNo = bookingData?.invoiceNo;
+
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (ctx) => AlertDialog(
+                backgroundColor: AppColors.surface,
+                surfaceTintColor: Colors.transparent,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                title: Column(
+                  children: [
+                    Container(
+                      width: 56.w,
+                      height: 56.w,
+                      decoration: const BoxDecoration(color: Color(0xFFECFDF5), shape: BoxShape.circle),
+                      child: Icon(Icons.check_circle_rounded, color: AppColors.success, size: 32.sp),
+                    ),
+                    SizedBox(height: 12.h),
+                    Text(
+                      'Booking Request Sent!',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 16.5.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.montserrat(fontSize: 13.sp, color: AppColors.textSecondary, height: 1.45),
+                    ),
+                    if ((bookingRef != null && bookingRef.isNotEmpty) || (invoiceNo != null && invoiceNo.isNotEmpty)) ...[
+                      SizedBox(height: 14.h),
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.scaffoldBg,
+                          borderRadius: BorderRadius.circular(12.r),
+                          border: Border.all(color: AppColors.borderLight),
+                        ),
+                        child: Column(
+                          children: [
+                            if (bookingRef != null && bookingRef.isNotEmpty)
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Booking Ref',
+                                    style: GoogleFonts.montserrat(fontSize: 11.5.sp, color: AppColors.textSecondary),
+                                  ),
+                                  Text(
+                                    bookingRef,
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            if (bookingRef != null && bookingRef.isNotEmpty && invoiceNo != null && invoiceNo.isNotEmpty)
+                              SizedBox(height: 6.h),
+                            if (invoiceNo != null && invoiceNo.isNotEmpty)
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Invoice No',
+                                    style: GoogleFonts.montserrat(fontSize: 11.5.sp, color: AppColors.textSecondary),
+                                  ),
+                                  Text(
+                                    invoiceNo,
+                                    style: GoogleFonts.montserrat(
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.seed,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                actions: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.seed,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                      ),
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
+                      },
                       child: Text(
-                        'I confirm all information is correct and I agree to the hotel\'s terms and conditions.',
-                        style: TextStyle(fontSize: 12.sp, color: Colors.grey.shade800, height: 1.35),
+                        'Back to Home',
+                        style: GoogleFonts.montserrat(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
                 ],
               ),
-              SizedBox(height: 16.h),
-              SizedBox(
-                width: double.infinity,
-                height: 46.h,
-                child: ElevatedButton(
-                  onPressed: agreeToTerms ? _handleBookingSubmit : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF81C784),
-                    disabledBackgroundColor: Colors.grey.shade300,
-                    foregroundColor: Colors.white,
-                    disabledForegroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
-                    elevation: 0,
+            );
+          }
+        },
+        builder: (context, bookingState) {
+          final isSubmitting = bookingState is HotelBookingLoadingState;
+
+          return ValueListenableBuilder<bool>(
+            valueListenable: _agreeToTermsNotifier,
+            builder: (context, agreeToTerms, _) {
+              return Column(
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 22.w,
+                        height: 22.w,
+                        child: Checkbox(
+                          value: agreeToTerms,
+                          onChanged: isSubmitting ? null : (val) => _agreeToTermsNotifier.value = val ?? false,
+                          activeColor: AppColors.seed,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.r)),
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: isSubmitting ? null : () => _agreeToTermsNotifier.value = !agreeToTerms,
+                          child: Text(
+                            'I confirm all information is correct and I agree to the hotel\'s terms and conditions.',
+                            style: GoogleFonts.montserrat(fontSize: 12.sp, color: AppColors.textPrimary, height: 1.35),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    'Book Now',
-                    style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.bold),
+                  SizedBox(height: 16.h),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48.h,
+                    child: ElevatedButton(
+                      onPressed: (agreeToTerms && !isSubmitting)
+                          ? () => _handleBookingSubmit(
+                                recheckData: recheckData,
+                                rate: rate,
+                                roomConfigs: roomConfigs,
+                                checkIn: checkIn,
+                                checkOut: checkOut,
+                                noOfNights: noOfNights,
+                                currency: currency,
+                              )
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.seed,
+                        disabledBackgroundColor: isSubmitting ? AppColors.seed.withValues(alpha: 0.65) : AppColors.border,
+                        foregroundColor: AppColors.surface,
+                        disabledForegroundColor: AppColors.textSecondary,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.r)),
+                        elevation: 0,
+                      ),
+                      child: isSubmitting
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 18.w,
+                                  height: 18.w,
+                                  child: const CircularProgressIndicator(color: AppColors.surface, strokeWidth: 2),
+                                ),
+                                SizedBox(width: 10.w),
+                                Text(
+                                  'Submitting Booking...',
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.surface,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text(
+                              'Submit Booking Request',
+                              style: GoogleFonts.montserrat(
+                                fontSize: 14.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: agreeToTerms ? AppColors.surface : AppColors.textSecondary,
+                              ),
+                            ),
+                    ),
                   ),
-                ),
-              ),
-            ],
+                ],
+              );
+            },
           );
         },
       ),
     );
   }
 
-  void _handleBookingSubmit() {
-    if (_formKey.currentState?.validate() ?? false) {
-      final leadIndex = _leadGuestPerRoom[1]?.value ?? 0;
-      final leadGuest = _roomGuests[1]?[leadIndex];
-      final leadName = leadGuest != null
-          ? '${leadGuest.title} ${leadGuest.givenNameController.text.trim()} ${leadGuest.surnameController.text.trim()}'.trim()
-          : 'Guest';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Processing booking for $leadName...'),
-          backgroundColor: AppColors.seed,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+  Future<void> _handleBookingSubmit({
+    HotelRecheckResponseDataEntities? recheckData,
+    RateEntities? rate,
+    required List<_RoomGuestConfig> roomConfigs,
+    required DateTime checkIn,
+    required DateTime checkOut,
+    required int noOfNights,
+    required String currency,
+  }) async {
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    // Require login before creating a booking
+    final token = await getIt<AuthLocalDB>().getToken();
+    if (token == null || token.isEmpty) {
+      if (!mounted) return;
+      Navigator.pushNamed(context, AppRoutes.signIn);
+      return;
+    }
+
+    final searchId = (widget.args.searchId ?? widget.args.hotel?.searchId ?? '').toString();
+    final hotelCode = (recheckData?.hotelCode ?? widget.args.hotelCode ?? widget.args.hotel?.hotelCode ?? '').toString();
+    final cityCode = (recheckData?.contactDetails?.cityCode ?? widget.args.hotel?.contactDetails?.cityCode ?? '').toString();
+    final groupCode = (rate?.groupCode ?? widget.args.selectedRoomOffer?.groupCode ?? '').toString();
+    final rateKey = (rate?.rateKey ?? widget.args.selectedRoomOffer?.rateKey ?? '').toString();
+    final roomCode = (rate?.roomCode ?? '').toString();
+    if (!mounted) return;
+    final lastRequest = context.read<HotelSearchBloc>().lastRequest;
+    final clientNationality = lastRequest?.clientNationality ?? 'BD';
+
+    final dateFmt = DateFormat('yyyy-MM-dd');
+    final checkInStr = dateFmt.format(checkIn);
+    final checkOutStr = dateFmt.format(checkOut);
+
+    // Build typed rooms payload
+    final List<HotelBookingRoomEntity> roomsPayload = [];
+    final rateRooms = rate?.rooms ?? [];
+    for (int i = 0; i < roomConfigs.length; i++) {
+      final config = roomConfigs[i];
+      final roomGuests = _roomGuests[config.roomIndex] ?? [];
+      final roomRef = i < rateRooms.length ? (rateRooms[i].roomReference?.toString() ?? '') : '';
+
+      final paxes = roomGuests
+          .map(
+            (g) => HotelBookingPaxEntity(
+              title: g.title,
+              name: g.givenNameController.text.trim(),
+              surname: g.surnameController.text.trim(),
+              type: g.isAdult ? 'AD' : 'CH',
+            ),
+          )
+          .toList();
+
+      roomsPayload.add(
+        HotelBookingRoomEntity(
+          roomReference: roomRef,
+          paxes: paxes,
         ),
       );
     }
+
+    final leadIndex = _leadGuestPerRoom[1]?.value ?? 0;
+    final leadGuest = _roomGuests[1]?[leadIndex];
+
+    final request = HotelBookingRequestEntities(
+      searchId: searchId,
+      hotelCode: hotelCode,
+      cityCode: cityCode,
+      groupCode: groupCode,
+      checkin: checkInStr,
+      checkout: checkOutStr,
+      bookingComments: _commentsController.text.trim(),
+      bookingItems: [
+        HotelBookingItemEntity(
+          roomCode: roomCode,
+          rateKey: rateKey,
+          rooms: roomsPayload,
+        ),
+      ],
+      holder: HotelBookingHolderEntity(
+        title: leadGuest?.title ?? 'Mr.',
+        name: leadGuest?.givenNameController.text.trim() ?? '',
+        surname: leadGuest?.surnameController.text.trim() ?? '',
+        email: _emailController.text.trim(),
+        phoneNumber: _phoneController.text.trim(),
+        clientNationality: clientNationality,
+      ),
+    );
+
+    HapticFeedback.lightImpact();
+    context.read<HotelBookingBloc>().add(CreateHotelBookingEvent(request));
   }
 
   // Shimmer loading matching the layout

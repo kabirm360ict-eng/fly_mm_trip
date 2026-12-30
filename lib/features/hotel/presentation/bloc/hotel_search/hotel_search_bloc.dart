@@ -12,12 +12,14 @@ part 'hotel_search_state.dart';
 @injectable
 class HotelSearchBloc extends Bloc<HotelSearchEvent, HotelSearchState> {
   final HotelSearchUsecase _usecase;
+  HotelSearchRequestEntities? lastRequest;
 
   HotelSearchBloc(this._usecase) : super(HotelSearchInitialState()) {
     on<SearchHotelsEvent>(_onSearchHotels);
   }
 
   Future<void> _onSearchHotels(SearchHotelsEvent event, Emitter<HotelSearchState> emit) async {
+    lastRequest = event.request;
     emit(HotelSearchLoadingState());
     final result = await _usecase(event.request);
     result.fold((failure) => emit(HotelSearchFailureState(failure.message)), (response) => emit(HotelSearchSuccessState(response)));

@@ -1,6 +1,8 @@
 import 'package:injectable/injectable.dart';
 import '../../../../../core/constant/app_urls.dart';
 import '../../../../../core/network/api_client.dart';
+import '../../models/hotel_booking_request_model.dart';
+import '../../models/hotel_booking_response_model.dart';
 import '../../models/hotel_location_model.dart';
 import '../../models/hotel_rooms_request_model.dart';
 import '../../models/hotel_rooms_response_model.dart';
@@ -37,5 +39,10 @@ class HotelRemoteDataSource {
   Future<HotelRecheckResponseModel> getHotelRecheck(HotelRecheckRequestModel params) async {
     final response = await _apiClient.post(url: AppUrls.hotelRecheck, body: params.toJson());
     return HotelRecheckResponseModel.fromJson(response);
+  }
+
+  Future<HotelBookingResponseModel> createHotelBooking(HotelBookingRequestModel params) async {
+    final response = await _apiClient.post(url: AppUrls.hotelBooking, body: params.toJson());
+    return HotelBookingResponseModel.fromJson(response as Map<String, dynamic>);
   }
 }

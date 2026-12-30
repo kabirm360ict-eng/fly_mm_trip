@@ -37,6 +37,7 @@ class AppUrls {
   static const String hotelSearch = "/b2c/hotel/search";
   static const String hotelRooms = "/b2c/hotel/rooms";
   static const String hotelRecheck = "/b2c/hotel/room/recheck";
+  static const String hotelBooking = "/b2c/hotel/booking";
 
   // flight
   static const String searchSse = "/b2c/flight/search/sse";

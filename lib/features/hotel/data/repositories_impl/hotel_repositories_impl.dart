@@ -3,6 +3,8 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
+import '../../domain/entities/hotel_booking_request_entities.dart';
+import '../../domain/entities/hotel_booking_response_entities.dart';
 import '../../domain/entities/hotel_location_entities.dart';
 import '../../domain/entities/hotel_search_request_entities.dart';
 import '../../domain/entities/hotel_search_response_entities.dart';
@@ -10,6 +12,7 @@ import '../../domain/entities/hotel_rooms_request_entitites.dart';
 import '../../domain/entities/hotel_rooms_response_entitites.dart';
 import '../../domain/entities/hotel_recheck_request_entities.dart';
 import '../../domain/entities/hotel_recheck_response_entities.dart';
+import '../models/hotel_booking_request_model.dart';
 import '../models/hotel_search_request_model.dart';
 import '../models/hotel_rooms_request_model.dart';
 import '../models/hotel_recheck_request_model.dart';
@@ -80,6 +83,19 @@ class HotelRepositoriesImpl implements HotelRepositories {
         rooms: params.rooms?.map((r) => RoomRecheckModel(rateKey: r.rateKey, groupCode: r.groupCode)).toList(),
       );
       final response = await _remoteDataSource.getHotelRecheck(requestModel);
+      return Right(response.toEntities());
+    } on ServerException catch (e, stackTrace) {
+      return Left(handleException(e, stackTrace));
+    } catch (e, stackTrace) {
+      return Left(handleException(e, stackTrace));
+    }
+  }
+
+  @override
+  Future<Either<Failure, HotelBookingResponseEntities>> createHotelBooking(HotelBookingRequestEntities params) async {
+    try {
+      final requestModel = HotelBookingRequestModel.fromEntity(params);
+      final response = await _remoteDataSource.createHotelBooking(requestModel);
       return Right(response.toEntities());
     } on ServerException catch (e, stackTrace) {
       return Left(handleException(e, stackTrace));
