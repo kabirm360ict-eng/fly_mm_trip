@@ -94,85 +94,135 @@ class _ReviewAndPaymentStepState extends State<ReviewAndPaymentStep> {
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'SELECT PAYMENT METHOD',
-            style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold, color: Colors.grey.shade600, letterSpacing: 0.5),
-          ),
-          SizedBox(height: 12.h),
-
-          // Cash / Bank Transfer Option (Always selected as in Image 3)
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: AppColors.seed, width: 1.5),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44.w,
-                  height: 44.w,
-                  padding: EdgeInsets.all(6.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Image.asset(AppImages.cash, fit: BoxFit.contain),
-                ),
-                SizedBox(width: 14.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Cash / Bank Transfer',
-                        style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.bold, color: Colors.black87),
-                      ),
-                      SizedBox(height: 3.h),
-                      Text(
-                        'Direct bank transfer or cash deposit',
-                        style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 22.w,
-                  height: 22.w,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.seed, width: 2),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 11.w,
-                      height: 11.w,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.seed),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 10.h),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+      child: ValueListenableBuilder<String>(
+        valueListenable: _selectedPaymentMethod,
+        builder: (context, selectedMethod, _) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.verified_user_outlined, size: 14.sp, color: const Color(0xFF2E7D32)),
-              SizedBox(width: 6.w),
               Text(
-                'Your data is encrypted & secure',
-                style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade600),
+                'SELECT PAYMENT METHOD',
+                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.bold, color: Colors.grey.shade600, letterSpacing: 0.5),
+              ),
+              SizedBox(height: 12.h),
+
+              _buildPaymentOptionTile(
+                value: 'CASH',
+                title: 'Cash / Bank Transfer',
+                subtitle: 'Direct bank transfer or cash deposit',
+                assetPath: AppImages.cash,
+                isSelected: selectedMethod == 'CASH',
+              ),
+              SizedBox(height: 10.h),
+
+              _buildPaymentOptionTile(
+                value: 'SSL',
+                title: 'Online Payment (SSLCommerz)',
+                subtitle: 'Cards, bKash, Nagad & internet banking',
+                assetPath: AppImages.ssl,
+                isSelected: selectedMethod == 'SSL',
+              ),
+              SizedBox(height: 12.h),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.verified_user_outlined, size: 14.sp, color: const Color(0xFF2E7D32)),
+                  SizedBox(width: 6.w),
+                  Text(
+                    'Your data is encrypted & secure',
+                    style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPaymentOptionTile({
+    required String value,
+    required String title,
+    required String subtitle,
+    required String assetPath,
+    required bool isSelected,
+  }) {
+    return Material(
+      color: isSelected ? AppColors.seedLightest.withValues(alpha: 0.45) : Colors.white,
+      borderRadius: BorderRadius.circular(14.r),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14.r),
+        onTap: () {
+          if (_selectedPaymentMethod.value != value) {
+            _selectedPaymentMethod.value = value;
+            widget.onPaymentMethodChanged?.call(value);
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(
+              color: isSelected ? AppColors.seed : Colors.grey.shade200,
+              width: isSelected ? 1.5 : 1.0,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44.w,
+                height: 44.w,
+                padding: EdgeInsets.all(6.w),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Image.asset(assetPath, fit: BoxFit.contain),
+              ),
+              SizedBox(width: 14.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.bold, color: Colors.black87),
+                    ),
+                    SizedBox(height: 3.h),
+                    Text(
+                      subtitle,
+                      style: TextStyle(fontSize: 11.sp, color: Colors.grey.shade500),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 22.w,
+                height: 22.w,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected ? AppColors.seed : Colors.grey.shade300,
+                    width: 2,
+                  ),
+                ),
+                child: isSelected
+                    ? Center(
+                        child: Container(
+                          width: 11.w,
+                          height: 11.w,
+                          decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.seed),
+                        ),
+                      )
+                    : null,
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
