@@ -134,20 +134,31 @@ class FlightSearchStateManager {
     );
 
     if (picked != null && picked != currentLeg.date) {
-      updateMultiCityLeg(
-        index,
-        MultiCityLeg(from: currentLeg.from, fromCode: currentLeg.fromCode, to: currentLeg.to, toCode: currentLeg.toCode, date: picked),
+      legs[index] = MultiCityLeg(
+        from: currentLeg.from,
+        fromCode: currentLeg.fromCode,
+        to: currentLeg.to,
+        toCode: currentLeg.toCode,
+        date: picked,
       );
 
-      // Adjust subsequent dates if they are now before the newly picked date
+      // Keep a 2-day gap for any subsequent leg that is on or before the previous leg's date.
+      var previousDate = picked;
       for (int i = index + 1; i < legs.length; i++) {
-        if (legs[i].date.isBefore(picked)) {
-          updateMultiCityLeg(
-            i,
-            MultiCityLeg(from: legs[i].from, fromCode: legs[i].fromCode, to: legs[i].to, toCode: legs[i].toCode, date: picked),
+        if (!legs[i].date.isAfter(previousDate)) {
+          final adjustedDate = previousDate.add(const Duration(days: 2));
+          legs[i] = MultiCityLeg(
+            from: legs[i].from,
+            fromCode: legs[i].fromCode,
+            to: legs[i].to,
+            toCode: legs[i].toCode,
+            date: adjustedDate,
           );
         }
+        previousDate = legs[i].date;
       }
+
+      multiCityLegs.value = legs;
     }
   }
 }
