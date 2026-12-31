@@ -3,7 +3,8 @@ import '../../env/env.dart';
 const bool isLive = false;
 
 class AppUrls {
-  static String currentVersion = "1.0.0";
+  // static String currentVersion = "1.0.0";   ///must same too pubspec.yaml version number 
+  static String currentVersion = "0.9.9";   ///only for test
   static const String baseUrl = isLive ? Env.liveBaseUrl : Env.localBaseUrl;
   static const String imageBaseUrl = Env.imageBaseUrl;
 

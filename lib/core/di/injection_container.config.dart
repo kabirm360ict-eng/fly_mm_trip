@@ -173,6 +173,8 @@ import '../../features/hotel/data/repositories_impl/hotel_repositories_impl.dart
     as _i798;
 import '../../features/hotel/domain/repositories/hotel_repositories.dart'
     as _i371;
+import '../../features/hotel/domain/usecases/create_hotel_booking_usecase.dart'
+    as _i203;
 import '../../features/hotel/domain/usecases/get_hotel_location_usecase.dart'
     as _i948;
 import '../../features/hotel/domain/usecases/get_hotel_recheck_usecase.dart'
@@ -181,6 +183,8 @@ import '../../features/hotel/domain/usecases/get_hotel_rooms_usecase.dart'
     as _i225;
 import '../../features/hotel/domain/usecases/hotel_search_usecase.dart'
     as _i880;
+import '../../features/hotel/presentation/bloc/hotel_booking/hotel_booking_bloc.dart'
+    as _i521;
 import '../../features/hotel/presentation/bloc/hotel_location/hotel_location_bloc.dart'
     as _i80;
 import '../../features/hotel/presentation/bloc/hotel_recheck/hotel_recheck_bloc.dart'
@@ -664,6 +668,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i506.FlightBookingHistoryRemoteDataSource>(),
       ),
     );
+    gh.lazySingleton<_i203.CreateHotelBookingUsecase>(
+      () => _i203.CreateHotelBookingUsecase(gh<_i371.HotelRepositories>()),
+    );
     gh.lazySingleton<_i880.HotelSearchUsecase>(
       () => _i880.HotelSearchUsecase(gh<_i371.HotelRepositories>()),
     );
@@ -770,6 +777,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i146.GetFlightBookingListUseCase(
         gh<_i1051.GetFlightBookingListRepository>(),
       ),
+    );
+    gh.factory<_i521.HotelBookingBloc>(
+      () => _i521.HotelBookingBloc(gh<_i203.CreateHotelBookingUsecase>()),
     );
     gh.factory<_i469.ProfileBloc>(
       () => _i469.ProfileBloc(

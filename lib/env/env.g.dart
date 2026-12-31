@@ -19,7 +19,7 @@ final class _Env {
       'https://m360-trabill.s3.ap-south-1.amazonaws.com/m2-ota-storage';
 
   static const String versionManager =
-      'https://raw.githubusercontent.com/M360-ICT-App-Team/all_version_manager/main/aabrooTravels.json';
+      'https://raw.githubusercontent.com/M360-ICT-App-Team/all_version_manager/refs/heads/main/flyMmTrip.json';
 
   static const String turnstileSiteKey = '0x4AAAAAAGlyrs7VIvLtAIZx';
 
