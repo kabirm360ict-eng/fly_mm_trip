@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
@@ -21,6 +23,12 @@ abstract class RegisterModule {
     // Auto-decode JSON strings (from GitHub raw text/plain responses) to Map before logging
     dio.interceptors.add(
       InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (kDebugMode) {
+            log(options.uri.toString(), name: 'FULL_URL');
+          }
+          return handler.next(options);
+        },
         onResponse: (response, handler) {
           if (response.data is String) {
             final raw = (response.data as String).trim();
