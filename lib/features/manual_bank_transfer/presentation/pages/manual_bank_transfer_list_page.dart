@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constant/app_colors.dart';
-import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../domain/entities/manual_bank_transfer_list_response_entities.dart';
 import '../bloc/manual_bank_transfer_bloc.dart';
@@ -79,70 +79,87 @@ class _ManualBankTransferListPageState extends State<ManualBankTransferListPage>
       body: SafeArea(
         child: BlocBuilder<ManualBankTransferBloc, ManualBankTransferState>(
           builder: (context, state) {
-            if (state is ManualBankTransferListLoadingState) {
-              return Center(child: AppLoader.showLoadingWidget(context));
+            Widget child;
+
+            if (state is ManualBankTransferListLoadingState ||
+                (state is! ManualBankTransferListLoadedState && state is! ManualBankTransferListFailureState)) {
+              child = KeyedSubtree(
+                key: const ValueKey('bank_transfer_loading'),
+                child: _buildLoadingState(),
+              );
             } else if (state is ManualBankTransferListFailureState) {
-              return _buildErrorState(context, state.message);
-            } else if (state is ManualBankTransferListLoadedState) {
-              final allItems = state.response.data ?? [];
+              child = KeyedSubtree(
+                key: const ValueKey('bank_transfer_error'),
+                child: _buildErrorState(context, state.message),
+              );
+            } else {
+              final allItems = (state as ManualBankTransferListLoadedState).response.data ?? [];
 
               if (allItems.isEmpty) {
-                return _buildEmptyState(context);
-              }
+                child = KeyedSubtree(
+                  key: const ValueKey('bank_transfer_empty'),
+                  child: _buildEmptyState(context),
+                );
+              } else {
+                child = KeyedSubtree(
+                  key: const ValueKey('bank_transfer_content'),
+                  child: ValueListenableBuilder<String>(
+                    valueListenable: _statusFilterNotifier,
+                    builder: (context, selectedStatus, _) {
+                      return ValueListenableBuilder<String>(
+                        valueListenable: _searchQueryNotifier,
+                        builder: (context, searchQuery, _) {
+                          final filteredItems = _filterItems(allItems, searchQuery, selectedStatus);
 
-              return ValueListenableBuilder<String>(
-                valueListenable: _statusFilterNotifier,
-                builder: (context, selectedStatus, _) {
-                  return ValueListenableBuilder<String>(
-                    valueListenable: _searchQueryNotifier,
-                    builder: (context, searchQuery, _) {
-                      final filteredItems = _filterItems(allItems, searchQuery, selectedStatus);
-
-                      return RefreshIndicator(
-                        color: AppColors.seed,
-                        onRefresh: () async {
-                          context.read<ManualBankTransferBloc>().add(const GetManualBankTransferListEvent());
-                        },
-                        child: CustomScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          slivers: [
-                            // Search and Filters Header
-                            SliverToBoxAdapter(
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 10.h),
-                                child: _buildSearchAndFilters(allItems),
-                              ),
-                            ),
-
-                            // Cards List or No Results
-                            if (filteredItems.isEmpty)
-                              SliverFillRemaining(
-                                hasScrollBody: false,
-                                child: _buildSearchNoResultsState(),
-                              )
-                            else
-                              SliverPadding(
-                                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-                                sliver: SliverList(
-                                  delegate: SliverChildBuilderDelegate(
-                                    (context, index) {
-                                      return ManualBankTransferCard(transfer: filteredItems[index]);
-                                    },
-                                    childCount: filteredItems.length,
+                          return RefreshIndicator(
+                            color: AppColors.seed,
+                            onRefresh: () async {
+                              context.read<ManualBankTransferBloc>().add(const GetManualBankTransferListEvent());
+                            },
+                            child: CustomScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              slivers: [
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 10.h),
+                                    child: _buildSearchAndFilters(allItems),
                                   ),
                                 ),
-                              ),
-
-                            SliverToBoxAdapter(child: SizedBox(height: 24.h)),
-                          ],
-                        ),
+                                if (filteredItems.isEmpty)
+                                  SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: _buildSearchNoResultsState(),
+                                  )
+                                else
+                                  SliverPadding(
+                                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+                                    sliver: SliverList(
+                                      delegate: SliverChildBuilderDelegate(
+                                        (context, index) {
+                                          return ManualBankTransferCard(transfer: filteredItems[index]);
+                                        },
+                                        childCount: filteredItems.length,
+                                      ),
+                                    ),
+                                  ),
+                                SliverToBoxAdapter(child: SizedBox(height: 24.h)),
+                              ],
+                            ),
+                          );
+                        },
                       );
                     },
-                  );
-                },
-              );
+                  ),
+                );
+              }
             }
-            return const SizedBox.shrink();
+
+            return AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              child: child,
+            );
           },
         ),
       ),
@@ -276,6 +293,33 @@ class _ManualBankTransferListPageState extends State<ManualBankTransferListPage>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 28.w,
+            height: 28.w,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2.6,
+              color: AppColors.seed,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Loading bank transfers...',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }

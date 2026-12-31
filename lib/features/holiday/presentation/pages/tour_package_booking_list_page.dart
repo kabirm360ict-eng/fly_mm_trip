@@ -11,7 +11,6 @@ import '../../../../core/widgets/custom_app_bar.dart';
 import '../../domain/entities/tour_package_booking_list_response_entities.dart';
 import '../bloc/holiday_bloc.dart';
 import '../widgets/tour_package_booking_card.dart';
-import '../widgets/tour_package_booking_list_shimmer.dart';
 
 class TourPackageBookingListPage extends StatefulWidget {
   const TourPackageBookingListPage({super.key});
@@ -135,86 +134,86 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
                 current is TourPackageBookingListSuccessState ||
                 current is TourPackageBookingListFailureState,
             builder: (context, state) {
-              if (state is TourPackageBookingListLoadingState) {
-                return Column(
-                  children: [
-                    _buildSearchAndFiltersHeader(enabled: false),
-                    const Expanded(
-                      child: SingleChildScrollView(
-                        physics: NeverScrollableScrollPhysics(),
-                        child: TourPackageBookingListShimmer(),
-                      ),
-                    ),
-                  ],
+              Widget child;
+
+              if (state is TourPackageBookingListLoadingState ||
+                  (state is! TourPackageBookingListSuccessState && state is! TourPackageBookingListFailureState)) {
+                child = KeyedSubtree(
+                  key: const ValueKey('tour_list_loading'),
+                  child: _buildLoadingState(),
                 );
               } else if (state is TourPackageBookingListFailureState) {
-                return _buildErrorState(context, state.message);
-              } else if (state is TourPackageBookingListSuccessState) {
-                final rawBookings = state.response.data ?? [];
+                child = KeyedSubtree(
+                  key: const ValueKey('tour_list_error'),
+                  child: _buildErrorState(context, state.message),
+                );
+              } else {
+                final rawBookings = (state as TourPackageBookingListSuccessState).response.data ?? [];
                 final allBookings = _sortBookings(rawBookings);
 
                 if (allBookings.isEmpty) {
-                  return _buildEmptyState(context);
-                }
+                  child = KeyedSubtree(
+                    key: const ValueKey('tour_list_empty'),
+                    child: _buildEmptyState(context),
+                  );
+                } else {
+                  child = KeyedSubtree(
+                    key: const ValueKey('tour_list_content'),
+                    child: ValueListenableBuilder<String>(
+                      valueListenable: _searchQueryNotifier,
+                      builder: (context, searchQuery, _) {
+                        return ValueListenableBuilder<String>(
+                          valueListenable: _selectedFilterNotifier,
+                          builder: (context, selectedFilter, _) {
+                            final filteredList = _filterBookings(allBookings, searchQuery, selectedFilter);
 
-                return ValueListenableBuilder<String>(
-                  valueListenable: _searchQueryNotifier,
-                  builder: (context, searchQuery, _) {
-                    return ValueListenableBuilder<String>(
-                      valueListenable: _selectedFilterNotifier,
-                      builder: (context, selectedFilter, _) {
-                        final filteredList = _filterBookings(allBookings, searchQuery, selectedFilter);
-
-                        return Column(
-                          children: [
-                            _buildSearchAndFiltersHeader(
-                              enabled: true,
-                              totalCount: allBookings.length,
-                              filteredCount: filteredList.length,
-                            ),
-                            Expanded(
-                              child: RefreshIndicator(
-                                color: AppColors.seed,
-                                onRefresh: () async {
-                                  context.read<HolidayBloc>().add(const GetTourPackageBookingListEvent());
-                                },
-                                child: CustomScrollView(
-                                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                                  slivers: [
-                                    if (filteredList.isEmpty)
-                                      SliverFillRemaining(hasScrollBody: false, child: _buildNoSearchResults(context))
-                                    else
-                                      SliverPadding(
-                                        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 28.h),
-                                        sliver: SliverList.separated(
-                                          itemCount: filteredList.length,
-                                          separatorBuilder: (context, index) => SizedBox(height: 12.h),
-                                          itemBuilder: (context, index) =>
-                                              TourPackageBookingCard(booking: filteredList[index]),
-                                        ),
-                                      ),
-                                  ],
+                            return Column(
+                              children: [
+                                _buildSearchAndFiltersHeader(
+                                  enabled: true,
+                                  totalCount: allBookings.length,
+                                  filteredCount: filteredList.length,
                                 ),
-                              ),
-                            ),
-                          ],
+                                Expanded(
+                                  child: RefreshIndicator(
+                                    color: AppColors.seed,
+                                    onRefresh: () async {
+                                      context.read<HolidayBloc>().add(const GetTourPackageBookingListEvent());
+                                    },
+                                    child: CustomScrollView(
+                                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                                      slivers: [
+                                        if (filteredList.isEmpty)
+                                          SliverFillRemaining(hasScrollBody: false, child: _buildNoSearchResults(context))
+                                        else
+                                          SliverPadding(
+                                            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 28.h),
+                                            sliver: SliverList.separated(
+                                              itemCount: filteredList.length,
+                                              separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                                              itemBuilder: (context, index) =>
+                                                  TourPackageBookingCard(booking: filteredList[index]),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         );
                       },
-                    );
-                  },
-                );
+                    ),
+                  );
+                }
               }
 
-              return Column(
-                children: [
-                  _buildSearchAndFiltersHeader(enabled: false),
-                  const Expanded(
-                    child: SingleChildScrollView(
-                      physics: NeverScrollableScrollPhysics(),
-                      child: TourPackageBookingListShimmer(),
-                    ),
-                  ),
-                ],
+              return AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                child: child,
               );
             },
           ),
@@ -338,6 +337,33 @@ class _TourPackageBookingListPageState extends State<TourPackageBookingListPage>
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 28.w,
+            height: 28.w,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2.6,
+              color: AppColors.seed,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Loading tour bookings...',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ],
       ),
     );

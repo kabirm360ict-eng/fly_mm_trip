@@ -7,7 +7,6 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
-import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../domain/entities/get_booking_support_list_entities.dart';
 import '../bloc/booking_support_bloc.dart';
@@ -193,101 +192,122 @@ class _BookingSupportListPageState extends State<BookingSupportListPage> {
           top: false,
           child: BlocBuilder<BookingSupportBloc, BookingSupportState>(
             builder: (context, state) {
-              if (state is BookingSupportLoadingState) {
-                return Center(child: AppLoader.showLoadingWidget(context));
-              }
-              if (state is BookingSupportFailureState) {
-                return _buildErrorState(context, state.message);
-              }
-              if (state is BookingSupportSuccessState) {
-                final all = state.bookingSupportListEntities.data ?? [];
-                if (all.isEmpty) return _buildEmptyState(context);
+              Widget child;
 
-                return RefreshIndicator(
-                  color: AppColors.seed,
-                  onRefresh: () async => context.read<BookingSupportBloc>().add(const GetBookingSupportListEvent()),
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([_searchQuery, _sortOption]),
-                    builder: (context, _) {
-                      final displayList = _filterAndSort(all);
+              if (state is BookingSupportLoadingState ||
+                  (state is! BookingSupportSuccessState && state is! BookingSupportFailureState)) {
+                child = KeyedSubtree(
+                  key: const ValueKey('support_list_loading'),
+                  child: _buildLoadingState(),
+                );
+              } else if (state is BookingSupportFailureState) {
+                child = KeyedSubtree(
+                  key: const ValueKey('support_list_error'),
+                  child: _buildErrorState(context, state.message),
+                );
+              } else {
+                final all = (state as BookingSupportSuccessState).bookingSupportListEntities.data ?? [];
+                if (all.isEmpty) {
+                  child = KeyedSubtree(
+                    key: const ValueKey('support_list_empty'),
+                    child: _buildEmptyState(context),
+                  );
+                } else {
+                  child = KeyedSubtree(
+                    key: const ValueKey('support_list_content'),
+                    child: RefreshIndicator(
+                      color: AppColors.seed,
+                      onRefresh: () async => context.read<BookingSupportBloc>().add(const GetBookingSupportListEvent()),
+                      child: AnimatedBuilder(
+                        animation: Listenable.merge([_searchQuery, _sortOption]),
+                        builder: (context, _) {
+                          final displayList = _filterAndSort(all);
 
-                      return CustomScrollView(
-                        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _buildSearchBar(),
-                                  SizedBox(height: 12.h),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          return CustomScrollView(
+                            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      Text(
-                                        '${displayList.length} ${displayList.length == 1 ? 'Request' : 'Requests'}',
-                                        style: GoogleFonts.montserrat(
-                                          fontSize: 12.sp,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.textSecondary,
-                                          letterSpacing: 0.3,
-                                        ),
-                                      ),
-                                      Material(
-                                        color: AppColors.surface,
-                                        borderRadius: BorderRadius.circular(20.r),
-                                        child: InkWell(
-                                          borderRadius: BorderRadius.circular(20.r),
-                                          onTap: _showSortBottomSheet,
-                                          child: Container(
-                                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                                            decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(20.r),
-                                              border: Border.all(color: AppColors.border),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(Icons.swap_vert_rounded, size: 15.sp, color: AppColors.textPrimary),
-                                                SizedBox(width: 5.w),
-                                                Text(
-                                                  _sortLabel(_sortOption.value),
-                                                  style: GoogleFonts.montserrat(
-                                                    fontSize: 12.sp,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: AppColors.textPrimary,
-                                                  ),
-                                                ),
-                                              ],
+                                      _buildSearchBar(),
+                                      SizedBox(height: 12.h),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            '${displayList.length} ${displayList.length == 1 ? 'Request' : 'Requests'}',
+                                            style: GoogleFonts.montserrat(
+                                              fontSize: 12.sp,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.textSecondary,
+                                              letterSpacing: 0.3,
                                             ),
                                           ),
-                                        ),
+                                          Material(
+                                            color: AppColors.surface,
+                                            borderRadius: BorderRadius.circular(20.r),
+                                            child: InkWell(
+                                              borderRadius: BorderRadius.circular(20.r),
+                                              onTap: _showSortBottomSheet,
+                                              child: Container(
+                                                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                                                decoration: BoxDecoration(
+                                                  borderRadius: BorderRadius.circular(20.r),
+                                                  border: Border.all(color: AppColors.border),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Icon(Icons.swap_vert_rounded, size: 15.sp, color: AppColors.textPrimary),
+                                                    SizedBox(width: 5.w),
+                                                    Text(
+                                                      _sortLabel(_sortOption.value),
+                                                      style: GoogleFonts.montserrat(
+                                                        fontSize: 12.sp,
+                                                        fontWeight: FontWeight.w600,
+                                                        color: AppColors.textPrimary,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ),
-                          if (displayList.isEmpty)
-                            SliverFillRemaining(hasScrollBody: false, child: _buildNoSearchResult())
-                          else
-                            SliverPadding(
-                              padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 24.h),
-                              sliver: SliverList.separated(
-                                itemCount: displayList.length,
-                                separatorBuilder: (context, index) => SizedBox(height: 12.h),
-                                itemBuilder: (context, index) => _buildSupportCard(context, displayList[index]),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                );
+                              if (displayList.isEmpty)
+                                SliverFillRemaining(hasScrollBody: false, child: _buildNoSearchResult())
+                              else
+                                SliverPadding(
+                                  padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 24.h),
+                                  sliver: SliverList.separated(
+                                    itemCount: displayList.length,
+                                    separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                                    itemBuilder: (context, index) => _buildSupportCard(context, displayList[index]),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                }
               }
-              return const SizedBox.shrink();
+
+              return AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                child: child,
+              );
             },
           ),
         ),
@@ -707,6 +727,33 @@ class _BookingSupportListPageState extends State<BookingSupportListPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 28.w,
+            height: 28.w,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2.6,
+              color: AppColors.seed,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Loading requests...',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }

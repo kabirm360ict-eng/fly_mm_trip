@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/constant/app_colors.dart';
-import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../bloc/invoice_bloc.dart';
 import '../bloc/invoice_event.dart';
@@ -42,66 +41,114 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
           top: false,
           child: BlocBuilder<InvoiceBloc, InvoiceState>(
             builder: (context, state) {
-              if (state is InvoiceLoadingState) {
-                return Center(child: AppLoader.showLoadingWidget(context));
-              } else if (state is InvoiceErrorState) {
-                return _buildErrorState(state.message);
-              } else if (state is InvoiceLoadedState) {
-                final dataList = state.invoiceResponseEntity.data;
-                if (dataList == null || dataList.isEmpty) {
-                  return _buildEmptyState(context);
-                }
+              Widget child;
 
-                return RefreshIndicator(
-                  color: AppColors.seed,
-                  onRefresh: () async {
-                    context.read<InvoiceBloc>().add(const GetInvoicesEvent());
-                  },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
-                        child: Text(
-                          '${dataList.length} ${dataList.length == 1 ? 'Invoice' : 'Invoices'}',
-                          style: GoogleFonts.montserrat(
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                            letterSpacing: 0.3,
+              if (state is InvoiceLoadingState ||
+                  (state is! InvoiceLoadedState && state is! InvoiceErrorState)) {
+                child = KeyedSubtree(
+                  key: const ValueKey('invoice_list_loading'),
+                  child: _buildLoadingState(),
+                );
+              } else if (state is InvoiceErrorState) {
+                child = KeyedSubtree(
+                  key: const ValueKey('invoice_list_error'),
+                  child: _buildErrorState(state.message),
+                );
+              } else {
+                final dataList = (state as InvoiceLoadedState).invoiceResponseEntity.data;
+                if (dataList == null || dataList.isEmpty) {
+                  child = KeyedSubtree(
+                    key: const ValueKey('invoice_list_empty'),
+                    child: _buildEmptyState(context),
+                  );
+                } else {
+                  child = KeyedSubtree(
+                    key: const ValueKey('invoice_list_content'),
+                    child: RefreshIndicator(
+                      color: AppColors.seed,
+                      onRefresh: () async {
+                        context.read<InvoiceBloc>().add(const GetInvoicesEvent());
+                      },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
+                            child: Text(
+                              '${dataList.length} ${dataList.length == 1 ? 'Invoice' : 'Invoices'}',
+                              style: GoogleFonts.montserrat(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      Expanded(
-                        child: ListView.separated(
-                          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                          padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 24.h),
-                          itemCount: dataList.length,
-                          separatorBuilder: (context, index) => SizedBox(height: 12.h),
-                          itemBuilder: (context, index) {
-                            final invoice = dataList[index];
-                            return InvoiceCard(
-                              invoice: invoice,
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                Navigator.pushNamed(
-                                  context,
-                                  AppRoutes.invoiceDetailsScreen,
-                                  arguments: invoice.id,
+                          Expanded(
+                            child: ListView.separated(
+                              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                              padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 24.h),
+                              itemCount: dataList.length,
+                              separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                              itemBuilder: (context, index) {
+                                final invoice = dataList[index];
+                                return InvoiceCard(
+                                  invoice: invoice,
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.invoiceDetailsScreen,
+                                      arguments: invoice.id,
+                                    );
+                                  },
                                 );
                               },
-                            );
-                          },
-                        ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
+                    ),
+                  );
+                }
               }
-              return const SizedBox.shrink();
+
+              return AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                child: child,
+              );
             },
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 28.w,
+            height: 28.w,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2.6,
+              color: AppColors.seed,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Loading invoices...',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }

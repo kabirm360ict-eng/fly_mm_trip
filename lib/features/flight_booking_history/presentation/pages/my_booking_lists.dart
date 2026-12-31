@@ -12,15 +12,12 @@ import '../../../../core/widgets/navigation_service.dart';
 import '../../../holiday/domain/entities/tour_package_booking_list_response_entities.dart';
 import '../../../holiday/presentation/bloc/holiday_bloc.dart';
 import '../../../holiday/presentation/widgets/tour_package_booking_card.dart';
-import '../../../holiday/presentation/widgets/tour_package_booking_list_shimmer.dart';
 import '../../../umrah/domain/entities/umrah_booking_list_response_entities.dart';
 import '../../../umrah/presentations/bloc/umrah_bloc.dart';
 import '../../../umrah/presentations/widgets/umrah_booking_card.dart';
-import '../../../umrah/presentations/widgets/umrah_booking_list_shimmer.dart';
 import '../../../visa/domain/entities/visa_application_list_response_entities.dart';
 import '../../../visa/presentation/bloc/visa_bloc.dart';
 import '../../../visa/presentation/widgets/visa_application_card.dart';
-import '../../../visa/presentation/widgets/visa_application_list_shimmer.dart';
 import '../../domain/entities/get_flight_booking_list_entities.dart';
 import '../bloc/flight_booking_list_bloc.dart';
 import '../utils/flight_booking_ui_helper.dart';
@@ -473,20 +470,41 @@ class _MyBookingListsState extends State<MyBookingLists> {
   // -------------------------------------------------------------
   // TAB 2: VISA APPLICATIONS
   // -------------------------------------------------------------
+  Widget _buildTabLoadingState(String label) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 28.w,
+            height: 28.w,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2.6,
+              color: AppColors.seed,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildVisaApplicationsTab() {
     return BlocBuilder<VisaBloc, VisaState>(
       buildWhen: (previous, current) =>
           current is VisaApplicationListLoadingState || current is VisaApplicationListSuccessState || current is VisaApplicationListFailureState,
       builder: (context, state) {
-        if (state is VisaApplicationListLoadingState) {
-          return Column(
-            children: [
-              _buildVisaSearchAndFiltersHeader(enabled: false),
-              const Expanded(
-                child: SingleChildScrollView(physics: NeverScrollableScrollPhysics(), child: VisaApplicationListShimmer()),
-              ),
-            ],
-          );
+        if (state is VisaApplicationListLoadingState ||
+            (state is! VisaApplicationListSuccessState && state is! VisaApplicationListFailureState)) {
+          return _buildTabLoadingState('Loading applications...');
         } else if (state is VisaApplicationListFailureState) {
           return _buildErrorState(
             message: state.message,
@@ -805,15 +823,9 @@ class _MyBookingListsState extends State<MyBookingLists> {
           current is TourPackageBookingListSuccessState ||
           current is TourPackageBookingListFailureState,
       builder: (context, state) {
-        if (state is TourPackageBookingListLoadingState) {
-          return Column(
-            children: [
-              _buildTourSearchAndFiltersHeader(enabled: false),
-              const Expanded(
-                child: SingleChildScrollView(physics: NeverScrollableScrollPhysics(), child: TourPackageBookingListShimmer()),
-              ),
-            ],
-          );
+        if (state is TourPackageBookingListLoadingState ||
+            (state is! TourPackageBookingListSuccessState && state is! TourPackageBookingListFailureState)) {
+          return _buildTabLoadingState('Loading tour bookings...');
         } else if (state is TourPackageBookingListFailureState) {
           return _buildErrorState(
             message: state.message,
@@ -1139,13 +1151,9 @@ class _MyBookingListsState extends State<MyBookingLists> {
   Widget _buildUmrahBookingsTab() {
     return BlocBuilder<UmrahBloc, UmrahState>(
       builder: (context, state) {
-        if (state is UmrahBookingListLoadingState) {
-          return Column(
-            children: [
-              _buildUmrahSearchAndFiltersHeader(enabled: false),
-              const Expanded(child: SingleChildScrollView(child: UmrahBookingListShimmer())),
-            ],
-          );
+        if (state is UmrahBookingListLoadingState ||
+            (state is! UmrahBookingListSuccessState && state is! UmrahBookingListFailureState)) {
+          return _buildTabLoadingState('Loading umrah bookings...');
         } else if (state is UmrahBookingListFailureState) {
           return _buildErrorState(
             message: state.message,

@@ -5,7 +5,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constant/app_colors.dart';
-import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../../../core/widgets/navigation_service.dart';
 import '../../../home/presentation/widgets/home_bottom_nav_bar.dart';
@@ -269,39 +268,64 @@ class _FlightBookingListScreenState extends State<FlightBookingListScreen> {
               Positioned.fill(
                 child: BlocBuilder<FlightBookingListBloc, FlightBookingListState>(
                   builder: (context, state) {
-                    if (state is FlightBookingListLoadingState) {
-                      return Center(child: AppLoader.showLoadingWidget(context));
-                    } else if (state is FlightBookingListFailureState) {
-                      return _buildErrorState(state.message);
-                    } else if (state is FlightBookingListSuccessState) {
-                      final dataList = _filterBookings(state.flightBookingListEntities.data ?? []);
+                    Widget child;
 
-                      return Column(
-                        children: [
-                          _buildFilterBar(dataList.length),
-                          Expanded(
-                            child: dataList.isEmpty
-                                ? _buildEmptyState(_selectedFilterStatus != null)
-                                : RefreshIndicator(
-                                    color: AppColors.seed,
-                                    onRefresh: () async {
-                                      context.read<FlightBookingListBloc>().add(
-                                        FetchFlightBookingListEvent(status: _selectedFilterStatus?.value, limit: 200),
-                                      );
-                                    },
-                                    child: ListView.separated(
-                                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, widget.fromBottomNav ? 110.h : 24.h),
-                                      itemCount: dataList.length,
-                                      separatorBuilder: (context, index) => SizedBox(height: 12.h),
-                                      itemBuilder: (context, index) => BookingCard(booking: dataList[index]),
-                                    ),
-                                  ),
-                          ),
-                        ],
+                    if (state is FlightBookingListLoadingState ||
+                        (state is! FlightBookingListSuccessState && state is! FlightBookingListFailureState)) {
+                      child = KeyedSubtree(
+                        key: const ValueKey('flight_list_loading'),
+                        child: _buildLoadingState(),
                       );
+                    } else if (state is FlightBookingListFailureState) {
+                      child = KeyedSubtree(
+                        key: const ValueKey('flight_list_error'),
+                        child: _buildErrorState(state.message),
+                      );
+                    } else {
+                      final dataList = _filterBookings((state as FlightBookingListSuccessState).flightBookingListEntities.data ?? []);
+
+                      if (dataList.isEmpty && _selectedFilterStatus == null) {
+                        child = KeyedSubtree(
+                          key: const ValueKey('flight_list_empty'),
+                          child: _buildEmptyState(false),
+                        );
+                      } else {
+                        child = KeyedSubtree(
+                          key: const ValueKey('flight_list_content'),
+                          child: Column(
+                            children: [
+                              _buildFilterBar(dataList.length),
+                              Expanded(
+                                child: dataList.isEmpty
+                                    ? _buildEmptyState(_selectedFilterStatus != null)
+                                    : RefreshIndicator(
+                                        color: AppColors.seed,
+                                        onRefresh: () async {
+                                          context.read<FlightBookingListBloc>().add(
+                                            FetchFlightBookingListEvent(status: _selectedFilterStatus?.value, limit: 200),
+                                          );
+                                        },
+                                        child: ListView.separated(
+                                          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                                          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, widget.fromBottomNav ? 110.h : 24.h),
+                                          itemCount: dataList.length,
+                                          separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                                          itemBuilder: (context, index) => BookingCard(booking: dataList[index]),
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
                     }
-                    return const SizedBox.shrink();
+
+                    return AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      child: child,
+                    );
                   },
                 ),
               ),
@@ -309,6 +333,33 @@ class _FlightBookingListScreenState extends State<FlightBookingListScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 28.w,
+            height: 28.w,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2.6,
+              color: AppColors.seed,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Loading bookings...',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }

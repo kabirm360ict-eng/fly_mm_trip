@@ -9,7 +9,6 @@ import 'package:intl/intl.dart';
 import 'package:fly_mm_trip/core/constant/app_colors.dart';
 import 'package:fly_mm_trip/core/constant/app_icons.dart';
 import '../../../../app/routes/app_routes.dart';
-import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../bloc/delete_traveler/delete_traveler_bloc.dart';
 import '../bloc/delete_traveler/delete_traveler_event.dart';
@@ -243,45 +242,58 @@ class _TraverlersListPageState extends State<TraverlersListPage> {
             },
             child: BlocBuilder<GetTravelersBloc, GetTravelersState>(
               builder: (context, state) {
-                if (state is GetTravelersLoadingState) {
-                  return Center(child: AppLoader.showLoadingWidget(context));
+                Widget child;
+
+                if (state is GetTravelersLoadingState ||
+                    (state is! GetTravelersSuccessState && state is! GetTravelersFailureState)) {
+                  child = KeyedSubtree(
+                    key: const ValueKey('travelers_list_loading'),
+                    child: _buildLoadingState(),
+                  );
                 } else if (state is GetTravelersFailureState) {
-                  return _buildErrorState(state.message);
-                } else if (state is GetTravelersSuccessState) {
-                  final travelers = state.getTravelersEntities.data ?? [];
+                  child = KeyedSubtree(
+                    key: const ValueKey('travelers_list_error'),
+                    child: _buildErrorState(state.message),
+                  );
+                } else {
+                  final travelers = (state as GetTravelersSuccessState).getTravelersEntities.data ?? [];
 
                   if (travelers.isEmpty) {
-                    return _buildEmptyState();
-                  }
-
-                  return RefreshIndicator(
-                    color: AppColors.seed,
-                    onRefresh: () async {
-                      context.read<GetTravelersBloc>().add(const FetchGetTravelersEvent());
-                    },
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
-                          child: Text(
-                            '${travelers.length} Saved ${travelers.length == 1 ? 'Traveler' : 'Travelers'}',
-                            style: GoogleFonts.montserrat(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
-                              letterSpacing: 0.3,
+                    child = KeyedSubtree(
+                      key: const ValueKey('travelers_list_empty'),
+                      child: _buildEmptyState(),
+                    );
+                  } else {
+                    child = KeyedSubtree(
+                      key: const ValueKey('travelers_list_content'),
+                      child: RefreshIndicator(
+                        color: AppColors.seed,
+                        onRefresh: () async {
+                          context.read<GetTravelersBloc>().add(const FetchGetTravelersEvent());
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
+                              child: Text(
+                                '${travelers.length} Saved ${travelers.length == 1 ? 'Traveler' : 'Travelers'}',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        Expanded(
-                          child: ListView.separated(
-                            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                            padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 92.h),
-                            itemCount: travelers.length,
-                            separatorBuilder: (context, index) => SizedBox(height: 12.h),
-                            itemBuilder: (context, index) {
-                              final traveler = travelers[index];
+                            Expanded(
+                              child: ListView.separated(
+                                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                                padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 92.h),
+                                itemCount: travelers.length,
+                                separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                                itemBuilder: (context, index) {
+                                  final traveler = travelers[index];
                               final nameParts = [
                                 if (_isValid(traveler.midName)) traveler.midName.toString().trim(),
                                 if (_isValid(traveler.surName)) traveler.surName.toString().trim(),
@@ -489,13 +501,48 @@ class _TraverlersListPageState extends State<TraverlersListPage> {
                         ),
                       ],
                     ),
-                  );
-                }
-                return const SizedBox.shrink();
+                  ),
+                );
+              }
+            }
+
+                return AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  child: child,
+                );
               },
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 28.w,
+            height: 28.w,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2.6,
+              color: AppColors.seed,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Loading travelers...',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }

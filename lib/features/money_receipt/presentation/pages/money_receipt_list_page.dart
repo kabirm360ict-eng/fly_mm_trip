@@ -5,7 +5,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constant/app_colors.dart';
-import '../../../../core/widgets/app_loader.dart';
 import '../../../../core/widgets/custom_app_bar.dart';
 import '../../domain/entities/money_receipt_response_entities.dart';
 import '../bloc/money_receipt_bloc.dart';
@@ -76,69 +75,90 @@ class _MoneyReceiptListPageState extends State<MoneyReceiptListPage> {
           top: false,
           child: BlocBuilder<MoneyReceiptBloc, MoneyReceiptState>(
             builder: (context, state) {
-              if (state is MoneyReceiptLoadingState) {
-                return Center(child: AppLoader.showLoadingWidget(context));
+              Widget child;
+
+              if (state is MoneyReceiptLoadingState ||
+                  (state is! MoneyReceiptSuccessState && state is! MoneyReceiptFailureState)) {
+                child = KeyedSubtree(
+                  key: const ValueKey('receipt_list_loading'),
+                  child: _buildLoadingState(),
+                );
               } else if (state is MoneyReceiptFailureState) {
-                return _buildErrorState(context, state.message);
-              } else if (state is MoneyReceiptSuccessState) {
-                final allReceipts = state.moneyReceiptResponseEntities.data ?? [];
+                child = KeyedSubtree(
+                  key: const ValueKey('receipt_list_error'),
+                  child: _buildErrorState(context, state.message),
+                );
+              } else {
+                final allReceipts = (state as MoneyReceiptSuccessState).moneyReceiptResponseEntities.data ?? [];
 
                 if (allReceipts.isEmpty) {
-                  return _buildEmptyState(context);
-                }
+                  child = KeyedSubtree(
+                    key: const ValueKey('receipt_list_empty'),
+                    child: _buildEmptyState(context),
+                  );
+                } else {
+                  child = KeyedSubtree(
+                    key: const ValueKey('receipt_list_content'),
+                    child: ValueListenableBuilder<String>(
+                      valueListenable: _searchQueryNotifier,
+                      builder: (context, searchQuery, _) {
+                        final filteredReceipts = _filterReceipts(allReceipts, searchQuery);
 
-                return ValueListenableBuilder<String>(
-                  valueListenable: _searchQueryNotifier,
-                  builder: (context, searchQuery, _) {
-                    final filteredReceipts = _filterReceipts(allReceipts, searchQuery);
-
-                    return RefreshIndicator(
-                      color: AppColors.seed,
-                      onRefresh: () async {
-                        context.read<MoneyReceiptBloc>().add(const GetMoneyReceiptEvent());
-                      },
-                      child: CustomScrollView(
-                        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildSearchBar(searchQuery),
-                                  SizedBox(height: 12.h),
-                                  Text(
-                                    '${filteredReceipts.length} ${filteredReceipts.length == 1 ? 'Receipt' : 'Receipts'}',
-                                    style: GoogleFonts.montserrat(
-                                      fontSize: 12.sp,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondary,
-                                      letterSpacing: 0.3,
-                                    ),
+                        return RefreshIndicator(
+                          color: AppColors.seed,
+                          onRefresh: () async {
+                            context.read<MoneyReceiptBloc>().add(const GetMoneyReceiptEvent());
+                          },
+                          child: CustomScrollView(
+                            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      _buildSearchBar(searchQuery),
+                                      SizedBox(height: 12.h),
+                                      Text(
+                                        '${filteredReceipts.length} ${filteredReceipts.length == 1 ? 'Receipt' : 'Receipts'}',
+                                        style: GoogleFonts.montserrat(
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textSecondary,
+                                          letterSpacing: 0.3,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
+                              if (filteredReceipts.isEmpty)
+                                SliverFillRemaining(hasScrollBody: false, child: _buildSearchNoResultsState())
+                              else
+                                SliverPadding(
+                                  padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 24.h),
+                                  sliver: SliverList.separated(
+                                    itemCount: filteredReceipts.length,
+                                    separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                                    itemBuilder: (context, index) => MoneyReceiptCard(receipt: filteredReceipts[index]),
+                                  ),
+                                ),
+                            ],
                           ),
-                          if (filteredReceipts.isEmpty)
-                            SliverFillRemaining(hasScrollBody: false, child: _buildSearchNoResultsState())
-                          else
-                            SliverPadding(
-                              padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 24.h),
-                              sliver: SliverList.separated(
-                                itemCount: filteredReceipts.length,
-                                separatorBuilder: (context, index) => SizedBox(height: 12.h),
-                                itemBuilder: (context, index) => MoneyReceiptCard(receipt: filteredReceipts[index]),
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                );
+                        );
+                      },
+                    ),
+                  );
+                }
               }
-              return const SizedBox.shrink();
+
+              return AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                child: child,
+              );
             },
           ),
         ),
@@ -240,6 +260,33 @@ class _MoneyReceiptListPageState extends State<MoneyReceiptListPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 28.w,
+            height: 28.w,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2.6,
+              color: AppColors.seed,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Text(
+            'Loading receipts...',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }
