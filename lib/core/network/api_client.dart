@@ -14,7 +14,7 @@ class ApiClient {
   final Dio _dio;
   final AuthLocalDB _authDb = AuthLocalDB();
 
-  Completer<String?>? _refreshCompleter;
+  Completer<_RefreshResult>? _refreshCompleter;
   bool _isRedirectingToSignIn = false;
 
   static const Set<String> _authExemptPaths = {
@@ -112,19 +112,22 @@ class ApiClient {
   Future<_RefreshResult> _refreshAccessToken() async {
     // Wait for an in-flight refresh so concurrent 401s only trigger one API call
     if (_refreshCompleter != null) {
-      final token = await _refreshCompleter!.future;
-      return _RefreshResult(token: token, shouldLogout: token == null);
+      return _refreshCompleter!.future;
     }
 
-    final completer = Completer<String?>();
+    final completer = Completer<_RefreshResult>();
     _refreshCompleter = completer;
 
     try {
       final currentRefreshToken = await _authDb.getRefreshToken();
       if (currentRefreshToken == null || currentRefreshToken.isEmpty) {
-        completer.complete(null);
-        return const _RefreshResult(token: null, shouldLogout: true);
+        const result = _RefreshResult(token: null, shouldLogout: true);
+        debugPrint("Token refresh skipped: no refresh_token stored");
+        completer.complete(result);
+        return result;
       }
+
+      debugPrint("Refreshing access token via ${AppUrls.refreshToken}...");
 
       // Use a bare Dio instance so this call bypasses interceptors
       final refreshDio = Dio(
@@ -155,23 +158,29 @@ class ApiClient {
             expiresIn: newExpiresIn,
           );
           _isRedirectingToSignIn = false;
-          completer.complete(newAccessToken);
-          return _RefreshResult(token: newAccessToken, shouldLogout: false);
+          debugPrint("Token refreshed successfully (expires_in: $newExpiresIn)");
+          final result = _RefreshResult(token: newAccessToken, shouldLogout: false);
+          completer.complete(result);
+          return result;
         }
       }
 
-      completer.complete(null);
-      return const _RefreshResult(token: null, shouldLogout: true);
+      debugPrint("Token refresh rejected: unexpected response $data");
+      const result = _RefreshResult(token: null, shouldLogout: true);
+      completer.complete(result);
+      return result;
     } on DioException catch (e) {
       final statusCode = e.response?.statusCode;
       final isAuthRejection = statusCode == 401 || statusCode == 403 || statusCode == 400;
-      debugPrint("Token refresh failed (${statusCode ?? 'network'}): ${e.message}");
-      completer.complete(null);
-      return _RefreshResult(token: null, shouldLogout: isAuthRejection);
+      debugPrint("Token refresh failed (${statusCode ?? 'network'}): ${e.response?.data ?? e.message}");
+      final result = _RefreshResult(token: null, shouldLogout: isAuthRejection);
+      completer.complete(result);
+      return result;
     } catch (e) {
       debugPrint("Token refresh unexpected error: $e");
-      completer.complete(null);
-      return const _RefreshResult(token: null, shouldLogout: false);
+      const result = _RefreshResult(token: null, shouldLogout: false);
+      completer.complete(result);
+      return result;
     } finally {
       _refreshCompleter = null;
     }
