@@ -575,7 +575,12 @@ class _AccountPageState extends State<AccountPage> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: AppColors.textPrimary.withValues(alpha: 0.045),
+        canRequestFocus: false,
         onTap: () {
+          FocusManager.instance.primaryFocus?.unfocus();
           HapticFeedback.selectionClick();
           onTap();
         },
@@ -626,7 +631,12 @@ class _AccountPageState extends State<AccountPage> {
             Material(
               color: Colors.transparent,
               child: InkWell(
+                splashFactory: NoSplash.splashFactory,
+                splashColor: Colors.transparent,
+                highlightColor: AppColors.textPrimary.withValues(alpha: 0.045),
+                canRequestFocus: false,
                 onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
                   HapticFeedback.selectionClick();
                   _isPolicyExpanded.value = !_isPolicyExpanded.value;
                 },
@@ -725,7 +735,12 @@ class _AccountPageState extends State<AccountPage> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: AppColors.textPrimary.withValues(alpha: 0.045),
+        canRequestFocus: false,
         onTap: () {
+          FocusManager.instance.primaryFocus?.unfocus();
           HapticFeedback.selectionClick();
           onTap();
         },
