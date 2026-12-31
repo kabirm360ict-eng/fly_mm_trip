@@ -75,28 +75,28 @@ class FlightEmptyState extends StatelessWidget {
             SizedBox(height: 20.h),
 
             // Route Badge (if search empty)
-            if (routeText != null && routeText!.isNotEmpty && !isFiltered) ...[
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: AppColors.seed.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(color: AppColors.seed.withValues(alpha: 0.2)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.flight, size: 14.sp, color: AppColors.seed),
-                    SizedBox(width: 6.w),
-                    Text(
-                      routeText!,
-                      style: TextStyle(color: AppColors.seed, fontSize: 12.sp, fontWeight: FontWeight.w600, letterSpacing: 0.5),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 12.h),
-            ],
+            // if (routeText != null && routeText!.isNotEmpty && !isFiltered) ...[
+            //   Container(
+            //     padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+            //     decoration: BoxDecoration(
+            //       color: AppColors.seed.withValues(alpha: 0.08),
+            //       borderRadius: BorderRadius.circular(20.r),
+            //       border: Border.all(color: AppColors.seed.withValues(alpha: 0.2)),
+            //     ),
+            //     child: Row(
+            //       mainAxisSize: MainAxisSize.min,
+            //       children: [
+            //         Icon(Icons.flight, size: 14.sp, color: AppColors.seed),
+            //         SizedBox(width: 6.w),
+            //         Text(
+            //           routeText!,
+            //           style: TextStyle(color: AppColors.seed, fontSize: 12.sp, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+            //         ),
+            //       ],
+            //     ),
+            //   ),
+            //   SizedBox(height: 12.h),
+            // ],
 
             // Main Title
             Text(
