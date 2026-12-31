@@ -299,7 +299,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                               ),
                               SizedBox(height: 12.h),
                               Text(
-                                'FLIGHTS  •  HOTELS  •  VISA  •  TOURS  •  UMRAH',
+                                'FLIGHTS  •  HOTELS  •  VISA  •  TOURS  ',
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.montserrat(
                                   color: AppColors.surface.withValues(alpha: 0.68),
