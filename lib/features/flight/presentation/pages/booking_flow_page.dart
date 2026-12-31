@@ -925,12 +925,12 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
   void _submitBooking() {
     final revalidateState = context.read<FlightRevalidateBloc>().state;
     if (revalidateState is FlightRevalidateSuccessState && revalidateState.flightRevalidateResponse.data != null) {
-      String searchId = revalidateState.flightRevalidateResponse.data!.apiSearchId?.toString() ?? '';
-      if (searchId.isEmpty) {
-        searchId = widget.args.flight.searchId?.toString() ?? '';
+      String searchId = widget.args.flight.searchId?.toString().trim() ?? '';
+      if (searchId.isEmpty || searchId.toLowerCase() == 'null') {
+        searchId = widget.args.flight.apiSearchId?.toString().trim() ?? '';
       }
-      if (searchId.isEmpty) {
-        searchId = widget.args.flight.apiSearchId?.toString() ?? '';
+      if (searchId.isEmpty || searchId.toLowerCase() == 'null') {
+        searchId = revalidateState.flightRevalidateResponse.data!.apiSearchId?.toString().trim() ?? '';
       }
 
       String flightId = revalidateState.flightRevalidateResponse.data!.flightId?.toString() ?? '';
