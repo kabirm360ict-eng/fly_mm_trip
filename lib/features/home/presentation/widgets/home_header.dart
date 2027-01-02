@@ -112,11 +112,11 @@ class HomeHeader extends StatelessWidget {
                               borderRadius: BorderRadius.circular(10.r),
                             ),
                             child: Image.asset(
-                              AppImages.headerLogo,
+                              AppImages.appLogo,
                               height: 22.h,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) => Image.asset(
-                                AppImages.logo,
+                                AppImages.appLogo,
                                 height: 22.h,
                                 fit: BoxFit.contain,
                               ),

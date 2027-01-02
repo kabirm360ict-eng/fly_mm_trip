@@ -50,7 +50,7 @@ class UmrahBookingPdfPreviewPage extends StatelessWidget {
 
     pw.ImageProvider? logoImage;
     try {
-      logoImage = await imageFromAssetBundle(AppImages.logo);
+      logoImage = await imageFromAssetBundle(AppImages.appLogo);
     } catch (_) {
       // Fallback if logo asset cannot be loaded
     }

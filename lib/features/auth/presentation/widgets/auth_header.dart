@@ -125,7 +125,7 @@ class AuthHeader extends StatelessWidget {
                       height: 22.h,
                       fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) => Image.asset(
-                        AppImages.logo,
+                        AppImages.appLogo,
                         height: 22.h,
                         fit: BoxFit.contain,
                       ),

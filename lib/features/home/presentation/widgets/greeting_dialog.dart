@@ -77,7 +77,7 @@ class GreetingDialog extends StatelessWidget {
                               height: 35.h,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) => Image.asset(
-                                AppImages.logo,
+                                AppImages.appLogo,
                                 height: 35.h,
                                 fit: BoxFit.contain,
                               ),

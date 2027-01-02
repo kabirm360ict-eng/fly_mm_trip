@@ -2,24 +2,14 @@ class AppImages {
   static const String bg = "assets/images/bg_map1.png";
   static const String appLogo = "assets/images/app_logo.png";
   static const String noImage = "assets/images/not_available.png";
-  static const String plane1 = "assets/images/plane1.png";
-  static const String plane2 = "assets/images/plane2.png";
-  static const String plane3 = "assets/images/plane3.png";
-  static const String homebg = "assets/images/f2.jpg";
-  static const String logo = "assets/images/logo.webp";
   static const String flight = "assets/images/takeoff.png";
   static const String cash = "assets/images/cash.webp";
   static const String ssl = "assets/images/ssl.webp";
   static const String person = "assets/images/person.png";
   static const String payment = "assets/images/payment.png";
   static const String headerBg = "assets/images/header_bg.png";
-  static const String headerLogo = "assets/images/app_logo.png";
-  static const String splashlogo = "assets/images/app_logo.png";
   static const String splashIcon = "assets/images/splash_im.png";
-  static const String transparentMap = "assets/images/transperant_map.png";
-  static const String splashBg = "assets/images/splash_bg.png";
   static const String greetingImage = "assets/images/greeting_image.png";
-  static const String profileCardBg = "assets/images/profile_card_bg.png";
 
   // Home Section Cards
   static const String dealThailand = "assets/images/deal_thailand.jpg";
